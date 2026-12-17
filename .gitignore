@@ -1,0 +1,6 @@
+node_modules/
+.netlify/
+*.png
+!assets/*.png
+!site/*.png
+__pycache__/

@@ -1,0 +1,169 @@
+/* ===== Logika murni (tanpa DOM): jarak, titik, astronomi, pasang surut, skor. ===== */
+const RAD=Math.PI/180, DAY=864e5, J2000=2451545;
+function haversineKm(a1,o1,a2,o2){const a=Math.sin((a2-a1)*RAD/2)**2+Math.cos(a1*RAD)*Math.cos(a2*RAD)*Math.sin((o2-o1)*RAD/2)**2;return 12742*Math.asin(Math.sqrt(a));}
+
+/* Zona kota pedalaman: titik mancing yang lazim dipakai warganya, menimpa aturan "paling dekat". */
+const ZONES=[{n:'Malang Raya',la:-7.97,lo:112.63,r:40,spot:'Pantai Sendang Biru (PPP Pondokdadap)'}];
+function pickSpot(spots,lat,lon){
+  const ranked=spots.map(s=>({s,km:haversineKm(lat,lon,s.la,s.lo)})).sort((a,b)=>a.km-b.km);
+  for(const z of ZONES){ if(haversineKm(lat,lon,z.la,z.lo)<=z.r){ const hit=ranked.find(x=>x.s.n===z.spot); if(hit) return {spot:hit.s,km:hit.km,why:'zona '+z.n,ranked}; } }
+  return {spot:ranked[0].s,km:ranked[0].km,why:'terdekat',ranked};
+}
+
+/* --- Astronomi (rumus presisi rendah, cukup untuk jadwal per jam; galat beberapa menit) --- */
+const OBL=23.4397*RAD;
+const toDays=ms=>ms/DAY+2440587.5-J2000;
+const raOf=(l,b)=>Math.atan2(Math.sin(l)*Math.cos(OBL)-Math.tan(b)*Math.sin(OBL),Math.cos(l));
+const decOf=(l,b)=>Math.asin(Math.sin(b)*Math.cos(OBL)+Math.cos(b)*Math.sin(OBL)*Math.sin(l));
+function moonEcl(d){const L=RAD*(218.316+13.176396*d),M=RAD*(134.963+13.064993*d),F=RAD*(93.272+13.22935*d),D=RAD*(297.85+12.190749*d),Ms=RAD*(357.529+0.98560028*d);return {l:L+RAD*(6.289*Math.sin(M)+1.274*Math.sin(2*D-M)+0.658*Math.sin(2*D)-0.186*Math.sin(Ms)+0.214*Math.sin(2*M)),b:RAD*5.128*Math.sin(F),dist:385001-20905*Math.cos(M)};}
+function sunLon(d){const M=RAD*(357.5291+0.98560028*d),C=RAD*(1.9148*Math.sin(M)+0.02*Math.sin(2*M)+0.0003*Math.sin(3*M));return M+C+RAD*102.9372+Math.PI;}
+function wrapPi(x){x=(x+Math.PI)%(2*Math.PI);if(x<0)x+=2*Math.PI;return x-Math.PI;}
+function moonState(ms,lat,lon){
+  const d=toDays(ms),m=moonEcl(d),ra=raOf(m.l,m.b),dec=decOf(m.l,m.b);
+  const H=wrapPi(RAD*(280.16+360.9856235*d)+lon*RAD-ra), phi=lat*RAD;
+  return {alt:Math.asin(Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H)),H};
+}
+const SYN=29.530589;
+function moonPhase(ms){
+  const d=toDays(ms); let e=(moonEcl(d).l-sunLon(d))%(2*Math.PI); if(e<0)e+=2*Math.PI;
+  const age=e/(2*Math.PI)*SYN, illum=(1-Math.cos(e))/2;
+  const names=['Bulan baru','Sabit awal','Kuartal pertama','Cembung awal','Purnama','Cembung akhir','Kuartal akhir','Sabit akhir'];
+  return {age,illum,name:names[Math.floor((age/SYN)*8+0.5)%8],toNewFull:daysToNewFull(ms)};
+}
+/* Jarak waktu (hari) ke bulan baru atau purnama terdekat: cari saat elongasi 0° atau 180° (sin elongasi = 0) lalu persempit dengan bagi dua. */
+const _nf={};
+function daysToNewFull(ms){
+  const key=Math.floor(ms/3600000); if(_nf[key]!=null) return _nf[key];
+  const f=t=>{const d=toDays(t);return Math.sin(moonEcl(d).l-sunLon(d));};
+  let best=Infinity; const step=6*3600000;
+  for(let t=ms-9*DAY;t<ms+9*DAY;t+=step){ let a=t,b=t+step,fa=f(a),fb=f(b); if(fa===0||fa*fb<0){ for(let k=0;k<30;k++){const m=(a+b)/2,fm=f(m); if(fa*fm<=0){b=m;fb=fm;}else{a=m;fa=fm;}} best=Math.min(best,Math.abs((a+b)/2-ms)/DAY);} }
+  return (_nf[key]=best);
+}
+/* Terbit, terbenam, transit atas (bulan di atas kepala) dan bawah (di bawah kaki) dalam rentang UTC. */
+function moonEvents(fromMs,toMs,lat,lon){
+  const ev=[], step=5*60000, h0=0.125*RAD;
+  let p=moonState(fromMs,lat,lon), pt=fromMs;
+  for(let t=fromMs+step;t<=toMs;t+=step){
+    const c=moonState(t,lat,lon);
+    const a0=p.alt-h0,a1=c.alt-h0;
+    if(a0<0&&a1>=0) ev.push({type:'terbit',t:pt+step*(-a0/(a1-a0))});
+    if(a0>=0&&a1<0) ev.push({type:'terbenam',t:pt+step*(a0/(a0-a1))});
+    if(p.H<0&&c.H>=0&&c.H-p.H<1) ev.push({type:'atas',t:pt+step*(-p.H/(c.H-p.H))});
+    if(p.H>2&&c.H<-2) ev.push({type:'bawah',t:pt+step*((Math.PI-p.H)/(c.H+2*Math.PI-p.H))});
+    p=c; pt=t;
+  }
+  return ev;
+}
+
+/* --- Data per jam --- */
+const parseLocal=s=>Date.parse((s.length===16?s+':00':s)+'Z');
+function tideExtremes(t,h){
+  const out=[];
+  for(let i=1;i<h.length-1;i++){const a=h[i-1],b=h[i],c=h[i+1]; if(a==null||b==null||c==null) continue;
+    const hi=b>a&&b>=c, lo=b<a&&b<=c; if(!hi&&!lo) continue;
+    const den=a-2*b+c; let off=den===0?0:0.5*(a-c)/den; off=Math.max(-1,Math.min(1,off));
+    out.push({type:hi?'pasang':'surut',t:t[i]+off*3600000,h:b-0.25*(a-c)*off});}
+  return out;
+}
+const ov=(a0,a1,b0,b1)=>Math.max(0,Math.min(a1,b1)-Math.max(a0,b0));
+const SCORE_MAX=10, AKTIF_MIN=6, SANGAT_MIN=8;
+
+/* wx, mar: jawaban Open-Meteo (timezone=auto, past_days=1). Mengembalikan baris per jam mulai jam ini. */
+function buildRows(wx,mar,spot,nowMs,fromDayStart){
+  const off=(wx.utc_offset_seconds||0)*1000, T=wx.hourly.time.map(parseLocal), n=T.length;
+  const idxMar={}; if(mar&&mar.hourly) mar.hourly.time.forEach((s,i)=>idxMar[s]=i);
+  const g=(k,i)=>{ if(!mar||!mar.hourly||!mar.hourly[k]) return null; const j=idxMar[wx.hourly.time[i]]; return j==null?null:mar.hourly[k][j]; };
+  const W=k=>wx.hourly[k]||[];
+  /* Koreksi waktu pasang surut per titik (menit), hasil uji terhadap stasiun pasut: nilai di jam t = model pada (t - koreksi) */
+  const lag=(spot.tc||0)*60000, mT=mar&&mar.hourly?mar.hourly.time.map(parseLocal):[], mS=mar&&mar.hourly?mar.hourly.sea_level_height_msl||[]:[];
+  const seaAt=t=>{ if(!mT.length) return null; let lo=0,hi=mT.length-1; if(t<mT[0]||t>mT[hi]) return null; while(hi-lo>1){const m=(lo+hi)>>1; if(mT[m]<=t) lo=m; else hi=m;} const a=mS[lo],b=mS[hi]; if(a==null||b==null) return null; return hi===lo?a:a+(b-a)*(t-mT[lo])/(mT[hi]-mT[lo]); };
+  const sea=T.map(t=>seaAt(t-lag));
+  const ext=tideExtremes(T,sea);
+  const rate=sea.map((v,i)=>(i>0&&i<n-1&&sea[i-1]!=null&&sea[i+1]!=null)?(sea[i+1]-sea[i-1])/2:null);
+  const sun={}; (wx.daily&&wx.daily.time||[]).forEach((d,i)=>sun[d]={rise:parseLocal(wx.daily.sunrise[i]),set:parseLocal(wx.daily.sunset[i])});
+  const ev=moonEvents(T[0]-off-DAY,T[n-1]-off+DAY,spot.la,spot.lo).map(e=>({type:e.type,t:e.t+off}));
+  const nowL=nowMs+off, start=fromDayStart?Math.floor(nowL/DAY)*DAY:Math.floor(nowL/3600000)*3600000, rows=[];
+  for(let i=0;i<n;i++){
+    const t0=T[i], t1=t0+3600000; if(t0<start) continue;
+    const day=wx.hourly.time[i].slice(0,10), r={t:t0,day,hour:wx.hourly.time[i].slice(11,16)};
+    /* Pasang surut */
+    r.sea=sea[i]; r.rate=rate[i];
+    let mx=0; for(let k=Math.max(0,i-12);k<=Math.min(n-1,i+12);k++) if(rate[k]!=null) mx=Math.max(mx,Math.abs(rate[k]));
+    r.rateRel=r.rate!=null&&mx>0?Math.abs(r.rate)/mx:null;
+    r.tideDir=r.rate==null?null:(r.rate>0.02?'naik':r.rate<-0.02?'turun':'diam');
+    r.tideExt=ext.find(e=>e.t>=t0&&e.t<t1)||null;
+    r.ptTide=r.rateRel==null?0:r.rateRel>=0.6?2:r.rateRel>=0.3?1:0;
+    /* Bulan: solunar mayor (transit +-1 jam) dan minor (terbit/terbenam +-30 menit) */
+    const maj=ev.filter(e=>(e.type==='atas'||e.type==='bawah')&&ov(t0,t1,e.t-3600000,e.t+3600000)>=15*60000);
+    const min=ev.filter(e=>(e.type==='terbit'||e.type==='terbenam')&&ov(t0,t1,e.t-1800000,e.t+1800000)>=15*60000);
+    r.moonEv=ev.filter(e=>e.t>=t0&&e.t<t1);
+    r.solunar=maj.length?'mayor':min.length?'minor':null;
+    r.ptSol=maj.length?2:min.length?1:0;
+    const ph=moonPhase(t0-off+1800000); r.phase=ph;
+    r.ptPhase=ph.toNewFull<=2?1:ph.toNewFull<=4?0.5:0;
+    /* Matahari: fajar dan senja (+-1 jam dari terbit/terbenam) */
+    const s=sun[day]; r.light='malam';
+    if(s){ if(ov(t0,t1,s.rise-3600000,s.rise+3600000)>=20*60000) r.light='fajar'; else if(ov(t0,t1,s.set-3600000,s.set+3600000)>=20*60000) r.light='senja'; else if(t0>=s.rise&&t1<=s.set) r.light='siang'; }
+    r.ptLight=r.light==='fajar'||r.light==='senja'?2:0;
+    r.sunrise=s&&s.rise; r.sunset=s&&s.set;
+    /* Tekanan udara: dibanding jam yang sama kemarin (24 jam), agar pasang-surut atmosfer harian di tropis tidak terhitung sebagai perubahan cuaca */
+    const p=W('pressure_msl'); r.p=p[i]; r.dp=i>=24&&p[i]!=null&&p[i-24]!=null?p[i]-p[i-24]:null;
+    r.pTrend=r.dp==null?'stabil':r.dp<=-4?'turun tajam':r.dp<=-1?'turun':r.dp<1?'stabil':r.dp<3?'naik':'naik tajam';
+    r.ptP=r.dp==null?1:r.dp<=-4?0.5:r.dp<=-1?1.5:r.dp<1?1:r.dp<3?0.5:0;
+    /* Suhu air */
+    /* Suhu air: rentang nyaman ikan perairan tropis; berubah tajam dalam 24 jam dikurangi */
+    r.sst=g('sea_surface_temperature',i); const sst24=i>=24?g('sea_surface_temperature',i-24):null;
+    r.dsst=r.sst!=null&&sst24!=null?r.sst-sst24:null;
+    r.ptSst=r.sst==null?0:(r.sst>=24&&r.sst<=32)?((r.dsst!=null&&Math.abs(r.dsst)>=1.5)?0.5:1):0;
+    /* Permukaan: angin, gelombang, hujan */
+    r.wind=W('wind_speed_10m')[i]; r.wdir=W('wind_direction_10m')[i]; r.gust=W('wind_gusts_10m')[i];
+    r.wave=g('wave_height',i); r.wper=g('wave_period',i); r.cur=g('ocean_current_velocity',i);
+    r.rain=W('precipitation')[i]; r.rainP=W('precipitation_probability')[i]; r.cloud=W('cloud_cover')[i]; r.code=W('weather_code')[i];
+    r.ptSurf=(r.wave==null||r.wave<1.25)&&r.wind!=null&&r.wind>=2&&r.wind<=12?0.5:0;
+    r.ptRain=(r.rain!=null&&r.rain>=2)||(r.code!=null&&r.code>=80)?-1:0;
+    /* Total */
+    r.score=Math.max(0,r.ptTide+r.ptSol+r.ptLight+r.ptPhase+r.ptP+r.ptSst+r.ptSurf+r.ptRain);
+    r.aktif=r.score>=AKTIF_MIN; r.sangat=r.score>=SANGAT_MIN;
+    /* Keamanan melaut (imbauan BMKG perahu nelayan: angin > 15 knot, gelombang > 1,25 m) */
+    const why=[]; let lv='aman';
+    if(r.code!=null&&r.code>=95){lv='bahaya';why.push('badai petir');}
+    if(r.wave!=null&&r.wave>=2.5){lv='bahaya';why.push('gelombang tinggi');}
+    else if(r.wave!=null&&r.wave>=1.25){ if(r.wind!=null&&r.wind>15){lv='bahaya';why.push('gelombang + angin');} else {if(lv==='aman')lv='waspada';why.push('gelombang '+r.wave.toFixed(1).replace('.',',')+' m');} }
+    if(r.wind!=null&&r.wind>15&&!(r.wave!=null&&r.wave>=1.25)){if(lv==='aman')lv='waspada';why.push('angin kencang');}
+    if(r.gust!=null&&r.gust>=25){if(lv==='aman')lv='waspada';why.push('hembusan kencang');}
+    r.safe=lv; r.safeWhy=why;
+    rows.push(r);
+  }
+  return rows;
+}
+/* Gabungkan jam aktif berurutan menjadi jendela waktu. */
+function windows(rows){
+  const out=[]; let cur=null;
+  for(const r of rows){ if(r.aktif){ if(cur&&r.t-cur.end<=1){cur.end=r.t+3600000; cur.best=Math.max(cur.best,r.score); cur.n++; if(r.safe!=='aman') cur.unsafe=true;} else {cur={day:r.day,start:r.t,end:r.t+3600000,best:r.score,n:1,unsafe:r.safe!=='aman'}; out.push(cur);} } else cur=null; }
+  return out;
+}
+/* Ringkasan harian: nilai faktor per hari dengan nama field yang sama seperti baris per jam. */
+function dailyRows(all){
+  const by={}; all.forEach(r=>(by[r.day]=by[r.day]||[]).push(r));
+  const num=a=>a.filter(v=>v!=null&&isFinite(v));
+  const mx=a=>{a=num(a);return a.length?Math.max(...a):null;}, mn=a=>{a=num(a);return a.length?Math.min(...a):null;}, avg=a=>{a=num(a);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null;};
+  const rank={aman:0,waspada:1,bahaya:2};
+  return Object.keys(by).sort().map(day=>{
+    const R=by[day], sea=num(R.map(r=>r.sea)), noon=R.find(r=>r.hour==='12:00')||R[Math.floor(R.length/2)];
+    const ext=R.map(r=>r.tideExt).filter(Boolean), mev=[].concat(...R.map(r=>r.moonEv));
+    const worst=R.reduce((w,r)=>rank[r.safe]>rank[w.safe]?r:w,R[0]);
+    const reasons=[...new Set([].concat(...R.filter(r=>r.safe===worst.safe).map(r=>r.safeWhy)))];
+    const majors=mev.filter(e=>e.type==='atas'||e.type==='bawah'), minors=mev.filter(e=>e.type==='terbit'||e.type==='terbenam');
+    return {day,hour:'',isDay:true,hours:R.length,
+      score:mx(R.map(r=>r.score)),aktif:R.some(r=>r.aktif),sangat:R.some(r=>r.sangat),activeHours:R.filter(r=>r.aktif).length,win:windows(R),
+      sea:sea.length?Math.max(...sea)-Math.min(...sea):null,seaHi:mx(sea),seaLo:mn(sea),ext,
+      rate:mx(R.map(r=>r.rate==null?null:Math.abs(r.rate))),
+      ptSol:majors.length,ptLight:minors.length,moonEv:mev,phase:noon.phase,
+      sunrise:R[0].sunrise,sunset:R[0].sunset,
+      p:avg(R.map(r=>r.p)),pMin:mn(R.map(r=>r.p)),pMax:mx(R.map(r=>r.p)),
+      sst:avg(R.map(r=>r.sst)),wind:mx(R.map(r=>r.wind)),gust:mx(R.map(r=>r.gust)),wave:mx(R.map(r=>r.wave)),
+      rainP:mx(R.map(r=>r.rainP)),rain:num(R.map(r=>r.rain)).reduce((a,b)=>a+b,0),cloud:avg(R.map(r=>r.cloud)),
+      safe:worst.safe,safeWhy:reasons};
+  });
+}
+if(typeof module!=='undefined') module.exports={dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal,AKTIF_MIN};

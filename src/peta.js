@@ -1,0 +1,218 @@
+/* ---------- Tab Peta: batimetri GEBCO berbayang relief ---------- */
+const pm={map:null,spotLayer:null,meLayer:null,allLayer:null,pop:null,depthReq:0,grid:null,gridKey:'',gridBox:null,ktReq:0,ktTimer:0,cache:new Map(),lines:null,fill:null,lineL:null,labL:null,prof:{on:false,a:null,layer:null,chart:null}};
+const KT_STEP=1/240, KT_ERDDAP='https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s';
+const GEBCO_WMS='https://wms.gebco.net/mapserv?';
+const GEBCO_ATTR='Batimetri: GEBCO Compilation Group (2026) GEBCO_2026 Grid';
+function initPeta(){
+  if(pm.map||typeof L==='undefined') return;
+  const el=$('#peta-map'); if(!el) return;
+  const c=st.spot?[st.spot.la,st.spot.lo]:[-8.43,112.69];
+  const map=L.map(el,{center:c,zoom:11,minZoom:4,maxZoom:15,zoomControl:true,attributionControl:true,worldCopyJump:true});
+  const wms=(layer)=>L.tileLayer.wms(GEBCO_WMS,{layers:layer,format:'image/png',transparent:false,version:'1.3.0',attribution:GEBCO_ATTR,maxZoom:15,tileSize:256,crossOrigin:false});
+  const relief=wms('GEBCO_LATEST'), warna=wms('GEBCO_LATEST_2');
+  const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© kontributor OpenStreetMap'});
+  relief.addTo(map);
+  pm.fill=L.layerGroup().addTo(map); pm.lineL=L.layerGroup().addTo(map); pm.labL=L.layerGroup().addTo(map);
+  L.control.layers({'GEBCO relief':relief,'GEBCO warna':warna,'Peta jalan (OSM)':osm},{'Dasar laut ETOPO (warna + relief)':pm.fill,'Garis kontur':pm.lineL,'Angka kedalaman':pm.labL},{collapsed:true,position:'topright'}).addTo(map);
+  L.control.scale({imperial:false,position:'topleft'}).addTo(map);
+  pm.allLayer=L.layerGroup().addTo(map); pm.spotLayer=L.layerGroup().addTo(map); pm.meLayer=L.layerGroup().addTo(map);
+  SPOTS.forEach(s=>{
+    const m=L.circleMarker([s.la,s.lo],{bubblingMouseEvents:false,radius:5,color:'#18412D',weight:1.5,fillColor:'#F7F1E2',fillOpacity:1});
+    m.bindPopup(()=>spotPopup(s)); m.addTo(pm.allLayer);
+  });
+  map.on('click',e=>{ if(pm.prof.on) profTap(e.latlng); else tapDepth(e.latlng); });
+  map.on('moveend',()=>{ clearTimeout(pm.ktTimer); pm.ktTimer=setTimeout(loadKontur,350); });
+  map.on('zoomend',()=>drawLabels());
+  map.on('popupopen',e=>{ const b=e.popup.getElement()&&e.popup.getElement().querySelector('[data-pick]'); if(b) b.addEventListener('click',()=>{ const s=SPOTS.find(x=>x.id===b.dataset.pick); if(s){ map.closePopup(); chooseSpot(s); } }); });
+  map.attributionControl.setPrefix('');
+  pm.map=map; if(location.hash==='#uji') window.__pm=pm;
+  refreshPeta(true);
+  loadKontur();
+}
+function spotPopup(s){
+  const cur=st.spot&&st.spot.id===s.id;
+  return '<div class="pop"><b>'+esc(s.n)+'</b><br><span class="muted">'+esc(s.p)+'</span><br><span class="num">'+s.la.toFixed(4)+', '+s.lo.toFixed(4)+'</span>'
+    +(cur?'<br><span class="tag on" style="margin-top:6px">Titik terpilih</span>':'<br><button class="pop-btn" data-pick="'+s.id+'">Pilih titik ini</button>')+'</div>';
+}
+function refreshPeta(recenter){
+  if(!pm.map) return;
+  pm.spotLayer.clearLayers(); pm.meLayer.clearLayers();
+  if(st.spot){
+    const s=st.spot;
+    L.circleMarker([s.la,s.lo],{bubblingMouseEvents:false,radius:10,color:'#fff',weight:3,fillColor:'#EE4129',fillOpacity:1}).bindPopup(()=>spotPopup(s)).bindTooltip(s.n,{permanent:true,direction:'top',offset:[0,-10],className:'spot-tip'}).addTo(pm.spotLayer);
+  }
+  if(st.gps) L.circleMarker([st.gps.lat,st.gps.lon],{bubblingMouseEvents:false,radius:7,color:'#fff',weight:2,fillColor:'#3B6EA8',fillOpacity:1}).bindTooltip('Posisi Anda',{direction:'top',offset:[0,-6]}).addTo(pm.meLayer);
+  if(recenter&&st.spot) pm.map.setView([st.spot.la,st.spot.lo],Math.max(pm.map.getZoom(),11));
+  const t=$('#peta-loc'); if(t) t.textContent=st.spot?st.spot.n:'Belum ada titik';
+}
+/* Kedalaman/elevasi di titik yang diketuk: GEBCO 2020 lewat Open Topo Data (sel ±450 m) */
+async function tapDepth(ll){
+  const id=++pm.depthReq, lat=ll.lat, lon=((ll.lng+540)%360)-180;
+  const head='<div class="pop"><span class="num">'+lat.toFixed(4)+', '+lon.toFixed(4)+'</span><br>';
+  const pop=L.popup().setLatLng(ll).setContent(head+'<span class="muted">Mengambil kedalaman…</span></div>').openOn(pm.map);
+  const gv=pm.grid?ktSample(pm.grid,lat,lon):null;
+  if(gv!=null){ pop.setContent(head+depthHtml(gv)+'<br><span class="muted">ETOPO 2022, sel ±450 m</span></div>'); return; }
+  const key='dep:'+lat.toFixed(3)+','+lon.toFixed(3), c=store.get(key);
+  let v=c!=null?c:null;
+  if(v==null){
+    const urls=[location.protocol==='https:'?'/api/kedalaman?lat='+lat.toFixed(5)+'&lon='+lon.toFixed(5):null,'https://api.opentopodata.org/v1/gebco2020?locations='+lat.toFixed(5)+','+lon.toFixed(5)].filter(Boolean);
+    for(const u of urls){ try{ const j=await getJson(u); const e=j&&j.results&&j.results[0]&&j.results[0].elevation; if(e!=null&&isFinite(e)){ v=e; break; } }catch(_){} }
+    if(v!=null) store.set(key,v);
+  }
+  if(id!==pm.depthReq) return;
+  pop.setContent(head+(v==null?'<span class="warn-t">Kedalaman tidak bisa diambil.</span>':depthHtml(v)+'<br><span class="muted">GEBCO 2020, sel ±450 m</span>')+'</div>');
+}
+function depthHtml(v){
+  if(v>=0) return 'Daratan, elevasi <b class="num">'+Math.round(v).toLocaleString('id-ID')+' m</b>';
+  const d=-v, lv=[0].concat(KT_LEVELS), lo=lv.filter(x=>x<=d).pop(), hi=lv.find(x=>x>d);
+  return 'Kedalaman <b class="num">±'+Math.round(d).toLocaleString('id-ID')+' m</b>'+(hi!=null?'<br><span class="muted">di antara kontur '+lo.toLocaleString('id-ID')+'–'+hi.toLocaleString('id-ID')+' m</span>':'');
+}
+function renderPeta(){
+  const box=$('#peta'); if(!box) return;
+  if(!box.dataset.ready){
+    box.innerHTML='<section class="card map-card"><p class="tide-loc"><span aria-hidden="true">📍</span> <span id="peta-loc"></span></p>'
+      +'<div id="peta-map" class="map" role="region" aria-label="Peta kontur bawah laut"></div>'
+      +'<p id="peta-kt" class="kt-status muted" role="status"></p>'
+      +'<div class="actions"><button data-act="peta-profil" id="btn-prof">Profil kedalaman</button><button data-act="peta-pusat">Ke titik terpilih</button>'+(st.gps?'<button data-act="peta-saya">Ke posisi saya</button>':'')+'</div>'
+      +'<div id="peta-prof" hidden></div>'
+      +'<details class="legend-d"><summary>Legenda kontur</summary>'+ktLegend()+'</details></section>';
+    box.dataset.ready='1';
+  }
+  initPeta();
+  if(pm.map){ setTimeout(()=>{ pm.map.invalidateSize(); loadKontur(); },0); refreshPeta(false); }
+}
+function ktLegend(){
+  const sw=d=>{ const c=ktSeaColor(d); return 'rgb('+c.map(Math.round).join(',')+')'; };
+  const stops=[0,10,30,100,200,500,1000,2000,4000];
+  return '<div class="kt-leg"><div class="kt-grad" style="background:linear-gradient(90deg,'+stops.map(sw).join(',')+')"></div>'
+    +'<div class="kt-ticks num">'+stops.map(d=>'<span>'+(d>=1000?(d/1000)+' rb':d)+'</span>').join('')+'</div>'
+    +'<ul class="kt-lines"><li><i style="border-color:#18412D;border-top-width:3px"></i>Garis pantai (0 m)</li><li><i style="border-color:#0E6B6B"></i>Dangkal, sampai 30 m</li><li><i style="border-color:#1D5A8A"></i>30–200 m (paparan dan lereng atas)</li><li><i style="border-color:#22407A"></i>200–1.000 m</li><li><i style="border-color:#1A2B5C"></i>Lebih dari 1.000 m</li></ul>'
+    +'<p class="muted">Garis tebal = kontur utama (10, 20, 50, 100, 200, 500, 1.000 m …) dan diberi angka. Garis rapat berarti dasar laut curam (tubir). Data ETOPO 2022 NOAA, sel ±450 m: bentuk umum dasar laut, bukan untuk navigasi.</p></div>';
+}
+/* ---------- Kontur: ambil grid area layar, gambar ---------- */
+function ktStatus(t,warn){ const e=$('#peta-kt'); if(e){ e.textContent=t; e.classList.toggle('warn-t',!!warn); } }
+function loadKontur(){
+  const map=pm.map; if(!map||$('#peta').hidden) return;
+  if(map.getZoom()<8){ ktStatus('Perbesar peta untuk melihat kontur bawah laut.'); return; }
+  const b=map.getBounds().pad(0.25), c=map.getCenter(), MAX=1.0, snap=v=>Math.round(v*20)/20;
+  let s=b.getSouth(), n=b.getNorth(), w=b.getWest(), e=b.getEast();
+  if(n-s>MAX){ s=c.lat-MAX/2; n=c.lat+MAX/2; } if(e-w>MAX){ w=c.lng-MAX/2; e=c.lng+MAX/2; }
+  s=Math.max(-89.9,snap(s-0.025)); n=Math.min(89.9,snap(n+0.025)); w=snap(w-0.025); e=snap(e+0.025);
+  if(w<-180||e>180){ ktStatus('Kontur belum tersedia di garis bujur 180°.'); return; }
+  const stride=Math.max(1,Math.ceil(Math.max(n-s,e-w)/KT_STEP/110));
+  const gb=pm.gridBox;
+  if(gb&&gb.s<=b.getSouth()&&gb.n>=b.getNorth()&&gb.w<=b.getWest()&&gb.e>=b.getEast()&&gb.st<=stride) return;
+  const key=[s,n,w,e,stride].map(v=>+v.toFixed(3)).join(',');
+  const id=++pm.ktReq;
+  if(pm.cache.has(key)){ useGrid(pm.cache.get(key),{s,n,w,e,st:stride},key); return; }
+  ktStatus('Mengambil data kedalaman…');
+  fetchGrid(s,n,w,e,stride).then(g=>{
+    if(pm.cache.size>12) pm.cache.delete(pm.cache.keys().next().value);
+    pm.cache.set(key,g); if(id===pm.ktReq) useGrid(g,{s,n,w,e,st:stride},key);
+  }).catch(err=>{ if(id===pm.ktReq) ktStatus('Data kontur tidak bisa diambil. Periksa koneksi lalu geser peta untuk mencoba lagi.',true); });
+}
+async function fetchGrid(s,n,w,e,st){
+  const q='z[('+s.toFixed(3)+'):'+st+':('+n.toFixed(3)+')][('+w.toFixed(3)+'):'+st+':('+e.toFixed(3)+')]';
+  const tries=[];
+  const isFile=location.protocol==='file:';
+  if(!isFile) tries.push(()=>getText('/api/kontur?s='+s.toFixed(3)+'&n='+n.toFixed(3)+'&w='+w.toFixed(3)+'&e='+e.toFixed(3)+'&st='+st).then(ktParseAsc));
+  tries.push(()=>getText(KT_ERDDAP+'.asc?'+encodeURIComponent(q)).then(ktParseAsc));
+  if(isFile) tries.push(()=>jsonp(KT_ERDDAP+'.json?'+encodeURIComponent(q)).then(ktParseJson));
+  let last;
+  for(const t of tries){ try{ const g=await t(); if(g&&g.nx>1&&g.ny>1) return g; }catch(x){ last=x; } }
+  throw last||new Error('gagal');
+}
+async function getText(u){
+  const c=new AbortController(), t=setTimeout(()=>c.abort(),20000);
+  try{ const r=await fetch(u,{signal:c.signal}); if(!r.ok) throw new Error('HTTP '+r.status); return await r.text(); } finally{ clearTimeout(t); }
+}
+/* Versi berkas (tanpa server perantara): ERDDAP menyediakan JSONP sebagai jalur cadangan */
+function jsonp(u){
+  return new Promise((res,rej)=>{
+    const cb='__kt'+Date.now()+Math.floor(Math.random()*1e4), sc=document.createElement('script');
+    const done=()=>{ delete window[cb]; sc.remove(); clearTimeout(t); };
+    const t=setTimeout(()=>{ done(); rej(new Error('waktu habis')); },25000);
+    window[cb]=j=>{ done(); res(j); }; sc.onerror=()=>{ done(); rej(new Error('jsonp gagal')); };
+    sc.src=u+'&.jsonp='+cb; document.head.appendChild(sc);
+  });
+}
+function useGrid(g,box,key){
+  pm.grid=g; pm.gridBox=box; pm.gridKey=key; drawKontur();
+}
+function drawKontur(){
+  const g=pm.grid; if(!g||!pm.map) return;
+  pm.fill.clearLayers(); pm.lineL.clearLayers();
+  const r=ktRender(g,3), cv=document.createElement('canvas'); cv.width=r.W; cv.height=r.H;
+  const cx=cv.getContext('2d'), im=cx.createImageData(r.W,r.H); im.data.set(r.data); cx.putImageData(im,0,0);
+  const hy=(g.lat[1]-g.lat[0])/2, hx=(g.lon[1]-g.lon[0])/2;
+  L.imageOverlay(cv.toDataURL('image/png'),[[g.lat[0]-hy,g.lon[0]-hx],[g.lat[g.ny-1]+hy,g.lon[g.nx-1]+hx]],{opacity:1,interactive:false,className:'kt-fill',attribution:'Kontur: NOAA NCEI ETOPO 2022'}).addTo(pm.fill);
+  const stt=ktStats(g), lv=ktLevels(stt.maxDepth), lines=[];
+  if(!stt.sea){ ktStatus('Area ini daratan, tidak ada kontur laut.'); pm.lines=[]; drawLabels(); return; }
+  lv.forEach(d=>{
+    const major=KT_MAJOR.has(d);
+    ktIsolines(g,-d).forEach(l=>{ const sm=ktSmooth(l,2); lines.push({d,major,pts:sm});
+      L.polyline(sm,{color:ktLineColor(d),weight:major?1.8:0.9,opacity:major?.95:.75,interactive:false,smoothFactor:0.5}).addTo(pm.lineL); });
+  });
+  ktIsolines(g,0).forEach(l=>L.polyline(ktSmooth(l,2),{color:'#18412D',weight:2.4,opacity:1,interactive:false}).addTo(pm.lineL));
+  pm.lines=lines; drawLabels();
+  const res=Math.round((g.lat[1]-g.lat[0])*111320);
+  ktStatus('Kontur ETOPO 2022 · '+lv.length+' tingkat ('+lv[0]+'–'+lv[lv.length-1].toLocaleString('id-ID')+' m) · terdalam di layar ±'+Math.round(stt.maxDepth).toLocaleString('id-ID')+' m · jarak grid ±'+res+' m');
+}
+function drawLabels(){
+  if(!pm.map||!pm.labL) return; pm.labL.clearLayers(); if(!pm.lines) return;
+  const map=pm.map, z=map.getZoom(), minPx=z>=12?120:z>=10?160:220, used=[], per={};
+  const cand=pm.lines.filter(l=>l.major||z>=12).map(l=>{ const P=l.pts.map(p=>map.latLngToLayerPoint(p)); let len=0; for(let i=1;i<P.length;i++) len+=P[i].distanceTo(P[i-1]); return {l,P,len}; }).filter(o=>o.len>=minPx).sort((a,b)=>b.len-a.len);
+  for(const o of cand){
+    if(used.length>=40) break;
+    const k=o.l.d; if((per[k]||0)>=3) continue;
+    const step=Math.max(minPx*1.5,o.len/ (o.len>900?3:o.len>500?2:1));
+    let acc=0, next=step/2;
+    for(let i=1;i<o.P.length&&(per[k]||0)<3;i++){
+      const seg=o.P[i].distanceTo(o.P[i-1]); acc+=seg;
+      if(acc<next) continue; next+=step;
+      const a=o.P[Math.max(0,i-2)], b=o.P[Math.min(o.P.length-1,i+1)], mid=o.P[i];
+      if(used.some(u=>u.distanceTo(mid)<70)) continue;
+      let ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI; if(ang>90) ang-=180; if(ang<-90) ang+=180;
+      used.push(mid); per[k]=(per[k]||0)+1;
+      L.marker(map.layerPointToLatLng(mid),{interactive:false,keyboard:false,icon:L.divIcon({className:'kt-lab',iconSize:[0,0],html:'<span style="transform:translate(-50%,-50%) rotate('+ang.toFixed(1)+'deg)">'+k.toLocaleString('id-ID')+'</span>'})}).addTo(pm.labL);
+    }
+  }
+}
+/* ---------- Profil kedalaman A→B ---------- */
+function profToggle(){
+  const P=pm.prof;
+  if(P.on||P.layer){ profClear(); return; }
+  P.on=true; P.a=null; P.layer=L.layerGroup().addTo(pm.map);
+  $('#btn-prof').textContent='Batalkan profil'; ktStatus('Profil: ketuk titik awal di peta, lalu titik akhir.');
+}
+function profClear(){
+  const P=pm.prof; P.on=false; P.a=null; if(P.layer){ P.layer.remove(); P.layer=null; } if(P.chart){ P.chart.destroy(); P.chart=null; }
+  const box=$('#peta-prof'); if(box){ box.hidden=true; box.innerHTML=''; } const b=$('#btn-prof'); if(b) b.textContent='Profil kedalaman';
+}
+function profMark(ll,t){ return L.marker(ll,{interactive:false,icon:L.divIcon({className:'kt-pt',iconSize:[22,22],iconAnchor:[11,11],html:'<span>'+t+'</span>'})}); }
+function profTap(ll){
+  const P=pm.prof;
+  if(!P.a){ P.a=ll; profMark(ll,'A').addTo(P.layer); ktStatus('Profil: sekarang ketuk titik akhir.'); return; }
+  const a=[P.a.lat,P.a.lng], b=[ll.lat,ll.lng]; P.on=false;
+  profMark(ll,'B').addTo(P.layer); L.polyline([a,b],{color:'#EE4129',weight:3,dashArray:'6 6',interactive:false}).addTo(P.layer);
+  $('#btn-prof').textContent='Hapus profil';
+  const g=pm.grid, box=$('#peta-prof'); box.hidden=false;
+  const pr=g?ktProfile(g,a,b,160):null;
+  if(!pr||pr.covered<0.6){ box.innerHTML='<p class="warn-t">Garis profil keluar dari area data kontur. Buat garis yang lebih pendek di area yang terlihat.</p>'; ktStatus(''); return; }
+  const f=v=>Math.round(v).toLocaleString('id-ID');
+  box.innerHTML='<div class="prof-head"><b>Profil kedalaman A → B</b><span class="muted num">'+pr.km.toFixed(2).replace('.',',')+' km</span></div>'
+    +'<div class="prof-chart"><canvas id="prof-cv" aria-label="Grafik profil kedalaman"></canvas></div>'
+    +'<div class="prof-stats"><div><span class="muted">Terdalam</span><b class="num">'+(pr.maxDepth!=null?f(pr.maxDepth)+' m':'—')+'</b></div>'
+    +'<div><span class="muted">Lereng tercuram</span><b class="num">'+pr.maxSlope.toFixed(1).replace('.',',')+'°</b>'+(pr.slopeAt!=null?'<small class="muted">di km '+pr.slopeAt.toFixed(1).replace('.',',')+'</small>':'')+'</div>'
+    +'<div><span class="muted">Ujung A / B</span><b class="num">'+profEnd(pr.pts[0].z)+' / '+profEnd(pr.pts[pr.pts.length-1].z)+'</b></div></div>'
+    +'<p class="muted">Lereng di atas ±5° (garis kontur rapat) biasanya tubir, tempat ikan dasar dan predator sering berkumpul. Nilai lereng dari grid ±450 m, lereng sebenarnya bisa lebih curam.</p>';
+  ktStatus('Profil selesai. Tekan "Hapus profil" untuk membuat yang baru.');
+  if(typeof Chart==='undefined') return;
+  const cv=$('#prof-cv'), pts=pr.pts.filter(p=>p.z!=null);
+  P.chart=new Chart(cv,{type:'line',data:{datasets:[{data:pts.map(p=>({x:p.km,y:-p.z})),borderColor:'#18412D',borderWidth:2,pointRadius:0,fill:{target:'start'},backgroundColor:'rgba(176,146,102,.38)',tension:.2}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,parsing:false,
+      plugins:{legend:{display:false},tooltip:{intersect:false,mode:'index',callbacks:{title:it=>'km '+it[0].parsed.x.toFixed(2).replace('.',','),label:it=>it.parsed.y>=0?'Kedalaman '+f(it.parsed.y)+' m':'Daratan '+f(-it.parsed.y)+' m'}}},
+      scales:{x:{type:'linear',min:0,max:pr.km,title:{display:true,text:'Jarak (km)'},ticks:{maxTicksLimit:6,callback:v=>(+v).toFixed(1).replace('.',',')},grid:{color:'rgba(24,65,45,.08)'}},
+        y:{reverse:true,title:{display:true,text:'Kedalaman (m)'},ticks:{callback:v=>f(v)},grid:{color:'rgba(24,65,45,.08)'}}}}});
+}
+function profEnd(z){ return z==null?'—':z<0?Math.round(-z).toLocaleString('id-ID')+' m':'darat'; }
