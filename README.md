@@ -55,3 +55,9 @@ node tests/e2e_kontur.js file://$PWD/samudra.html
 Peta dan kontur menggambarkan bentuk umum dasar laut (sel sekitar 450 m) dan **tidak untuk navigasi**. Skor aktivitas ikan adalah perkiraan.
 
 Samudra dibangun ulang dari nol (clean-room). Tidak memakai kode, nama, logo, atau aset aplikasi lain.
+
+## Lisensi
+
+Kode Samudra berlisensi [MIT](LICENSE): bebas dipakai, diubah, dan dibagikan, termasuk untuk keperluan komersial, asalkan pemberitahuan hak cipta dan lisensi tetap disertakan.
+
+Pustaka pihak ketiga di `vendor/` memakai lisensinya sendiri: Chart.js (MIT) dan Leaflet (BSD 2-Clause, lihat `vendor/LEAFLET-LICENSE`). Data dari Open-Meteo, NOAA, GEBCO, Open Topo Data, IOC, dan OpenStreetMap tunduk pada ketentuan masing-masing penyedia.
