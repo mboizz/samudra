@@ -30,7 +30,7 @@ for(const [w,h] of [[390,844],[1280,900]]){
  await p.evaluate(()=>{window.__pm.map.closePopup();});
  // profil A->B
  await p.click('#btn-prof');
- const ab=await p.evaluate(()=>{const m=window.__pm.map; m.setView([-8.55,112.66],11,{animate:false}); const r=m.getContainer().getBoundingClientRect(); return [[-8.475,112.66],[-8.62,112.66]].map(q=>{const c=m.latLngToContainerPoint(q); return {x:r.x+c.x,y:r.y+c.y};});});
+ await p.$eval('#peta-map',e=>e.scrollIntoView({block:'center'})); const ab=await p.evaluate(()=>{const m=window.__pm.map; m.setView([-8.55,112.66],11,{animate:false}); const r=m.getContainer().getBoundingClientRect(); return [[-8.475,112.66],[-8.62,112.66]].map(q=>{const c=m.latLngToContainerPoint(q); return {x:r.x+c.x,y:r.y+c.y};});});
  await p.waitForTimeout(500);
  await p.mouse.click(ab[0].x,ab[0].y); await p.waitForTimeout(150); await p.mouse.click(ab[1].x,ab[1].y);
  await p.waitForSelector('#prof-cv'); await p.waitForTimeout(300);

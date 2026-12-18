@@ -60,18 +60,86 @@ function refreshPeta(recenter){
 async function tapDepth(ll){
   const id=++pm.depthReq, lat=ll.lat, lon=((ll.lng+540)%360)-180;
   const head='<div class="pop"><span class="num">'+lat.toFixed(4)+', '+lon.toFixed(4)+'</span><br>';
-  const pop=L.popup().setLatLng(ll).setContent(head+'<span class="muted">Mengambil kedalaman…</span></div>').openOn(pm.map);
+  let dep='<span class="muted">Mengambil kedalaman…</span>', cond='', v=null;
+  const show=()=>{ if(id===pm.depthReq) pop.setContent(head+dep+cond+'</div>'); };
+  const pop=L.popup({maxWidth:260,autoPanPadding:[12,12]}).setLatLng(ll).setContent(head+dep+'</div>').openOn(pm.map);
   const gv=pm.grid?ktSample(pm.grid,lat,lon):null;
-  if(gv!=null){ const bat=pm.grid.local&&pm.grid.bLon&&lon<=pm.grid.bLon; pop.setContent(head+depthHtml(gv)+'<br><span class="muted">'+(bat?'BATNAS (BIG), sel ±180 m':'ETOPO 2022, sel ±450 m')+'</span></div>'); return; }
-  const key='dep:'+lat.toFixed(3)+','+lon.toFixed(3), c=store.get(key);
-  let v=c!=null?c:null;
-  if(v==null){
-    const urls=[location.protocol==='https:'?'/api/kedalaman?lat='+lat.toFixed(5)+'&lon='+lon.toFixed(5):null,'https://api.opentopodata.org/v1/gebco2020?locations='+lat.toFixed(5)+','+lon.toFixed(5)].filter(Boolean);
-    for(const u of urls){ try{ const j=await getJson(u); const e=j&&j.results&&j.results[0]&&j.results[0].elevation; if(e!=null&&isFinite(e)){ v=e; break; } }catch(_){} }
-    if(v!=null) store.set(key,v);
+  if(gv!=null){ v=gv; const bat=pm.grid.local&&pm.grid.bLon&&lon<=pm.grid.bLon; dep=depthHtml(gv)+'<br><span class="muted">'+(bat?'BATNAS (BIG), sel ±180 m':'ETOPO 2022, sel ±450 m')+'</span>'; }
+  else{
+    const key='dep:'+lat.toFixed(3)+','+lon.toFixed(3), c=store.get(key);
+    v=c!=null?c:null;
+    if(v==null){
+      const urls=[location.protocol==='https:'?'/api/kedalaman?lat='+lat.toFixed(5)+'&lon='+lon.toFixed(5):null,'https://api.opentopodata.org/v1/gebco2020?locations='+lat.toFixed(5)+','+lon.toFixed(5)].filter(Boolean);
+      for(const u of urls){ try{ const j=await getJson(u); const e=j&&j.results&&j.results[0]&&j.results[0].elevation; if(e!=null&&isFinite(e)){ v=e; break; } }catch(_){} }
+      if(v!=null) store.set(key,v);
+    }
+    dep=v==null?'<span class="warn-t">Kedalaman tidak bisa diambil.</span>':depthHtml(v)+'<br><span class="muted">GEBCO 2020, sel ±450 m</span>';
   }
+  const panel=$('#peta-cond');
+  if(v!=null&&v>=0){ if(panel){ panel.hidden=true; panel.innerHTML=''; } show(); return; }   /* daratan: tanpa kondisi air */
+  const tit='<div class="cw-t"><b>Kondisi air di titik</b> <span class="num muted">'+lat.toFixed(4)+', '+lon.toFixed(4)+'</span></div>';
+  cond='<div class="pop-cw muted">Mengambil kondisi air…</div>'; show();
+  if(panel){ panel.hidden=false; panel.innerHTML=tit+'<p class="muted">Mengambil kondisi air…</p>'; }
+  let o=null;
+  try{ o=await fetchCond(lat,lon); }catch(_){}
   if(id!==pm.depthReq) return;
-  pop.setContent(head+(v==null?'<span class="warn-t">Kedalaman tidak bisa diambil.</span>':depthHtml(v)+'<br><span class="muted">GEBCO 2020, sel ±450 m</span>')+'</div>');
+  if(!o){ cond='<div class="pop-cw warn-t">Kondisi air perlu sinyal internet.</div>'; if(panel) panel.innerHTML=tit+'<p class="warn-t">Kondisi air perlu sinyal internet. Kedalaman tetap tersedia tanpa sinyal.</p>'; show(); return; }
+  const c=condHtml(o);
+  cond='<div class="pop-cw">'+c.short+'<br><span class="muted">Rincian di bawah peta</span></div>';
+  if(panel) panel.innerHTML=tit+c.full;
+  show();
+}
+/* ---------- Kondisi air di titik yang diketuk (Open-Meteo, model MeteoFrance & cuaca) ---------- */
+const ARAH=['Utara','Timur Laut','Timur','Tenggara','Selatan','Barat Daya','Barat','Barat Laut'];
+function arahTxt(deg){ return ARAH[Math.round(((deg%360)+360)%360/45)%8]; }
+function panah(deg){ return '<span class="cw-ar" style="transform:rotate('+Math.round(deg)+'deg)" aria-hidden="true">↑</span>'; }
+const fx1=(x,d)=>x==null?'—':(+x).toFixed(d==null?1:d).replace('.',',');
+async function fetchCond(lat,lon){
+  const k=lat.toFixed(2)+','+lon.toFixed(2)+'@'+Math.floor(Date.now()/1800000); pm.condCache=pm.condCache||new Map();
+  if(pm.condCache.has(k)) return pm.condCache.get(k);
+  const ll='latitude='+lat.toFixed(4)+'&longitude='+lon.toFixed(4)+'&timezone=auto';
+  const mu='https://marine-api.open-meteo.com/v1/marine?'+ll+'&current=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,ocean_current_velocity,ocean_current_direction,sea_surface_temperature,sea_level_height_msl&hourly=sea_level_height_msl&past_hours=2&forecast_hours=4';
+  const wu='https://api.open-meteo.com/v1/forecast?'+ll+'&current=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,pressure_msl&wind_speed_unit=kn';
+  const [m,w]=await Promise.all([getJson(mu),getJson(wu).catch(()=>null)]);
+  const c=m&&m.current||{}, h=m&&m.hourly||{}, wc=w&&w.current||{};
+  let trend=null;
+  if(h.time&&h.sea_level_height_msl){
+    const t=h.time.map(parseLocal), now=Date.now()+(m.utc_offset_seconds||0)*1000; let i=t.findIndex(x=>x>now); if(i<1) i=1;   /* waktu lokal dibaca sebagai UTC, jadi geser 'sekarang' */
+    const a=h.sea_level_height_msl[i-1], b=h.sea_level_height_msl[Math.min(i,t.length-1)];
+    if(a!=null&&b!=null) trend={dh:b-a, lvl:c.sea_level_height_msl};
+  }
+  const out={time:c.time||wc.time, cur:c.ocean_current_velocity, curDir:c.ocean_current_direction, sst:c.sea_surface_temperature,
+    wave:c.wave_height, waveDir:c.wave_direction, waveT:c.wave_period, sw:c.swell_wave_height, swDir:c.swell_wave_direction, swT:c.swell_wave_period,
+    trend, wind:wc.wind_speed_10m, windDir:wc.wind_direction_10m, gust:wc.wind_gusts_10m, air:wc.temperature_2m, code:wc.weather_code};
+  pm.condCache.set(k,out); return out;
+}
+function condHtml(o){
+  const row=(lbl,val)=>'<div class="cw-r"><span>'+lbl+'</span><b>'+val+'</b></div>';
+  const noSea=o.cur==null&&o.sst==null&&o.wave==null;
+  if(noSea&&o.wind==null) return {full:'<p class="muted">Data kondisi air tidak tersedia di titik ini (terlalu dekat pantai untuk model). Coba ketuk sedikit lebih ke tengah.</p>',short:'Data kondisi air tidak tersedia di titik ini'};
+  let lv='aman', why=[];
+  if(o.code!=null&&o.code>=95){lv='bahaya';why.push('badai petir');}
+  if(o.wave!=null&&o.wave>=2.5){lv='bahaya';why.push('gelombang tinggi');}
+  else if(o.wave!=null&&o.wave>=1.25){ if(o.wind!=null&&o.wind>15){lv='bahaya';why.push('gelombang + angin');} else {if(lv==='aman')lv='waspada';why.push('gelombang '+fx1(o.wave)+' m');} }
+  if(o.wind!=null&&o.wind>15&&!(o.wave!=null&&o.wave>=1.25)){if(lv==='aman')lv='waspada';why.push('angin kencang');}
+  if(o.gust!=null&&o.gust>=25){if(lv==='aman')lv='waspada';why.push('hembusan kencang');}
+  const jam=o.time?o.time.slice(11,16):'';
+  let h='<div class="cw"><div class="cw-h">Perkiraan'+(jam?' pukul '+jam:'')+' <span class="tag '+(lv==='aman'?'ok':lv==='waspada'?'warn':'bad')+'">'+(lv==='aman'?'Aman':lv==='waspada'?'Waspada':'Bahaya')+'</span></div>';
+  if(noSea) h+='<p class="muted">Data laut tidak tersedia di titik ini (terlalu dekat pantai untuk model). Coba ketuk sedikit lebih ke tengah.</p>';
+  else{
+    if(o.cur!=null) h+=row('Arus',panah(o.curDir||0)+' '+fx1(o.cur/1.852)+' knot <small>('+fx1(o.cur/3.6,2)+' m/s) menuju '+arahTxt(o.curDir||0)+'</small>');
+    if(o.sst!=null) h+=row('Suhu air',fx1(o.sst)+' °C'+(o.sst>=24&&o.sst<=32?' <small>hangat</small>':o.sst<24?' <small>dingin</small>':''));
+    if(o.wave!=null) h+=row('Gelombang',panah((o.waveDir||0)+180)+' '+fx1(o.wave)+' m <small>dari '+arahTxt(o.waveDir||0)+(o.waveT!=null?', '+fx1(o.waveT,0)+' dtk':'')+'</small>');
+    if(o.sw!=null) h+=row('Alun (swell)',fx1(o.sw)+' m <small>dari '+arahTxt(o.swDir||0)+(o.swT!=null?', '+fx1(o.swT,0)+' dtk':'')+'</small>');
+    if(o.trend) h+=row('Pasang surut',(Math.abs(o.trend.dh)<0.02?'hampir diam (puncak/lembah)':o.trend.dh>0?'air naik':'air turun')+' <small>'+(o.trend.dh>=0?'+':'')+fx1(o.trend.dh*100,0)+' cm/jam</small>');
+  }
+  if(o.wind!=null) h+=row('Angin',panah((o.windDir||0)+180)+' '+fx1(o.wind,0)+' knot <small>dari '+arahTxt(o.windDir||0)+(o.gust!=null?', hembusan '+fx1(o.gust,0):'')+'</small>');
+  if(o.air!=null) h+=row('Suhu udara',fx1(o.air)+' °C');
+  if(why.length) h+='<p class="cw-why">'+esc(why.join(', '))+'</p>';
+  h+='<p class="cw-src muted">Perkiraan model Open-Meteo (laut: MeteoFrance, sel ±8 km). Di dekat pantai kurang akurat, bukan untuk navigasi.</p></div>';
+  const tg='<span class="tag '+(lv==='aman'?'ok':lv==='waspada'?'warn':'bad')+'">'+(lv==='aman'?'Aman':lv==='waspada'?'Waspada':'Bahaya')+'</span>';
+  const sh=noSea?'Data laut tidak tersedia di titik ini '+tg:[o.cur!=null?'Arus '+fx1(o.cur/1.852)+' kn':null,o.sst!=null?fx1(o.sst)+' °C':null,o.wave!=null?'ombak '+fx1(o.wave)+' m':null].filter(Boolean).join(' · ')+' '+tg;
+  return {full:h,short:sh};
 }
 function depthHtml(v){
   if(v>=0) return 'Daratan, elevasi <b class="num">'+Math.round(v).toLocaleString('id-ID')+' m</b>';
@@ -83,6 +151,7 @@ function renderPeta(){
   if(!box.dataset.ready){
     box.innerHTML='<section class="card map-card"><p class="tide-loc"><span aria-hidden="true">📍</span> <span id="peta-loc"></span></p>'
       +'<div id="peta-map" class="map" role="region" aria-label="Peta kontur bawah laut"></div>'
+      +'<div id="peta-cond" class="cw-panel" hidden aria-live="polite"></div>'
       +'<p id="peta-kt" class="kt-status muted" role="status"></p>'
       +'<div class="seg-gaya" role="group" aria-label="Gaya peta kontur"><span>Gaya</span><button data-act="peta-gaya" data-gaya="pita">Pita warna</button><button data-act="peta-gaya" data-gaya="relief">Relief</button></div>'
       +'<div class="actions"><button data-act="peta-profil" id="btn-prof">Profil kedalaman</button><button data-act="peta-pusat">Ke titik terpilih</button>'+(st.gps?'<button data-act="peta-saya">Ke posisi saya</button>':'')+'</div>'
