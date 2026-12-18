@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Laporkan celah keamanan
+    url: https://github.com/mboizz/samudra/security/advisories/new
+    about: Laporkan celah keamanan secara pribadi, jangan lewat issue publik.

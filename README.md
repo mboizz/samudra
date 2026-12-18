@@ -56,6 +56,10 @@ Peta dan kontur menggambarkan bentuk umum dasar laut (sel sekitar 450 m) dan **t
 
 Samudra dibangun ulang dari nol (clean-room). Tidak memakai kode, nama, logo, atau aset aplikasi lain.
 
+## Kontribusi
+
+Lihat [CONTRIBUTING.md](CONTRIBUTING.md), [Kode Etik](CODE_OF_CONDUCT.md), dan [Kebijakan keamanan](SECURITY.md).
+
 ## Lisensi
 
 Kode Samudra berlisensi [MIT](LICENSE): bebas dipakai, diubah, dan dibagikan, termasuk untuk keperluan komersial, asalkan pemberitahuan hak cipta dan lisensi tetap disertakan.
