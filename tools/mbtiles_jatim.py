@@ -1,5 +1,5 @@
 # Membuat peta batimetri offline (MBTiles, ubin JPEG) dari grid ETOPO Jawa Timur.
-# Pakai: python3 tools/mbtiles_jatim.py data/etopo-jatim.bin keluaran.mbtiles [zoom_min] [zoom_max]
+# Pakai: python3 tools/mbtiles_jatim.py data/batimetri-jatim.bin keluaran.mbtiles [zoom_min] [zoom_max]
 # Isi ubin: warna kedalaman + bayangan relief + garis kontur + angka kedalaman. Untuk Locus Map dan aplikasi lain yang membaca MBTiles.
 import sys, gzip, json, struct, math, sqlite3, io
 import numpy as np, cairocffi as cairo
@@ -116,8 +116,8 @@ cur.executescript('DROP TABLE IF EXISTS metadata; DROP TABLE IF EXISTS tiles; CR
                   'CREATE TABLE tiles (zoom_level integer, tile_column integer, tile_row integer, tile_data blob); '
                   'CREATE UNIQUE INDEX tile_index on tiles (zoom_level, tile_column, tile_row);')
 meta = {'name': 'Batimetri Jawa Timur (Samudra)', 'type': 'baselayer', 'version': '1', 'format': 'jpg',
-        'description': 'Kedalaman laut, relief dasar laut, dan kontur dari NOAA NCEI ETOPO 2022 (15", sel ±450 m). Bukan untuk navigasi.',
-        'attribution': 'NOAA NCEI ETOPO 2022', 'bounds': f'{LON0:.4f},{LAT0:.4f},{LON1:.4f},{LAT1:.4f}',
+        'description': 'Kedalaman laut, relief dasar laut, dan kontur. Sumber: ' + H.get('src', 'ETOPO 2022') + '. Bukan untuk navigasi.',
+        'attribution': 'BATNAS (BIG); ETOPO 2022 (NOAA NCEI)' if 'BATNAS' in H.get('src', '') else 'NOAA NCEI ETOPO 2022', 'bounds': f'{LON0:.4f},{LAT0:.4f},{LON1:.4f},{LAT1:.4f}',
         'center': '112.68,-8.43,10', 'minzoom': str(ZMIN), 'maxzoom': str(ZMAX)}
 cur.executemany('INSERT INTO metadata VALUES (?,?)', meta.items())
 total = 0

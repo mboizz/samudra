@@ -8,12 +8,12 @@ html=src.replace('<title>',head_add+'<title>',1).replace('</body>','<script>'+re
 d='site'; shutil.rmtree(d,ignore_errors=True); os.makedirs(d)
 open(d+'/index.html','w',encoding='utf-8').write(html)
 for f in ['icon-192.png','icon-512.png','icon-maskable-512.png']: shutil.copy('assets/'+f,d+'/'+f)
-os.makedirs(d+'/data'); shutil.copy('data/etopo-jatim.bin',d+'/data/etopo-jatim.bin')
+os.makedirs(d+'/data'); shutil.copy('data/batimetri-jatim.bin',d+'/data/batimetri-jatim.bin')
 json.dump({"name":"Samudra","short_name":"Samudra","description":"Pasang surut, aktivitas ikan, dan cuaca laut.","lang":"id","start_url":"./","scope":"./","display":"standalone","background_color":"#EDE2C8","theme_color":"#18412D",
  "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]},open(d+'/manifest.webmanifest','w'),indent=1)
-ver=hashlib.sha256(html.encode()+open('data/etopo-jatim.bin','rb').read()).hexdigest()[:10]
+ver=hashlib.sha256(html.encode()+open('data/batimetri-jatim.bin','rb').read()).hexdigest()[:10]
 open(d+'/sw.js','w').write("""/* Samudra: halaman dan peta kontur Jawa Timur tersedia tanpa sinyal. Data prakiraan selalu diambil dari jaringan. */
-const CACHE='samudra2-%s', SHELL=['./','data/etopo-jatim.bin','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
+const CACHE='samudra2-%s', SHELL=['./','data/batimetri-jatim.bin','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{

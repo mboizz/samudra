@@ -133,7 +133,7 @@ function ktLineColor(d){ return d<=30?'#0E6B6B':d<=200?'#1D5A8A':d<=1000?'#22407
 
 if(typeof module!=='undefined') module.exports={ktParseAsc,ktParseJson,ktStats,ktSample,ktLevels,ktIsolines,ktSmooth,ktLenKm,ktProfile,ktRender,ktSeaColor,KT_MAJOR};
 
-/* ---------- Grid lokal (offline), mis. data/etopo-jatim.bin ----------
+/* ---------- Grid lokal (offline), mis. data/batimetri-jatim.bin ----------
    Format: gzip( uint32 panjang header | header JSON | int16 LE ny*nx, v2 = selisih per baris ) */
 async function ktLocalDecode(gzBytes){
   if(typeof DecompressionStream==='undefined') throw new Error('peramban tidak mendukung dekompresi');
@@ -153,6 +153,6 @@ function ktLocalSub(L,s,n,w,e,st){
   const lat=[],lon=[]; for(let i=i0;i<=i1;i+=st) lat.push(L.lat0+i*L.step); for(let j=j0;j<=j1;j+=st) lon.push(L.lon0+j*L.step);
   const ny=lat.length,nx=lon.length,z=new Float32Array(ny*nx);
   for(let a=0;a<ny;a++){ const i=i0+a*st; for(let b=0;b<nx;b++) z[a*nx+b]=L.z[i*L.nx+j0+b*st]; }
-  return {ny,nx,lat,lon,z,local:true};
+  return {ny,nx,lat,lon,z,local:true,step:L.step*st,bLon:L.batnasLonMax,src:L.src};
 }
 if(typeof module!=='undefined') Object.assign(module.exports,{ktLocalDecode,ktLocalHas,ktLocalSub});

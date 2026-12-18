@@ -16,13 +16,18 @@ Situs: https://samudra-laut.netlify.app
 
 ## Peta offline Jawa Timur
 
-Grid kedalaman ETOPO 2022 untuk perairan Jawa Timur (lintang −9,6 s.d. −5,5; bujur 110,8 s.d. 116,5; sel 15" ≈ 450 m) ada di `data/etopo-jatim.bin` (gzip, ±0,9 MB).
+`data/batimetri-jatim.bin` (gzip, ±4,3 MB) berisi grid kedalaman perairan Jawa Timur (lintang −9,6 s.d. −5,5; bujur 110,8 s.d. 116,5) dengan sel 6" (≈ 180 m):
 
-- **Situs:** berkas ini disimpan service worker saat pertama dibuka, jadi kontur di menu Peta tetap tampil tanpa sinyal selama peta berada di Jawa Timur.
-- **`samudra-offline-jatim.html`:** versi satu berkas dengan grid tertanam (±1,7 MB). Bisa disimpan di HP dan dibuka tanpa internet.
-- **MBTiles untuk Locus Map dan aplikasi peta lain:** `python3 tools/mbtiles_jatim.py data/etopo-jatim.bin batimetri-jatim.mbtiles 6 11` (perlu numpy, scipy, scikit-image, cairocffi, Pillow).
+- 110,8–115 BT: **BATNAS v1.5** (Batimetri Nasional, Badan Informasi Geospasial), petak `BATNAS_110E-115E_10S-05S_MSL_v1.5`, datum MSL.
+- 115–116,5 BT: **ETOPO 2022** (NOAA NCEI, 15") diinterpolasi ke sel 6", dengan peralihan halus di 114,95–115 BT.
 
-Menu Pasang surut, Aktivitas, dan Cuaca tetap memerlukan internet untuk data prakiraan.
+Pemakaian:
+
+- **Situs:** berkas disimpan service worker saat pertama dibuka, jadi kontur di menu Peta tetap tampil tanpa sinyal selama peta berada di Jawa Timur.
+- **`samudra-offline-jatim.html`:** versi satu berkas dengan grid tertanam. Bisa disimpan di HP dan dibuka tanpa internet.
+- **MBTiles untuk Locus Map dan aplikasi peta lain:** `python3 tools/mbtiles_jatim.py data/batimetri-jatim.bin batimetri-jatim.mbtiles 6 12` (perlu numpy, scipy, scikit-image, cairocffi, Pillow).
+
+Menu Pasang surut, Aktivitas, dan Cuaca tetap memerlukan internet untuk data prakiraan. Semua data kedalaman bukan untuk navigasi.
 
 ## Struktur
 
@@ -56,6 +61,7 @@ node tests/e2e_kontur.js file://$PWD/samudra.html
 ## Sumber data
 
 - Open-Meteo (cuaca, laut, kualitas udara), CC BY 4.0
+- BIG, Batimetri Nasional (BATNAS) v1.5 (kontur offline Jawa Timur)
 - NOAA NCEI ETOPO 2022 15" lewat ERDDAP CoastWatch (kontur)
 - GEBCO Compilation Group, GEBCO Grid (peta dasar batimetri)
 - Open Topo Data, GEBCO 2020 (kedalaman cadangan)
