@@ -379,6 +379,7 @@ document.addEventListener('keydown',e=>{ if(e.target.getAttribute&&e.target.getA
 document.addEventListener('change',e=>{
   if(e.target.id==='only-act'){ st.onlyActive=e.target.checked; renderData(); }
   if(e.target.id==='spot-sel'){ const s=SPOTS.find(x=>x.id===e.target.value); if(s) chooseSpot(s); }
+  if(e.target.id==='cm-sel') setCm(e.target.value);
 });
 function chooseSpot(s){
   st.spot=s; st.manual=!(st.auto&&st.auto.spot.id===s.id); store.set('pilihan',st.manual?s.id:null); st.rows=null; st.day=null; st.view='hari';

@@ -25,11 +25,12 @@ self.addEventListener('fetch',e=>{
 """%ver)
 scripts=re.findall(r'<script>(.*?)</script>',html,re.S)
 sha=lambda s:"'sha256-"+base64.b64encode(hashlib.sha256(s.encode('utf-8')).digest()).decode()+"'"
-csp=("default-src 'self'; script-src 'self' "+' '.join(sha(s) for s in scripts)+"; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://wms.gebco.net https://tile.openstreetmap.org; "
-     "connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://air-quality-api.open-meteo.com https://api.opentopodata.org https://coastwatch.pfeg.noaa.gov; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'")
+csp=("default-src 'self'; script-src 'self' "+' '.join(sha(s) for s in scripts)+"; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://wms.gebco.net https://tile.openstreetmap.org https://wmts.marine.copernicus.eu; "
+     "connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://air-quality-api.open-meteo.com https://api.opentopodata.org https://coastwatch.pfeg.noaa.gov https://wmts.marine.copernicus.eu; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'")
 open(d+'/_headers','w').write("/*\n  Content-Security-Policy: "+csp+"\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: geolocation=(self), camera=(), microphone=()\n  X-Robots-Tag: noindex\n/sw.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/data/*\n  Content-Type: application/octet-stream\n  Cache-Control: public, max-age=2592000\n")
 open(d+'/netlify.toml','w').write('[build]\n  publish = "."\n  edge_functions = "netlify/edge-functions"\n')
 os.makedirs(d+'/netlify/edge-functions',exist_ok=True)
 open(d+'/netlify/edge-functions/kedalaman.js','w').write(open('src/kedalaman.edge.js').read())
 open(d+'/netlify/edge-functions/kontur.js','w').write(open('src/kontur.edge.js').read())
+open(d+'/netlify/edge-functions/cmems.js','w').write(open('src/cmems.edge.js').read())
 print('site',ver,len(html),'skrip inline',len(scripts))
