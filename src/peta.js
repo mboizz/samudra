@@ -1,5 +1,5 @@
 /* ---------- Tab Peta: batimetri GEBCO berbayang relief ---------- */
-const pm={map:null,spotLayer:null,meLayer:null,allLayer:null,pop:null,depthReq:0,grid:null,gridKey:'',gridBox:null,ktReq:0,ktTimer:0,cache:new Map(),lines:null,fill:null,lineL:null,labL:null,prof:{on:false,a:null,layer:null,chart:null},local:null,localTried:false,style:(store.get('petaGaya')||'pita'),cm:(store.get('petaCm')||''),cmLayer:null};
+const pm={map:null,spotLayer:null,meLayer:null,allLayer:null,pop:null,depthReq:0,grid:null,gridKey:'',gridBox:null,ktReq:0,ktTimer:0,cache:new Map(),lines:null,fill:null,lineL:null,labL:null,prof:{on:false,a:null,layer:null,chart:null},local:null,localTried:false,style:(store.get('petaGaya')||'pita'),cm:(store.get('petaCm')||''),cmLayer:null,cmDay:0,lastTap:null};
 const KT_STEP=1/240, KT_ERDDAP='https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s';
 const GEBCO_WMS='https://wms.gebco.net/mapserv?';
 const GEBCO_ATTR='Batimetri: GEBCO Compilation Group (2026) GEBCO_2026 Grid';
@@ -12,7 +12,7 @@ function initPeta(){
   const relief=wms('GEBCO_LATEST'), warna=wms('GEBCO_LATEST_2');
   const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© kontributor OpenStreetMap'});
   relief.addTo(map);
-  map.createPane('cmems').style.zIndex=405; map.createPane('ktlines').style.zIndex=410; map.getPane('cmems').style.pointerEvents='none'; map.getPane('ktlines').style.pointerEvents='none';
+  map.createPane('cmems').style.zIndex=405; map.createPane('zona').style.zIndex=407; map.getPane('zona').style.pointerEvents='none'; map.createPane('ktlines').style.zIndex=410; map.getPane('cmems').style.pointerEvents='none'; map.getPane('ktlines').style.pointerEvents='none';
   pm.canvasR=L.canvas({padding:0.3,pane:'ktlines'}); pm.fill=L.layerGroup().addTo(map); pm.lineL=L.layerGroup().addTo(map); pm.labL=L.layerGroup().addTo(map);
   L.control.layers({'GEBCO relief':relief,'GEBCO warna':warna,'Peta jalan (OSM)':osm},{'Dasar laut ETOPO (warna + relief)':pm.fill,'Garis kontur':pm.lineL,'Angka kedalaman':pm.labL},{collapsed:true,position:'topright'}).addTo(map);
   L.control.scale({imperial:false,position:'topleft'}).addTo(map);
@@ -22,7 +22,7 @@ function initPeta(){
     m.bindPopup(()=>spotPopup(s)); m.addTo(pm.allLayer);
   });
   map.on('click',e=>{ if(pm.prof.on) profTap(e.latlng); else tapDepth(e.latlng); });
-  map.on('moveend',()=>{ clearTimeout(pm.ktTimer); pm.ktTimer=setTimeout(loadKontur,350); });
+  map.on('moveend',()=>{ clearTimeout(pm.ktTimer); pm.ktTimer=setTimeout(()=>{ loadKontur(); if(pm.cm==='zpi') zonaLoad(); },350); });
   map.on('zoomend',()=>drawLabels());
   map.on('popupopen',e=>{ const b=e.popup.getElement()&&e.popup.getElement().querySelector('[data-pick]'); if(b) b.addEventListener('click',()=>{ const s=SPOTS.find(x=>x.id===b.dataset.pick); if(s){ map.closePopup(); chooseSpot(s); } }); });
   map.attributionControl.setPrefix('');
@@ -59,7 +59,7 @@ function refreshPeta(recenter){
 }
 /* Kedalaman/elevasi di titik yang diketuk: GEBCO 2020 lewat Open Topo Data (sel ±450 m) */
 async function tapDepth(ll){
-  const id=++pm.depthReq, lat=ll.lat, lon=((ll.lng+540)%360)-180;
+  const id=++pm.depthReq, lat=ll.lat, lon=((ll.lng+540)%360)-180; pm.lastTap=ll;
   const head='<div class="pop"><span class="num">'+lat.toFixed(4)+', '+lon.toFixed(4)+'</span><br>';
   let dep='<span class="muted">Mengambil kedalaman…</span>', cond='', v=null;
   const show=()=>{ if(id===pm.depthReq) pop.setContent(head+dep+cond+'</div>'); };
@@ -81,15 +81,15 @@ async function tapDepth(ll){
   const tit='<div class="cw-t"><b>Kondisi air di titik</b> <span class="num muted">'+lat.toFixed(4)+', '+lon.toFixed(4)+'</span></div>';
   cond='<div class="pop-cw muted">Mengambil kondisi air…</div>'; show();
   if(panel){ panel.hidden=false; panel.innerHTML=tit+'<p class="muted">Mengambil kondisi air…</p>'; }
-  let o=null; const cmP=fetchCm(lat,lon).catch(()=>null);
+  let o=null; const cmP=fetchCm(lat,lon,pm.cmDay).catch(()=>null);
   try{ o=await fetchCond(lat,lon); }catch(_){}
   if(id!==pm.depthReq) return;
-  if(!o){ cond='<div class="pop-cw warn-t">Kondisi air perlu sinyal internet.</div>'; const cm=await cmP; if(id!==pm.depthReq) return; if(panel) panel.innerHTML=tit+(cm&&cm.any?cmHtml(cm):'<p class="warn-t">Kondisi air perlu sinyal internet. Kedalaman tetap tersedia tanpa sinyal.</p>'); show(); return; }
+  if(!o){ cond='<div class="pop-cw warn-t">Kondisi air perlu sinyal internet.</div>'; const cm=await cmP; if(id!==pm.depthReq) return; if(panel) panel.innerHTML=tit+(cm&&cm.any?cmHtml(cm,null,bmNear(lat,lon)):'<p class="warn-t">Kondisi air perlu sinyal internet. Kedalaman tetap tersedia tanpa sinyal.</p>'); show(); return; }
   const c=condHtml(o);
   cond='<div class="pop-cw">'+c.short+'<br><span class="muted">Rincian di bawah peta</span></div>';
   if(panel) panel.innerHTML=tit+c.full+'<div id="cm-box"><p class="muted">Mengambil data Copernicus…</p></div>';
   show();
-  const cm=await cmP; if(id!==pm.depthReq) return; const box=$('#cm-box'); if(box) box.innerHTML=cmHtml(cm);
+  const cm=await cmP; if(id!==pm.depthReq) return; const box=$('#cm-box'); if(box) box.innerHTML=cmHtml(cm,o,bmNear(lat,lon));
 }
 /* ---------- Copernicus Marine (WMTS, tanpa akun): lapisan peta dan nilai di titik ---------- */
 const CM_BASE='https://wmts.marine.copernicus.eu/teroWmts/';
@@ -99,58 +99,72 @@ const CM={
   chl:{layer:'OCEANCOLOUR_GLO_BGC_L4_NRT_009_102/cmems_obs-oc_glo_bgc-plankton_nrt_l4-gapfree-multi-4km_P1D_202311/CHL',style:'cmap:algae,logScale',nama:'Klorofil, satelit harian 4 km'},
   sst:{layer:'SST_GLO_SST_L4_NRT_OBSERVATIONS_010_001/METOFFICE-GLO-SST-L4-NRT-OBS-SST-V2/analysed_sst',style:'cmap:thermal',nama:'Suhu permukaan, satelit OSTIA harian'},
   cur:{layer:CM_PHY+'-cur_anfc_0.083deg_P1D-m_202406/sea_water_velocity',style:'cmap:speed,vectorStyle:solidAndVector',nama:'Arus permukaan, model harian ±9 km'},
-  tem:{layer:CM_PHY+'-thetao_anfc_0.083deg_P1D-m_202406/thetao',style:'cmap:thermal',nama:'Suhu air, model harian ±9 km'}
+  tem:{layer:CM_PHY+'-thetao_anfc_0.083deg_P1D-m_202406/thetao',style:'cmap:thermal',nama:'Suhu air, model harian ±9 km',model:1},
+  wav:{layer:'GLOBAL_ANALYSISFORECAST_WAV_001_027/cmems_mod_glo_wav_anfc_0.083deg_PT3H-i_202411/VHM0',style:'cmap:amp',nama:'Tinggi gelombang, model 3-jam ±9 km',model:1,h3:1},
+  mld:{layer:CM_PHY+'_anfc_0.083deg_P1D-m_202406/mlotst',style:'cmap:deep',nama:'Kedalaman lapisan campuran',model:1}
 };
+CM.cur.model=1;
+/* Tanggal model (0 = hari ini) untuk penggeser waktu: rata-rata harian 00 UTC, gelombang pukul 06 UTC (13.00 WIB) */
+function cmDate(k){ const d=new Date(); d.setDate(d.getDate()+(k||0)); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function cmTime(c,k){ return c&&c.model?cmDate(k)+(c.h3?'T06:00:00Z':'T00:00:00Z'):null; }
 const cmEnc=encodeURIComponent;
 function cmPick(v){ if(!v) return null; if(v[0]==='t') return {...CM.tem,el:CM_EL[+v.slice(1)],dep:+v.slice(1)}; return CM[v]||null; }
 function cmUI(){
   const sel=$('#cm-sel'); if(!sel) return; sel.value=pm.cm||'';
   const c=cmPick(pm.cm), leg=$('#cm-leg');
+  const tm=$('#cm-time'); if(tm){ tm.hidden=!(c&&c.model); const r=$('#cm-day'); if(r) r.value=String(pm.cmDay); cmDayLbl(); }
+  if(pm.cm==='zpi'){ if(leg){ leg.hidden=false; leg.innerHTML=zonaLegend(); } if(pm.cmLayer){ pm.cmLayer.remove(); pm.cmLayer=null; } zonaLoad(); return; }
+  zonaClear();
   if(leg){ if(c){ leg.hidden=false; leg.innerHTML='<img alt="Legenda '+esc(c.nama)+'" src="'+CM_BASE+'?SERVICE=WMTS&REQUEST=GetLegend&LAYER='+cmEnc(c.layer)+'&STYLE='+cmEnc(c.style)+'&FORMAT=image%2Fsvg%2Bxml"><span class="muted">'+esc(c.nama+(c.dep!=null?' · kedalaman '+c.dep+' m':''))+' · Copernicus Marine</span>'; } else { leg.hidden=true; leg.innerHTML=''; } }
   cmLayer();
 }
+function cmDayLbl(){ const o=$('#cm-day-o'); if(!o) return; const k=pm.cmDay||0; o.textContent=k===0?'Hari ini':(()=>{ const d=new Date(cmDate(k)+'T00:00:00Z'); return ['Min','Sen','Sel','Rab','Kam','Jum','Sab'][d.getUTCDay()]+' '+d.getUTCDate()+' '+['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][d.getUTCMonth()]; })(); }
+function setCmDay(k){ pm.cmDay=Math.max(0,Math.min(9,+k||0)); cmDayLbl(); cmLayer(); const pc=$('#peta-cond'); if(pc&&!pc.hidden&&pm.lastTap) tapDepth(pm.lastTap); }
+function cmTileUrl(c,k,z,x,y){ const t=cmTime(c,k);
+  return CM_BASE+'?service=WMTS&version=1.0.0&request=GetTile&layer='+cmEnc(c.layer)+'&style='+cmEnc(c.style)+'&tilematrixset=EPSG%3A3857&tilematrix='+z+'&tilerow='+y+'&tilecol='+x+'&format=image%2Fpng'+(c.el?'&elevation='+c.el:'')+(t?'&time='+cmEnc(t):''); }
 function cmLayer(){
   if(!pm.map) return;
   if(pm.cmLayer){ pm.cmLayer.remove(); pm.cmLayer=null; }
   const c=cmPick(pm.cm); if(!c) return;
-  const url=CM_BASE+'?service=WMTS&version=1.0.0&request=GetTile&layer='+cmEnc(c.layer)+'&style='+cmEnc(c.style)+'&tilematrixset=EPSG%3A3857&tilematrix={z}&tilerow={y}&tilecol={x}&format=image%2Fpng'+(c.el?'&elevation='+c.el:'');
+  const url=cmTileUrl(c,pm.cmDay,'{z}','{x}','{y}');
   pm.cmLayer=L.tileLayer(url,{pane:'cmems',opacity:0.8,maxNativeZoom:10,maxZoom:19,attribution:'Data laut: Copernicus Marine Service'}).addTo(pm.map);
 }
 function setCm(v){ pm.cm=v||''; store.set('petaCm',pm.cm); cmUI(); }
 /* Nilai di titik: GetFeatureInfo pada ubin zoom 8 */
-function cmQuery(c,lat,lon,el){
+function cmQuery(c,lat,lon,el,t){
   const z=8, n=2**z, fx=(lon+180)/360*n, r=lat*Math.PI/180, fy=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;
-  return 'service=WMTS&version=1.0.0&request=GetFeatureInfo&layer='+cmEnc(c.layer)+'&tilematrixset=EPSG%3A3857&tilematrix='+z+'&tilerow='+Math.floor(fy)+'&tilecol='+Math.floor(fx)+'&i='+Math.floor((fx%1)*256)+'&j='+Math.floor((fy%1)*256)+'&infoformat=application%2Fjson'+(el?'&elevation='+el:'');
+  return 'service=WMTS&version=1.0.0&request=GetFeatureInfo&layer='+cmEnc(c.layer)+'&tilematrixset=EPSG%3A3857&tilematrix='+z+'&tilerow='+Math.floor(fy)+'&tilecol='+Math.floor(fx)+'&i='+Math.floor((fx%1)*256)+'&j='+Math.floor((fy%1)*256)+'&infoformat=application%2Fjson'+(el?'&elevation='+el:'')+(t?'&time='+cmEnc(t):'');
 }
 async function cmGet(q){
   const tries=[()=>getJson(CM_BASE+'?'+q)]; if(location.protocol!=='file:') tries.push(()=>getJson('/api/cmems?'+q));
   for(const t of tries){ try{ const j=await t(); const p=j&&j.features&&j.features[0]&&j.features[0].properties; if(p) return p; }catch(_){} }
   return null;
 }
-async function fetchCm(lat,lon){
-  const k=lat.toFixed(2)+','+lon.toFixed(2)+'@'+Math.floor(Date.now()/10800000); pm.cmCache=pm.cmCache||new Map();
+async function fetchCm(lat,lon,day){
+  day=day||0; const k=lat.toFixed(2)+','+lon.toFixed(2)+'@'+Math.floor(Date.now()/10800000)+'d'+day; pm.cmCache=pm.cmCache||new Map();
   if(pm.cmCache.has(k)) return pm.cmCache.get(k);
-  const deps=[0,10,30,50,100];
-  const res=await Promise.all([cmGet(cmQuery(CM.chl,lat,lon)),cmGet(cmQuery(CM.sst,lat,lon)),cmGet(cmQuery(CM.cur,lat,lon))].concat(deps.map(d=>cmGet(cmQuery(CM.tem,lat,lon,CM_EL[d])))));
+  const deps=[0,10,30,50,100], T=c=>cmTime(c,day);
+  const res=await Promise.all([cmGet(cmQuery(CM.chl,lat,lon)),cmGet(cmQuery(CM.sst,lat,lon)),cmGet(cmQuery(CM.cur,lat,lon,null,T(CM.cur))),cmGet(cmQuery(CM.wav,lat,lon,null,T(CM.wav))),cmGet(cmQuery(CM.mld,lat,lon,null,T(CM.mld)))].concat(deps.map(d=>cmGet(cmQuery(CM.tem,lat,lon,CM_EL[d],T(CM.tem))))));
   const val=p=>p&&p.value!=null&&isFinite(p.value)?+p.value:null;
   let sst=val(res[1]); if(sst!=null&&sst>100) sst-=273.15;            /* OSTIA dalam kelvin */
-  const cu=res[2], out={chl:val(res[0]),sst,cur:val(cu),cu:cu&&cu.component1Value,cv:cu&&cu.component2Value,prof:deps.map((d,i)=>({d,t:val(res[3+i])})).filter(x=>x.t!=null)};
-  out.any=out.chl!=null||out.sst!=null||out.cur!=null||out.prof.length>0;
+  const cu=res[2], out={day,chl:val(res[0]),sst,cur:val(cu),cu:cu&&cu.component1Value,cv:cu&&cu.component2Value,wav:val(res[3]),mld:val(res[4]),prof:deps.map((d,i)=>({d,t:val(res[5+i])})).filter(x=>x.t!=null)};
+  out.any=out.chl!=null||out.sst!=null||out.cur!=null||out.prof.length>0||out.wav!=null;
   if(out.any) pm.cmCache.set(k,out); return out;
 }
-function cmHtml(o){
-  if(!o||!o.any) return '<div class="cm-sec"><div class="cw-h">Copernicus Marine</div><p class="muted">Data Copernicus tidak tersedia di titik ini (dekat pantai atau tanpa sinyal).</p></div>';
+function cmHtml(o,cond,bmE){
+  const day=o&&o.day||pm.cmDay||0, tgl=day?' · '+($('#cm-day-o')?$('#cm-day-o').textContent:cmDate(day)):'';
+  const wc=waveCheckHtml([{n:'Open-Meteo',v:cond&&cond.wave,now:1},{n:'BMKG',v:bmE&&bmE.wave,now:1},{n:'Copernicus',v:o&&o.wav}],day);
+  if(!o||!o.any) return '<div class="cm-sec"><div class="cw-h">Copernicus Marine</div><p class="muted">Data Copernicus tidak tersedia di titik ini (dekat pantai atau tanpa sinyal).</p>'+wc+'</div>';
   const row=(l,v)=>'<div class="cw-r"><span>'+l+'</span><b>'+v+'</b></div>';
-  let h='<div class="cm-sec"><div class="cw-h">Copernicus Marine · harian</div>';
-  if(o.chl!=null){ const c=o.chl, t=c<0.1?'sangat rendah, air jernih':c<0.3?'rendah':c<1?'sedang, cukup subur':c<3?'tinggi, subur':'sangat tinggi'; h+=row('Klorofil',fx1(c,2)+' mg/m³ <small>'+t+'</small>'); }
+  let h='<div class="cm-sec"><div class="cw-h">Copernicus Marine · harian'+esc(tgl)+'</div>';
+  if(o.chl!=null) h+=row('Klorofil',fx1(o.chl,2)+' mg/m³ <small>'+chlTxt(o.chl)+'</small>');
   if(o.sst!=null) h+=row('Suhu permukaan (satelit)',fx1(o.sst)+' °C');
   if(o.cur!=null){ const dir=Math.atan2(o.cu||0,o.cv||0)*180/Math.PI; h+=row('Arus (rata-rata harian)',panah(dir)+' '+fx1(o.cur*1.94384)+' knot <small>menuju '+arahTxt(dir)+'</small>'); }
-  if(o.prof.length){
-    const P=o.prof; h+=row('Suhu per kedalaman',P.map(x=>x.d+' m <b>'+fx1(x.t)+'°</b>').join(' · '));
-    let best=null; for(let i=1;i<P.length;i++){ const g=(P[i-1].t-P[i].t)/(P[i].d-P[i-1].d); if(P[i-1].t-P[i].t>=1.5&&(!best||g>best.g)) best={g,a:P[i-1].d,b:P[i].d}; }
-    if(best) h+='<p class="cm-note">Suhu turun tajam di sekitar <b>'+best.a+'–'+best.b+' m</b> (termoklin). Banyak ikan pelagis berkumpul di atas lapisan ini.</p>';
-  }
-  return h+'<p class="cw-src muted">Sumber: Copernicus Marine Service (satelit klorofil 4 km, OSTIA, model fisika global ±9 km).</p></div>';
+  if(o.wav!=null) h+=row('Gelombang (model)',fx1(o.wav)+' m');
+  if(o.prof.length) h+=row('Suhu per kedalaman',o.prof.map(x=>x.d+' m <b>'+fx1(x.t)+'°</b>').join(' · '));
+  if(o.mld!=null) h+=row('Lapisan campuran',fx1(o.mld,0)+' m');
+  h+=umpanHtml(o)+wc;
+  return h+'<p class="cw-src muted">Sumber: Copernicus Marine Service (satelit klorofil 4 km, OSTIA, model fisika & gelombang global ±9 km).'+(day?' Klorofil dan suhu satelit selalu data terbaru; arus, gelombang, dan suhu bawah permukaan untuk tanggal terpilih.':'')+'</p></div>';
 }
 /* ---------- Kondisi air di titik yang diketuk (Open-Meteo, model MeteoFrance & cuaca) ---------- */
 const ARAH=['Utara','Timur Laut','Timur','Tenggara','Selatan','Barat Daya','Barat','Barat Laut'];
@@ -212,18 +226,20 @@ function depthHtml(v){
 function renderPeta(){
   const box=$('#peta'); if(!box) return;
   if(!box.dataset.ready){
-    box.innerHTML='<section class="card map-card"><p class="tide-loc"><span aria-hidden="true">📍</span> <span id="peta-loc"></span></p>'
+    box.innerHTML='<div id="peta-bm"></div><section class="card map-card"><p class="tide-loc"><span aria-hidden="true">📍</span> <span id="peta-loc"></span></p>'
       +'<div id="peta-map" class="map" role="region" aria-label="Peta kontur bawah laut"></div>'
       +'<div id="peta-cond" class="cw-panel" hidden aria-live="polite"></div>'
       +'<p id="peta-kt" class="kt-status muted" role="status"></p>'
       +'<div class="seg-gaya" role="group" aria-label="Gaya peta kontur"><span>Gaya</span><button data-act="peta-gaya" data-gaya="pita">Pita warna</button><button data-act="peta-gaya" data-gaya="relief">Relief</button></div>'
-      +'<div class="seg-gaya cm-sel"><label for="cm-sel">Data laut</label><select id="cm-sel"><option value="">Tidak ada</option><option value="chl">Klorofil (makanan ikan)</option><option value="sst">Suhu permukaan (satelit)</option><option value="cur">Arus permukaan</option><option value="t10">Suhu air 10 m</option><option value="t30">Suhu air 30 m</option><option value="t50">Suhu air 50 m</option><option value="t100">Suhu air 100 m</option></select></div><div id="cm-leg" class="cm-leg" hidden></div>'
-      +'<div class="actions"><button data-act="peta-profil" id="btn-prof">Profil kedalaman</button><button data-act="peta-pusat">Ke titik terpilih</button>'+(st.gps?'<button data-act="peta-saya">Ke posisi saya</button>':'')+'</div>'
+      +'<div class="seg-gaya cm-sel"><label for="cm-sel">Data laut</label><select id="cm-sel"><option value="">Tidak ada</option><option value="chl">Klorofil (makanan ikan)</option><option value="sst">Suhu permukaan (satelit)</option><option value="cur">Arus permukaan</option><option value="t10">Suhu air 10 m</option><option value="t30">Suhu air 30 m</option><option value="t50">Suhu air 50 m</option><option value="t100">Suhu air 100 m</option><option value="wav">Tinggi gelombang</option><option value="zpi">Zona potensi ikan (gabungan)</option></select></div>'
+      +'<div id="cm-time" class="seg-gaya cm-time" hidden><label for="cm-day">Tanggal</label><input type="range" id="cm-day" min="0" max="9" step="1" value="0" aria-describedby="cm-day-o"><output id="cm-day-o">Hari ini</output></div>'
+      +'<div id="cm-leg" class="cm-leg" hidden></div>'
+      +'<div class="actions"><button data-act="peta-profil" id="btn-prof">Profil kedalaman</button><button data-act="peta-pusat">Ke titik terpilih</button>'+(st.gps?'<button data-act="peta-saya">Ke posisi saya</button>':'')+'<button data-act="siap">Siapkan untuk melaut</button></div><div class="siap-st" aria-live="polite"></div>'
       +'<div id="peta-prof" hidden></div>'
       +'<details class="legend-d"><summary>Legenda kontur</summary><div id="kt-legbox"></div></details></section>';
     box.dataset.ready='1';
   }
-  initPeta(); gayaUI(); cmUI();
+  initPeta(); gayaUI(); cmUI(); bmUpdate();
   if(pm.map){ setTimeout(()=>{ pm.map.invalidateSize(); loadKontur(); },0); refreshPeta(false); }
 }
 function gayaUI(){

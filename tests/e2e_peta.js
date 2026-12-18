@@ -3,7 +3,7 @@ const src=fs.readFileSync('tests/e2e_cuaca.js','utf8'); eval(src.slice(src.index
 const png=fs.readFileSync('assets/icon-192.png');
 (async()=>{const b=await chromium.launch();
 for(const [w,h] of [[390,844],[1280,900]]){
- const ctx=await b.newContext({viewport:{width:w,height:h},geolocation:{latitude:-7.949,longitude:112.63},permissions:['geolocation']});
+ const ctx=await b.newContext({viewport:{width:w,height:h},geolocation:{latitude:-7.949,longitude:112.63},permissions:['geolocation']}); await ctx.route(/wmts\.marine\.copernicus\.eu|\/api\/(cmems|bmkg|zona)|coastwatch\.noaa\.gov\/erddap\/griddap\/noaacw|jplMURSST/,r=>r.abort());
  let wmsReq=[], depReq=[];
  await ctx.route(/open-meteo\.com/,r=>{const u=r.request().url(); const body=u.includes('air-quality')?JSON.stringify(aq):u.startsWith('https://api.open-meteo.com')&&u.includes('forecast_days=16')?JSON.stringify(cuaca()):u.includes('past_days=92')?fs.readFileSync('tests/fixtures/sea108.json','utf8'):fs.readFileSync(u.includes('marine')?'tests/fixtures/mar.json':'tests/fixtures/wx.json','utf8'); r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body});});
  await ctx.route(/wms\.gebco\.net|www\.gebco\.net/,r=>{wmsReq.push(new URL(r.request().url()).searchParams.get('layers')||'legend'); r.fulfill({status:200,contentType:'image/png',body:png});});

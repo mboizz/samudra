@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'); const path=require('path'); const fs=require('fs');
 const src=fs.readFileSync('tests/e2e_cuaca.js','utf8'); eval(src.slice(src.indexOf('function cuaca'),src.indexOf('(async()')).replace('const aq=','globalThis.aq='));
 (async()=>{const b=await chromium.launch();
- const ctx=await b.newContext({viewport:{width:390,height:844},geolocation:{latitude:-7.949,longitude:112.63},permissions:['geolocation']});
+ const ctx=await b.newContext({viewport:{width:390,height:844},geolocation:{latitude:-7.949,longitude:112.63},permissions:['geolocation']}); await ctx.route(/wmts\.marine\.copernicus\.eu|\/api\/(cmems|bmkg|zona)|coastwatch\.noaa\.gov\/erddap\/griddap\/noaacw|jplMURSST/,r=>r.abort());
  let calls=[];
  await ctx.route(/open-meteo\.com/,async r=>{const u=r.request().url(), q=new URL(u).searchParams, kind=u.includes('air-quality')?'udara':u.startsWith('https://api.open-meteo.com')&&u.includes('forecast_days=16')?'cuaca':u.includes('past_days=92')?'pasut':u.includes('marine')?'laut-aktivitas':'cuaca-aktivitas';
    calls.push(kind+' '+(+q.get('latitude').split(',')[0]).toFixed(3)+','+(+q.get('longitude').split(',')[0]).toFixed(3));

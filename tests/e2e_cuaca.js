@@ -7,7 +7,7 @@ function cuaca(){const n=new Date(Date.now()+7*3600e3);n.setUTCMinutes(0,0,0);co
 const aq={current:{us_aqi:135,pm2_5:26.8,pm10:27.6,ozone:88,nitrogen_dioxide:8.1,sulphur_dioxide:8.2,carbon_monoxide:494}};
 (async()=>{const b=await chromium.launch();
 for(const [w,h] of [[390,844],[1280,900]]){
- const ctx=await b.newContext({viewport:{width:w,height:h},geolocation:{latitude:-7.949,longitude:112.63},permissions:['geolocation']});
+ const ctx=await b.newContext({viewport:{width:w,height:h},geolocation:{latitude:-7.949,longitude:112.63},permissions:['geolocation']}); await ctx.route(/wmts\.marine\.copernicus\.eu|\/api\/(cmems|bmkg|zona)|coastwatch\.noaa\.gov\/erddap\/griddap\/noaacw|jplMURSST/,r=>r.abort());
  const calls=[];
  await ctx.route(/open-meteo\.com/,r=>{const u=r.request().url();calls.push(u.split('?')[0]+' '+new URL(u).searchParams.get('latitude'));
    const body=u.includes('air-quality')?JSON.stringify(aq):u.startsWith('https://api.open-meteo.com')&&u.includes('forecast_days=16')?JSON.stringify(cuaca()):u.includes('past_days=92')?fs.readFileSync('tests/fixtures/sea108.json','utf8'):fs.readFileSync(u.includes('marine')?'tests/fixtures/mar.json':'tests/fixtures/wx.json','utf8');

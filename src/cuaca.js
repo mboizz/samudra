@@ -47,6 +47,7 @@ function renderCuaca(){
   if(cw.error) h+='<div class="card alert" role="alert"><p class="sm">'+esc(cw.error)+'</p><button data-act="wx-retry">Coba lagi</button></div>';
   if(!cw.data){ box.innerHTML=h+(cw.loading?'<div class="card empty" role="status"><p>Mengambil data cuaca…</p></div>':''); return; }
   const d=cw.data, c=d.current, w=wmo(c.weather_code,c.is_day);
+  h+='<div id="cuaca-bm">'+bmCardHtml()+'</div>';
   /* Sekarang */
   h+='<section class="card now"><p class="sm muted">'+esc(p.nama)+' · <span class="num">'+p.la.toFixed(3)+', '+p.lo.toFixed(3)+'</span></p>'
     +'<div class="now-main"><span class="now-ic" aria-hidden="true">'+w.i+'</span><div><p class="now-t num">'+n0(c.temperature_2m)+'°C</p><p class="b">'+esc(w.t)+'</p><p class="sm muted">Terasa '+n0(c.apparent_temperature)+'°C</p></div></div>'

@@ -165,6 +165,23 @@ tr.kd-click{cursor:pointer}
 .tide-legend span[class^="sw-"]{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:6px}
 .tide-legend .sw-act{background:rgba(95,181,135,.5);border-top:3px solid #1F5C3D;margin-left:0}.tide-legend .sw-hi{background:#18412D;border-radius:50%}.tide-legend .sw-lo{background:#B8860B;border-radius:50%}
 .tide-act{border-top:1px solid var(--border);margin-top:12px;padding-top:10px;text-align:center}.tide-act .lbl{font-size:12px;color:var(--muted)}.tide-act .row{font-size:16px;font-weight:600;color:var(--ok);margin-top:2px}
+.bm{border-left:5px solid var(--ok)}.bm.bm-waspada{border-left-color:#D9A13B}.bm.bm-bahaya{border-left-color:var(--bad);background:#FBEDE8}
+.bm-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.bm-h h2{margin:0}
+.bm p{margin:6px 0 0}.bm-w{background:var(--bad-bg);color:var(--bad);border-radius:8px;padding:7px 10px;font-size:14px}
+.wc{margin-top:8px;padding:7px 10px;border-radius:8px;background:rgba(24,65,45,.06);font-size:13px;line-height:1.6}.wc-l{font-weight:600;color:var(--spruce);margin-right:4px}.wc p{margin:4px 0 0}
+.umpan{margin-top:10px;padding:9px 11px;border-radius:10px;background:rgba(24,65,45,.07);font-size:13.5px}.umpan-h{font-weight:700;color:var(--spruce);margin-bottom:4px}
+.umpan ul{margin:4px 0 4px 18px;padding:0}.umpan li{margin:2px 0}.umpan p{margin:4px 0 0}
+.cm-time input[type=range]{flex:1;min-width:120px;accent-color:var(--spruce)}.cm-time output{min-width:86px;font-weight:600;color:var(--spruce);font-size:13px}
+.zl{display:flex;gap:8px;align-items:flex-start;font-size:12px}.zl-bar{flex:0 0 14px;height:56px;border-radius:4px;background:linear-gradient(180deg,rgba(238,65,41,.85),rgba(226,140,60,.7),rgba(217,177,91,.5),rgba(217,177,91,0))}
+.zpi-pt span{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--tomato);color:#fff;font:700 12px 'IBM Plex Sans',sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.zpi-pop .cw-r{font-size:12.5px}
+.siap-st{font-size:13px;line-height:1.6;margin-top:6px}.siap-st:empty{display:none}
+.tk-form .tk-g{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}.tk-form label{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);gap:3px}
+.tk-form input,.tk-form select{font:inherit;font-size:14px;color:var(--text);padding:7px 8px;border:1px solid var(--border);border-radius:8px;background:#FBF7EC;min-height:38px}
+.tk-form .tk-w{grid-column:1/-1}@media(max-width:420px){.tk-form .tk-g{grid-template-columns:1fr}}
+.tk-pola{margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--ok-bg)}.tk-pola ul{margin:4px 0 4px 18px;padding:0}
+.tk-list{list-style:none;margin:10px 0 0;padding:0}.tk-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border)}
+.tk-del{min-width:36px;min-height:36px;padding:0;border-color:var(--border);background:transparent;color:var(--bad)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -194,6 +211,12 @@ tr.kd-click{cursor:pointer}
     <select id="spot-sel"></select>
     <button id="btn-gps" class="primary">Pakai GPS saya</button>
   </div>
+</section>
+<section class="card" aria-labelledby="siap-h">
+  <h2 id="siap-h">Persiapan melaut</h2>
+  <p class="sm muted">Sebelum berangkat, simpan prakiraan, peringatan BMKG, data Copernicus, dan ubin peta di sekitar titik terpilih agar tetap bisa dibuka tanpa sinyal di laut.</p>
+  <div class="actions"><button data-act="siap" class="primary">Siapkan untuk melaut</button></div>
+  <div class="siap-st" aria-live="polite"></div>
 </section>
 </div>
 

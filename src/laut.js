@@ -1,0 +1,324 @@
+/* ===== Laut: BMKG resmi, Copernicus di skor, kedalaman umpan, cek silang gelombang, zona potensi ikan, siap melaut, catatan tangkapan ===== */
+const IS_FILE=location.protocol==='file:';
+const BMKG_WEB='https://maritim.bmkg.go.id/cuaca/perairan';
+const RANK={aman:0,waspada:1,bahaya:2};
+const fmtTz=(ms,tz)=>{ const d=new Date(ms+(BM_TZ[tz]||7)*3600000); return HARI[d.getUTCDay()].slice(0,3)+' '+d.getUTCDate()+' '+BLN[d.getUTCMonth()]+' '+pad(d.getUTCHours())+'.'+pad(d.getUTCMinutes())+' '+(tz||'WIB'); };
+const umur=ms=>{ const m=Math.round((Date.now()-ms)/60000); return m<60?m+' menit':m<1440?Math.round(m/60)+' jam':Math.round(m/1440)+' hari'; };
+function chlTxt(c){ return c<0.1?'sangat rendah, air miskin plankton':c<0.2?'rendah':c<1?'sedang, subur':c<=5?'tinggi, subur':'sangat tinggi, biasanya air keruh'; }
+
+/* ---------- Data tambahan per titik: BMKG + Copernicus (disimpan agar tetap ada saat offline) ---------- */
+async function fetchBmkg(sp){
+  if(IS_FILE) throw new Error('Data BMKG hanya tersedia di versi situs');
+  const g=q=>getJson('/api/bmkg?'+q).catch(()=>null);
+  const [w,p,po]=await Promise.all([g('f=warn'),sp.bm?g('f=p&c='+encodeURIComponent(sp.bm)):null,sp.bmo?g('f=p&c='+encodeURIComponent(sp.bmo)):null]);
+  const P=bmParse(p), PO=bmParse(po);
+  if(!P&&!PO&&!w) throw new Error('BMKG tidak menjawab');
+  return {p:P,po:PO,warn:bmWarnFor(w,sp.bm),warnO:bmWarnFor(w,sp.bmo),warnOk:!!w,t:Date.now()};
+}
+/* Titik pantai sering jatuh di sel darat model: coba titik laut sekitar (6 km) bila kosong */
+async function fetchCmSpot(la,lo){
+  let o=await fetchCm(la,lo,0).catch(()=>null);
+  if(o&&o.chl!=null&&o.prof.length) return o;
+  for(const km of [6,12]) for(let k=0;k<8;k++){ const a=k*Math.PI/4, pla=la+km/111*Math.cos(a), plo=lo+km/(111*Math.cos(la*RAD))*Math.sin(a);
+    const t=await cmGet(cmQuery(CM.chl,pla,plo)); if(t&&t.value!=null){ const o2=await fetchCm(pla,plo,0).catch(()=>null); if(o2&&o2.any){ o2.off=km; return o2; } } }
+  return o;
+}
+async function loadExtras(sp,force){
+  if(!sp) return; const key='xt:'+sp.id, c=store.get(key)||{};
+  const fresh=(o,ms)=>o&&o.t&&Date.now()-o.t<ms;
+  const la=sp.sla!=null?sp.sla:sp.la, lo=sp.slo!=null?sp.slo:sp.lo;
+  let bm=c.bm||null, cm=c.cm||null; const jobs=[];
+  if(force||!fresh(bm,1800000)) jobs.push(fetchBmkg(sp).then(v=>{ bm=v; }).catch(()=>{}));
+  if(force||!fresh(cm,3*3600000)) jobs.push(fetchCmSpot(la,lo).then(v=>{ if(v&&v.any){ cm=Object.assign({},v,{t:Date.now()}); } }).catch(()=>{}));
+  if(!jobs.length&&st.xt&&st.xt.spot===sp.id) return;
+  await Promise.all(jobs);
+  store.set(key,{bm,cm});
+  if(!st.spot||st.spot.id!==sp.id) return;
+  st.xt={spot:sp.id,bm,cm};
+  if(st.pack) apply(st.pack); else bmUpdate();
+}
+function xtNow(){ const sp=st.spot; if(!sp) return null; if(st.xt&&st.xt.spot===sp.id) return st.xt; const c=store.get('xt:'+sp.id); if(c){ st.xt={spot:sp.id,bm:c.bm||null,cm:c.cm||null}; return st.xt; } return null; }
+/* Prakiraan BMKG di titik peta: pakai perairan titik terpilih bila titik ketuk dalam 40 km */
+function bmNear(lat,lon){ const X=xtNow(), sp=st.spot; if(!X||!X.bm||!sp) return null; if(haversineKm(lat,lon,sp.la,sp.lo)>40) return null; return bmAt(X.bm.p&&X.bm.p.fc,Date.now()); }
+
+/* ---------- Kartu peringatan resmi BMKG ---------- */
+function bmCardHtml(){
+  const sp=st.spot; if(!sp) return '';
+  const X=xtNow(), B=X&&X.bm, link='<a href="'+BMKG_WEB+'" target="_blank" rel="noopener">maritim.bmkg.go.id</a>';
+  if(!B) return '<section class="card bm"><div class="bm-h"><h2>Peringatan resmi BMKG</h2></div><p class="sm muted">'+(IS_FILE?'Versi berkas tidak bisa mengambil data BMKG (server BMKG hanya melayani lewat situs). Buka samudra-laut.netlify.app atau cek langsung di ':'Data BMKG belum tersedia. Cek langsung di ')+link+'.</p></section>';
+  const now=Date.now(), P=B.p, e=P?bmAt(P.fc,now):null, L=bmLevel(e), w=B.warn&&now<B.warn.to?B.warn:null;
+  let lv=e?L.lv:'aman'; if(w&&now>=w.from&&RANK[w.lv]>RANK[lv]) lv=w.lv;
+  const s=SAFE[lv];
+  let h='<section class="card bm bm-'+lv+'"><div class="bm-h"><h2>Peringatan resmi BMKG</h2><span class="tag '+s[1]+'">'+s[0]+'</span></div>';
+  h+='<p class="sm muted">'+esc(P?P.name:sp.bm)+' · titik '+esc(sp.n)+'</p>';
+  if(w) h+='<p class="bm-w"><b>Peringatan gelombang '+esc(w.label.toLowerCase())+' ('+w.range+')</b> berlaku '+esc(fmtTz(w.from,w.tz))+' – '+esc(fmtTz(w.to,w.tz))+'.</p>';
+  else if(B.warnOk) h+='<p class="sm">Tidak ada peringatan gelombang tinggi untuk perairan ini dalam 3 hari.</p>';
+  if(e) h+='<p class="sm">Sekarang: gelombang <b>'+n1(e.wave)+' m</b>'+(e.cat?' ('+esc(e.cat)+')':'')+' · angin <b>'+n0(e.wind)+' knot</b>'+(e.windFrom?' dari '+esc(e.windFrom):'')+(e.gust!=null?', hembusan '+n0(e.gust):'')+(e.cur!=null?' · arus '+n1(e.cur)+' knot'+(e.curTo?' ke '+esc(e.curTo):''):'')+(e.weather?' · '+esc(e.weather):'')+'</p>';
+  const eo=B.po?bmAt(B.po.fc,now):null, wo=B.warnO&&now<B.warnO.to?B.warnO:null;
+  if(eo||wo) h+='<p class="sm muted">Lepas pantai ('+esc(B.po?B.po.name:sp.bmo)+'): '+(eo?'gelombang '+n1(eo.wave)+' m'+(eo.cat?' ('+esc(eo.cat)+')':'')+', angin '+n0(eo.wind)+' knot':'')+(wo?(eo?' · ':'')+'<b>peringatan '+esc(wo.label.toLowerCase())+'</b>':'')+'</p>';
+  const r0=st.rows&&st.rows[0];
+  h+=waveCheckHtml([{n:'Open-Meteo',v:r0&&r0.wave},{n:'BMKG',v:e&&e.wave},{n:'Copernicus',v:X.cm&&X.cm.wav}],0);
+  h+='<p class="xs muted">Sumber: BMKG Maritim'+(P&&P.issued?', terbit '+esc(fmtTz(P.issued,'WIB')):'')+(Date.now()-B.t>3*3600000?' · data tersimpan '+umur(B.t)+' lalu':'')+'. Status keamanan di Samudra memakai penilaian yang lebih ketat antara model dan BMKG. '+link+'</p></section>';
+  return h;
+}
+function bmUpdate(){ const a=$('#peta-bm'); if(a) a.innerHTML=bmCardHtml(); const c=$('#cuaca-bm'); if(c) c.innerHTML=bmCardHtml(); }
+
+/* ---------- Cek silang gelombang antarsumber ---------- */
+function waveCheckHtml(src,day){
+  const v=src.filter(x=>x.v!=null&&isFinite(x.v)&&!(day&&x.now)); if(v.length<2) return '';
+  const a=v.map(x=>+x.v), mx=Math.max(...a), mn=Math.min(...a), mean=a.reduce((p,q)=>p+q,0)/a.length, unsure=mx-mn>=0.5&&(mx-mn)/mean>0.35;
+  return '<div class="wc"><span class="wc-l">Cek silang gelombang</span> '+v.map(x=>esc(x.n)+' <b>'+n1(x.v)+' m</b>').join(' · ')
+    +' <span class="tag '+(unsure?'warn':'ok')+'">'+(unsure?'data tidak pasti':'sepakat')+'</span>'
+    +(unsure?'<p class="xs">Selisih antarsumber besar. Anggap gelombang bisa setinggi <b>'+n1(mx)+' m</b> dan utamakan peringatan BMKG.</p>':'')+'</div>';
+}
+
+/* ---------- Saran kedalaman umpan dari profil suhu ---------- */
+function umpan(cm){
+  if(!cm||!cm.prof||cm.prof.length<3) return null;
+  const P=cm.prof; let tc=null;
+  for(let i=1;i<P.length;i++){ const dt=P[i-1].t-P[i].t, g=dt/(P[i].d-P[i-1].d); if(dt>=1&&(!tc||g>tc.g)) tc={a:P[i-1].d,b:P[i].d,ta:P[i-1].t,tb:P[i].t,g}; }
+  const mld=cm.mld!=null&&isFinite(cm.mld)?Math.round(cm.mld):null;
+  if(!tc) return {mixed:true,mld};
+  /* batas atas termoklin: kedalaman lapisan campuran bila jatuh di antara dua titik profil, selain itu tengah-tengahnya */
+  const top=Math.max(5,Math.round(mld!=null&&mld>=tc.a&&mld<=tc.b?mld:(tc.a+tc.b)/2));
+  return {tc,mld,top,lo:Math.max(0,top-10)};
+}
+function umpanHtml(cm){
+  const u=umpan(cm); if(!u) return '';
+  let h='<div class="umpan"><div class="umpan-h">Saran kedalaman umpan</div>';
+  if(u.mixed) h+='<p>Air hangat tercampur sampai ±100 m. Ikan pelagis bisa di kedalaman mana saja: mulai <b>0–20 m</b>, turunkan bertahap bila sepi.</p>';
+  else h+='<ul><li><b>Pelagis</b> (tongkol, cakalang, tenggiri): <b>0–'+u.top+' m</b>, siang hari paling sering di <b>'+(u.lo>0?u.lo+'–'+u.top:'sekitar '+u.top)+' m</b>.</li>'
+    +'<li><b>Fajar dan senja</b>: ikan naik, coba <b>0–10 m</b>.</li>'
+    +'<li>Di bawah <b>'+u.tc.b+' m</b> air lebih dingin ('+fx1(u.tc.tb)+' °C), ikan pelagis jarang turun ke sana. Ikan dasar tetap di dasar.</li></ul>';
+  h+='<p class="xs muted">Dari profil suhu model Copernicus (0, 10, 30, 50, 100 m)'+(u.tc?'; termoklin '+u.tc.a+'–'+u.tc.b+' m ('+fx1(u.tc.ta)+'→'+fx1(u.tc.tb)+' °C)':'')+(u.mld!=null?'; lapisan campuran ±'+u.mld+' m':'')+'. Perkiraan, bukan pengukuran.</p></div>';
+  return h;
+}
+/* Ringkasan Copernicus untuk kartu Aktivitas */
+function cmSpotHtml(){
+  const X=xtNow(), cm=X&&X.cm; if(!cm) return '<p class="xs muted">Klorofil dan profil suhu Copernicus belum tersedia'+(navigator.onLine===false?' (tanpa sinyal)':'')+'.</p>';
+  let h='<p class="sm">Klorofil <b>'+fx1(cm.chl,2)+' mg/m³</b> <span class="muted">'+(cm.chl!=null?chlTxt(cm.chl):'')+'</span>'+(cm.sst!=null?' · suhu satelit <b>'+fx1(cm.sst)+' °C</b>':'')+'</p>';
+  if(cm.off) h+='<p class="xs muted">Nilai Copernicus diambil ±'+cm.off+' km dari titik (sel terdekat yang berisi data laut).</p>';
+  return h+umpanHtml(cm)+(cm.t&&Date.now()-cm.t>6*3600000?'<p class="xs muted">Data tersimpan '+umur(cm.t)+' lalu.</p>':'');
+}
+
+/* ---------- Zona potensi ikan ---------- */
+const zn={layer:null,marks:null,req:0,key:'',data:null};
+function zonaLegend(){
+  return '<div class="zl"><span class="zl-bar" aria-hidden="true"></span><span class="zl-t"><b>Zona potensi ikan</b>: makin merah makin berpotensi. Gabungan front suhu (MUR NOAA/JPL), front dan kadar klorofil (VIIRS NOAA-20, 8 hari terakhir), tepi paparan dan tubir (BATNAS/ETOPO), serta arus (Open-Meteo). Ketuk tanda Z1–Z3 untuk alasannya.</span></div>'
+    +'<p id="zona-st" class="xs muted" role="status"></p>';
+}
+function zonaSt(t,warn){ const e=$('#zona-st'); if(e){ e.textContent=t; e.classList.toggle('warn-t',!!warn); } }
+function zonaClear(){ if(zn.layer){ zn.layer.remove(); zn.layer=null; } if(zn.marks){ zn.marks.remove(); zn.marks=null; } zn.key=''; }
+function erddapRows(j){ const t=j&&j.table; if(!t) return null; const c=t.columnNames, la=c.indexOf('latitude'), lo=c.indexOf('longitude'), v=c.length-1; return t.rows.map(r=>[+r[la],+r[lo],r[v]==null?null:+r[v]]); }
+/* Baris ERDDAP -> grid teratur (median bila ada beberapa hari) */
+function rowsGrid(rows){
+  const LA=[...new Set(rows.map(r=>r[0].toFixed(4)))].map(Number).sort((a,b)=>a-b), LO=[...new Set(rows.map(r=>r[1].toFixed(4)))].map(Number).sort((a,b)=>a-b);
+  const iLa=new Map(LA.map((v,i)=>[v.toFixed(4),i])), iLo=new Map(LO.map((v,i)=>[v.toFixed(4),i])), bag=new Array(LA.length*LO.length);
+  rows.forEach(r=>{ if(r[2]==null||!isFinite(r[2])) return; const k=iLa.get(r[0].toFixed(4))*LO.length+iLo.get(r[1].toFixed(4)); (bag[k]=bag[k]||[]).push(r[2]); });
+  const z=new Float32Array(LA.length*LO.length).fill(NaN);
+  for(let k=0;k<z.length;k++){ const b=bag[k]; if(b&&b.length){ b.sort((x,y)=>x-y); z[k]=b[b.length>>1]; } }
+  return {lat:LA,lon:LO,ny:LA.length,nx:LO.length,z};
+}
+async function zonaGet(v,b,k){
+  const qs='v='+v+'&s='+b.s.toFixed(3)+'&n='+b.n.toFixed(3)+'&w='+b.w.toFixed(3)+'&e='+b.e.toFixed(3)+'&k='+k;
+  const t0=new Date(Date.now()-9*86400000).toISOString().slice(0,10)+'T12:00:00Z', E=encodeURIComponent;
+  const direct=v==='sst'?'https://coastwatch.pfeg.noaa.gov/erddap/griddap/jplMURSST41.json?'+E('analysed_sst[(last)][('+b.s.toFixed(3)+'):'+k+':('+b.n.toFixed(3)+')][('+b.w.toFixed(3)+'):'+k+':('+b.e.toFixed(3)+')]')
+    :'https://coastwatch.noaa.gov/erddap/griddap/noaacwN20VIIRSchlaDaily.json?'+E('chlor_a[('+t0+'):1:(last)][(0.0)][('+b.s.toFixed(3)+'):'+k+':('+b.n.toFixed(3)+')][('+b.w.toFixed(3)+'):'+k+':('+b.e.toFixed(3)+')]');
+  const tries=IS_FILE?[direct]:['/api/zona?'+qs,direct];
+  for(const u of tries){ try{ const j=await getJson(u); const r=erddapRows(j); if(r&&r.length){ const times=j.table.rows.map(x=>x[0]); return {g:rowsGrid(r),t0:times[0],t1:times[times.length-1]}; } }catch(_){} }
+  return null;
+}
+async function zonaCur(b){
+  const P=[]; for(let i=0;i<6;i++) for(let j=0;j<6;j++) P.push([b.s+(b.n-b.s)*(i+0.5)/6,b.w+(b.e-b.w)*(j+0.5)/6]);
+  try{ const r=await getJson('https://marine-api.open-meteo.com/v1/marine?latitude='+P.map(p=>p[0].toFixed(3)).join(',')+'&longitude='+P.map(p=>p[1].toFixed(3)).join(',')+'&current=ocean_current_velocity');
+    const A=Array.isArray(r)?r:[r]; return P.map((p,i)=>({la:p[0],lo:p[1],v:A[i]&&A[i].current?A[i].current.ocean_current_velocity:null})); }catch(_){ return null; }
+}
+const near=(g,la,lo)=>{ if(!g) return NaN; const i=Math.round((la-g.lat[0])/((g.lat[g.ny-1]-g.lat[0])/(g.ny-1)||1)), j=Math.round((lo-g.lon[0])/((g.lon[g.nx-1]-g.lon[0])/(g.nx-1)||1)); return i<0||j<0||i>=g.ny||j>=g.nx?NaN:g.z[i*g.nx+j]; };
+/* Gradien besaran per km pada grid teratur */
+function gradKm(g,tf){
+  const out=new Float32Array(g.ny*g.nx).fill(NaN), dy=Math.abs(g.lat[1]-g.lat[0])*111.32||1, f=v=>tf?tf(v):v;
+  for(let i=0;i<g.ny;i++){ const dx=Math.abs(g.lon[1]-g.lon[0])*111.32*Math.cos(g.lat[i]*RAD)||1;
+    for(let j=0;j<g.nx;j++){ const c=g.z[i*g.nx+j]; if(!isFinite(c)) continue;
+      const v=(a,b)=>{ const x=a>=0&&a<g.ny&&b>=0&&b<g.nx?g.z[a*g.nx+b]:NaN; return isFinite(x)?f(x):f(c); };
+      const gx=(v(i,j+1)-v(i,j-1))/(2*dx), gy=(v(i+1,j)-v(i-1,j))/(2*dy); out[i*g.nx+j]=Math.hypot(gx,gy); } }
+  return out;
+}
+/* Skor 0-1 per sel: 30% front suhu, 25% front klorofil, 15% kadar klorofil, 20% tepi paparan/tubir, 10% arus */
+function zonaScore(S,C,bath,cur){
+  const gS=gradKm(S), Cg=C?C.g:null, gC=Cg?gradKm(Cg,v=>Math.log10(Math.max(0.01,v))):null, Cgrid=Cg&&{lat:Cg.lat,lon:Cg.lon,ny:Cg.ny,nx:Cg.nx,z:gC};
+  const cl=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
+  const out=new Float32Array(S.ny*S.nx).fill(NaN), parts=new Array(S.ny*S.nx);
+  for(let i=0;i<S.ny;i++) for(let j=0;j<S.nx;j++){ const k=i*S.nx+j; if(!isFinite(S.z[k])) continue;
+    const la=S.lat[i], lo=S.lon[j];
+    const fS=cl(gS[k],0.01,0.06);
+    const chl=Cg?near(Cg,la,lo):NaN, gc=Cgrid?near(Cgrid,la,lo):NaN;
+    const fC=isFinite(gc)?cl(gc,0.005,0.035):0.3, fL=isFinite(chl)?(chl>=0.2&&chl<=5?1:chl>=0.1&&chl<0.2?0.4:0.1):0.3;
+    let fB=0.3, dep=null, slope=null;
+    if(bath){ const z=ktSample(bath,la,lo); if(z!=null){ if(z>=0){ continue; } dep=-z; const d=0.02, zx=ktSample(bath,la,lo+d), zy=ktSample(bath,la+d,lo);
+      if(zx!=null&&zy!=null){ slope=Math.hypot((zx-z)/(d*111.32*Math.cos(la*RAD)),(zy-z)/(d*111.32)); fB=dep<30?0.25:dep<=600?Math.max(0.35,cl(slope,5,60)):0.15; } } }
+    let fU=0.5, cv=null; if(cur){ let best=null,bd=1e9; cur.forEach(c=>{ const dd=(c.la-la)**2+(c.lo-lo)**2; if(c.v!=null&&dd<bd){ bd=dd; best=c; } }); if(best){ cv=best.v; fU=cv>=0.5&&cv<=3?1:cv<0.5?0.4:0.5; } }
+    out[k]=0.30*fS+0.25*fC+0.15*fL+0.20*fB+0.10*fU;
+    parts[k]={fS,fC,fL,fB,fU,gs:gS[k],gc,chl,dep,slope,cv,sst:S.z[k]};
+  }
+  /* haluskan 3x3 agar tidak berbintik */
+  const sm=new Float32Array(out.length).fill(NaN);
+  for(let i=0;i<S.ny;i++) for(let j=0;j<S.nx;j++){ const k=i*S.nx+j; if(!isFinite(out[k])) continue; let s=0,n=0;
+    for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++){ const ii=i+a, jj=j+b; if(ii<0||jj<0||ii>=S.ny||jj>=S.nx) continue; const v=out[ii*S.nx+jj]; if(isFinite(v)){ s+=v; n++; } }
+    sm[k]=s/n; }
+  return {z:sm,parts};
+}
+async function zonaLoad(){
+  const map=pm.map; if(!map||pm.cm!=='zpi') return;
+  if(map.getZoom()<8){ zonaSt('Perbesar peta (zoom 8 ke atas) untuk menghitung zona potensi ikan.'); return; }
+  const c=map.getCenter(), bb=map.getBounds(), MAX=1.2, snap=v=>Math.round(v*20)/20;
+  let s=bb.getSouth(), n=bb.getNorth(), w=bb.getWest(), e=bb.getEast();
+  if(n-s>MAX){ s=c.lat-MAX/2; n=c.lat+MAX/2; } if(e-w>MAX){ w=c.lng-MAX/2; e=c.lng+MAX/2; }
+  const b={s:snap(s-0.05),n:snap(n+0.05),w:snap(w-0.05),e:snap(e+0.05)};
+  const key=[b.s,b.n,b.w,b.e].join(',');
+  if(zn.key===key&&zn.layer) return;
+  const id=++zn.req; zonaSt('Menghitung zona potensi ikan (suhu, klorofil, kedalaman, arus)…');
+  const span=Math.max(b.n-b.s,b.e-b.w), kS=Math.max(1,Math.ceil(span/0.01/70)), kC=Math.max(1,Math.ceil(span/0.0375/40));
+  const [S,C,cur]=await Promise.all([zonaGet('sst',b,kS),zonaGet('chl',b,kC),zonaCur(b)]);
+  if(id!==zn.req||pm.cm!=='zpi') return;
+  if(!S||S.g.nx<3||S.g.ny<3){ zonaSt('Data suhu permukaan tidak bisa diambil. Zona perlu sinyal internet; coba lagi atau geser peta.',true); return; }
+  const R=zonaScore(S.g,C,pm.grid,cur);
+  zonaDraw(S.g,R,b); zn.key=key;
+  const tg=t=>t?tglPendek(t.slice(0,10)):'–';
+  zonaSt('Suhu: MUR '+tg(S.t1)+(C?' · klorofil: VIIRS '+tg(C.t0)+'–'+tg(C.t1):' · klorofil tidak tersedia (tertutup awan)')+(pm.grid?'':' · kedalaman belum dimuat')+(cur?'':' · arus tidak tersedia')+'. Perkiraan peluang, bukan jaminan ada ikan.');
+}
+function zonaDraw(g,R,b){
+  zonaClear(); if(!pm.map) return;
+  const up=6, W=g.nx*up, H=g.ny*up, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const cx=cv.getContext('2d'), im=cx.createImageData(W,H), z=R.z;
+  const at=(i,j)=>{ i=Math.max(0,Math.min(g.ny-1,i)); j=Math.max(0,Math.min(g.nx-1,j)); return z[i*g.nx+j]; };
+  const col=v=>v<0.42?null:v<0.52?[217,177,91,0.30]:v<0.62?[226,140,60,0.45]:[238,65,41,0.6];
+  for(let y=0;y<H;y++){ const fi=(H-1-y)/up-0.5+0.5/up; const i=Math.floor(fi), a=fi-i;    /* baris lintang naik, kanvas turun */
+    for(let x=0;x<W;x++){ const fj=x/up-0.5+0.5/up, j=Math.floor(fj), bb=fj-j;
+      const q=[at(i,j),at(i,j+1),at(i+1,j),at(i+1,j+1)]; if(q.some(v=>!isFinite(v))){ const v0=at(Math.round(fi),Math.round(fj)); if(!isFinite(v0)) continue; q.fill(v0); }
+      const v=q[0]*(1-a)*(1-bb)+q[1]*(1-a)*bb+q[2]*a*(1-bb)+q[3]*a*bb, c=col(v); if(!c) continue;
+      const o=(y*W+x)*4; im.data[o]=c[0]; im.data[o+1]=c[1]; im.data[o+2]=c[2]; im.data[o+3]=Math.round(c[3]*255); } }
+  cx.putImageData(im,0,0);
+  const hy=(g.lat[1]-g.lat[0])/2, hx=(g.lon[1]-g.lon[0])/2;
+  zn.layer=L.imageOverlay(cv.toDataURL('image/png'),[[g.lat[0]-hy,g.lon[0]-hx],[g.lat[g.ny-1]+hy,g.lon[g.nx-1]+hx]],{pane:'zona',opacity:1,interactive:false,className:'zona-fill',attribution:'Zona: NOAA'}).addTo(pm.map);
+  /* tiga puncak terkuat, berjarak minimal 8 km */
+  const peaks=[]; for(let i=1;i<g.ny-1;i++) for(let j=1;j<g.nx-1;j++){ const v=z[i*g.nx+j]; if(!(v>=0.55)) continue; let top=true; for(let a=-1;a<=1&&top;a++) for(let c=-1;c<=1;c++){ if((a||c)&&z[(i+a)*g.nx+j+c]>v){ top=false; break; } } if(top) peaks.push({i,j,v}); }
+  peaks.sort((p,q)=>q.v-p.v); const pick=[];
+  for(const p of peaks){ if(pick.length>=3) break; if(pick.every(q=>haversineKm(g.lat[p.i],g.lon[p.j],g.lat[q.i],g.lon[q.j])>=8)) pick.push(p); }
+  zn.marks=L.layerGroup().addTo(pm.map);
+  pick.forEach((p,n)=>{ const k=p.i*g.nx+p.j, P=R.parts[k]||{};
+    L.marker([g.lat[p.i],g.lon[p.j]],{keyboard:true,title:'Zona '+(n+1),icon:L.divIcon({className:'zpi-pt',iconSize:[30,30],iconAnchor:[15,15],html:'<span>Z'+(n+1)+'</span>'})})
+      .bindPopup(zonaPop(n+1,p.v,P,g.lat[p.i],g.lon[p.j]),{maxWidth:270}).addTo(zn.marks); });
+  if(!pick.length) zonaSt('Tidak ada zona menonjol di area ini. Coba geser atau perkecil peta.');
+}
+function zonaPop(n,v,P,la,lo){
+  const lv=x=>x>=0.7?'kuat':x>=0.35?'sedang':'lemah', r=(l,t)=>'<div class="cw-r"><span>'+l+'</span><b>'+t+'</b></div>';
+  return '<div class="pop zpi-pop"><b>Zona '+n+'</b> <span class="tag '+(v>=0.62?'bad':'warn')+'">skor '+fx1(v,2)+'</span><br><span class="num muted">'+la.toFixed(3)+', '+lo.toFixed(3)+'</span>'
+    +r('Front suhu',lv(P.fS)+(P.gs!=null&&isFinite(P.gs)?' <small>'+fx1(P.gs,3)+' °C/km</small>':''))
+    +r('Front klorofil',isFinite(P.gc)?lv(P.fC):'—')
+    +r('Klorofil',isFinite(P.chl)?fx1(P.chl,2)+' mg/m³':'—')
+    +r('Kedalaman',P.dep!=null?Math.round(P.dep).toLocaleString('id-ID')+' m'+(P.slope!=null&&P.slope>=20?' <small>tubir</small>':''):'—')
+    +r('Arus',P.cv!=null?fx1(P.cv)+' km/j':'—')
+    +r('Suhu permukaan',isFinite(P.sst)?fx1(P.sst)+' °C':'—')
+    +'<p class="muted" style="margin-top:4px">Front = batas dua massa air; plankton dan ikan kecil berkumpul di sini, lalu ikan besar ikut.</p></div>';
+}
+
+/* ---------- Siapkan untuk melaut: simpan data dan ubin peta agar terbuka tanpa sinyal ---------- */
+function siapSt(t){ document.querySelectorAll('.siap-st').forEach(e=>{ e.innerHTML=t; }); }
+function siapInfo(){ const sp=st.spot; if(!sp) return ''; const s=store.get('siap:'+sp.id); return s?'Terakhir disiapkan '+umur(s.t)+' lalu'+(s.tiles?' · '+s.tiles+' ubin peta tersimpan':'')+'.':''; }
+const tileXY=(la,lo,z)=>{ const n=2**z, r=la*RAD; return [Math.floor((lo+180)/360*n),Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)]; };
+async function siapMelaut(){
+  const sp=st.spot; if(!sp){ siapSt('<span class="warn-t">Pilih titik mancing dulu.</span>'); return; }
+  if(navigator.onLine===false){ siapSt('<span class="warn-t">Perlu sinyal internet untuk menyiapkan data.</span>'); return; }
+  document.querySelectorAll('[data-act=siap]').forEach(b=>b.disabled=true);
+  const step=[]; const say=t=>{ step.push(t); siapSt(step.map(x=>'<span>'+x+'</span>').join('<br>')); };
+  try{
+    say('1/4 Prakiraan aktivitas, pasang surut, angin dan gelombang…'); await load(true);
+    say('2/4 Peringatan BMKG dan data Copernicus…'); await loadExtras(sp,true);
+    try{ if(typeof loadPasut==='function') await loadPasut(true); }catch(_){}
+    try{ if(typeof loadCuaca==='function') await loadCuaca(true); }catch(_){}
+    let n=0;
+    if(!IS_FILE&&'caches' in window&&navigator.serviceWorker&&navigator.serviceWorker.controller){
+      say('3/4 Ubin peta di sekitar '+esc(sp.n)+'…');
+      const cache=await caches.open('samudra-ubin'), jobs=[];
+      /* Copernicus (klorofil, arus, gelombang hari ini) lewat perantara situs: disimpan dengan alamat aslinya */
+      for(const key of ['chl','cur','wav']){ const c=CM[key];
+        for(let z=6;z<=10;z++){ const R=z>=9?0.35:0.8, [x0,y0]=tileXY(sp.la+R,sp.lo-R,z), [x1,y1]=tileXY(sp.la-R,sp.lo+R,z);
+          for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++){ const orig=cmTileUrl(c,0,z,x,y); jobs.push(()=>fetch('/api/cmems?'+orig.split('?')[1]).then(r=>r.ok?cache.put(orig,r).then(()=>{ n++; }):null).catch(()=>{})); } } }
+      /* Peta dasar GEBCO (lapisan yang aktif) di zoom 8-12 */
+      const base=pm.map&&Object.values(pm.map._layers).find(l=>l.wmsParams);
+      if(base) for(let z=8;z<=12;z++){ const R=z>=11?0.12:0.3, [x0,y0]=tileXY(sp.la+R,sp.lo-R,z), [x1,y1]=tileXY(sp.la-R,sp.lo+R,z);
+        for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++){ let u; try{ const pt=L.point(x,y); pt.z=z; u=base.getTileUrl(pt); }catch(_){ continue; }
+          jobs.push(()=>fetch(u,{mode:'no-cors'}).then(r=>cache.put(u,r).then(()=>{ n++; })).catch(()=>{})); } }
+      let i=0; const run=async()=>{ while(i<jobs.length){ const j=jobs[i++]; await j(); if(i%10===0) siapSt(step.map(x=>'<span>'+x+'</span>').join('<br>')+'<br><span class="muted">'+i+'/'+jobs.length+' ubin</span>'); } };
+      await Promise.all([run(),run(),run(),run()]);
+    } else say('3/4 Ubin peta dilewati'+(IS_FILE?' (versi berkas: kontur BATNAS Jawa Timur sudah tertanam).':' (service worker belum aktif; muat ulang halaman sekali lalu coba lagi).'));
+    store.set('siap:'+sp.id,{t:Date.now(),tiles:n});
+    say('4/4 Selesai. '+siapInfo()+' Data tetap bisa dibuka tanpa sinyal; prakiraan berlaku sampai 7 hari, peringatan BMKG perlu diperbarui saat ada sinyal.');
+  }catch(e){ say('<span class="warn-t">Gagal: '+esc(e.message||e)+'</span>'); }
+  document.querySelectorAll('[data-act=siap]').forEach(b=>b.disabled=false);
+}
+
+/* ---------- Catatan tangkapan (disimpan di perangkat ini saja) ---------- */
+const IKAN=['Tongkol','Cakalang','Tenggiri','Kakap merah','Kerapu','Baronang','Layur','Kuwe (GT)','Barakuda','Lemadang','Marlin','Cumi-cumi','Bawal','Kurisi'];
+const tkAll=()=>store.get('tangkapan')||[];
+function tkLocal(){ const d=new Date(Date.now()-new Date().getTimezoneOffset()*60000); return d.toISOString().slice(0,16); }
+function tkSnap(dtLocal){
+  const t=Date.parse(dtLocal+':00Z'), h=Math.floor(t/3600000)*3600000, r=(st.all||[]).find(x=>x.t===h); if(!r) return null;
+  return {score:r.score,tide:r.tideDir,ptTide:r.ptTide,sol:r.solunar,light:r.light,ptPhase:r.ptPhase,phase:r.phase&&r.phase.name,sst:r.sst,chl:r.chl,wave:r.wave,hour:r.hour};
+}
+function tkPola(list){
+  const S=list.filter(x=>x.snap); if(S.length<3) return null;
+  const pct=f=>Math.round(S.filter(f).length/S.length*100);
+  const P={n:S.length,arus:pct(x=>x.snap.ptTide>=1),fs:pct(x=>x.snap.light==='fajar'||x.snap.light==='senja'),sol:pct(x=>!!x.snap.sol),bulan:pct(x=>x.snap.ptPhase>0),naik:pct(x=>x.snap.tide==='naik'),turun:pct(x=>x.snap.tide==='turun'),
+    skor:S.reduce((a,x)=>a+(x.snap.score||0),0)/S.length};
+  const hr={}; S.forEach(x=>{ const h=+String(x.snap.hour||'00').slice(0,2); hr[h]=(hr[h]||0)+1; }); P.jam=Object.entries(hr).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([h])=>pad(+h)+'.00');
+  const sp={}; list.forEach(x=>{ if(x.ikan) sp[x.ikan]=(sp[x.ikan]||0)+(+x.jml||1); }); P.ikan=Object.entries(sp).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  P.ciri=[]; if(P.arus>=60) P.ciri.push('arus'); if(P.fs>=60) P.ciri.push('fs'); if(P.sol>=60) P.ciri.push('sol'); if(P.naik>=60) P.ciri.push('naik'); if(P.turun>=60) P.ciri.push('turun');
+  return P;
+}
+/* Untuk baris per jam: cocok dengan pola tangkapan Anda (minimal 5 catatan) */
+function tkCocok(r){ const P=st.tkPola; if(!P||P.n<5||!P.ciri.length) return false;
+  return P.ciri.every(c=>c==='arus'?r.ptTide>=1:c==='fs'?(r.light==='fajar'||r.light==='senja'):c==='sol'?!!r.solunar:c==='naik'?r.tideDir==='naik':c==='turun'?r.tideDir==='turun':true); }
+function tkHtml(){
+  const L0=tkAll(); st.tkPola=tkPola(L0);
+  let h='<section class="card tk" id="tk"><div class="bm-h"><h2>Catatan tangkapan</h2><span class="xs muted">'+L0.length+' catatan</span></div>';
+  if(st.tkForm){
+    const sp=st.spot, gps=st.gps, tap=pm.lastTap;
+    h+='<form id="tk-form" class="tk-form" autocomplete="off"><div class="tk-g">'
+      +'<label>Waktu<input type="datetime-local" name="t" required value="'+tkLocal()+'"></label>'
+      +'<label>Lokasi<select name="loc">'+(sp?'<option value="spot">'+esc(sp.n)+'</option>':'')+(gps?'<option value="gps">Posisi GPS saya</option>':'')+(tap?'<option value="tap">Titik terakhir di peta ('+tap.lat.toFixed(3)+', '+tap.lng.toFixed(3)+')</option>':'')+'</select></label>'
+      +'<label>Jenis ikan<input name="ikan" list="tk-ikan" required maxlength="40" placeholder="mis. Tongkol"></label><datalist id="tk-ikan">'+IKAN.map(x=>'<option value="'+x+'">').join('')+'</datalist>'
+      +'<label>Jumlah (ekor)<input type="number" name="jml" min="1" max="999" value="1" inputmode="numeric"></label>'
+      +'<label>Berat total (kg)<input type="number" name="kg" min="0" max="9999" step="0.1" inputmode="decimal"></label>'
+      +'<label>Kedalaman umpan (m)<input type="number" name="dalam" min="0" max="2000" step="1" inputmode="numeric"></label>'
+      +'<label class="tk-w">Umpan / teknik<input name="umpan" maxlength="60" placeholder="mis. jigging 40 g, umpan hidup"></label>'
+      +'<label class="tk-w">Catatan<input name="cat" maxlength="140"></label></div>'
+      +'<p class="xs muted">Kondisi saat itu (skor, pasang surut, bulan, cahaya, klorofil) ikut disimpan otomatis bila waktunya ada di data prakiraan.</p>'
+      +'<div class="actions"><button type="submit">Simpan</button><button type="button" data-act="tk-batal">Batal</button></div></form>';
+  } else h+='<div class="actions"><button data-act="tk-baru">+ Catat tangkapan</button>'+(L0.length?'<button data-act="tk-csv">Unduh CSV catatan</button>':'')+'</div>';
+  const P=st.tkPola;
+  if(P){ h+='<div class="tk-pola"><div class="umpan-h">Pola tangkapan Anda ('+P.n+' catatan berdata)</div><ul class="sm">'
+      +'<li>'+P.arus+'% saat arus pasang surut kuat atau sedang · '+P.fs+'% saat fajar/senja · '+P.sol+'% di jam solunar</li>'
+      +'<li>Air naik '+P.naik+'% · air turun '+P.turun+'% · dekat bulan baru/purnama '+P.bulan+'%</li>'
+      +'<li>Skor rata-rata saat dapat ikan: <b>'+n1(P.skor)+'</b> · jam paling sering: <b>'+P.jam.join(', ')+'</b></li>'
+      +(P.ikan.length?'<li>Paling banyak: '+P.ikan.map(([k,v])=>esc(k)+' ('+v+')').join(', ')+'</li>':'')+'</ul>'
+      +(P.n>=5&&P.ciri.length?'<p class="xs muted">Jam yang cocok dengan pola ini diberi tanda ♦ di baris Kondisi per jam.</p>':'<p class="xs muted">Setelah 5 catatan, jam yang cocok dengan pola Anda diberi tanda ♦.</p>')+'</div>'; }
+  else if(L0.length) h+='<p class="xs muted">Pola tangkapan muncul setelah 3 catatan yang waktunya ada di data prakiraan.</p>';
+  if(L0.length) h+='<ul class="tk-list">'+L0.slice().sort((a,b)=>b.t-a.t).slice(0,8).map(x=>'<li><div><b>'+esc(x.ikan)+'</b> '+(x.jml?x.jml+' ekor':'')+(x.kg?' · '+n1(x.kg)+' kg':'')+(x.dalam!=null&&x.dalam!==''?' · '+x.dalam+' m':'')+'<br><span class="xs muted">'+esc(x.tl)+' · '+esc(x.lokasi||'')+(x.snap?' · skor '+n1(x.snap.score):'')+(x.umpan?' · '+esc(x.umpan):'')+'</span></div><button class="tk-del" data-tkdel="'+x.id+'" aria-label="Hapus catatan '+esc(x.ikan)+'">✕</button></li>').join('')+'</ul>'+(L0.length>8?'<p class="xs muted">'+(L0.length-8)+' catatan lama ada di CSV.</p>':'');
+  return h+'<p class="xs muted">Catatan hanya tersimpan di perangkat ini.</p></section>';
+}
+function tkSave(f){
+  const fd=new FormData(f), v=k=>(fd.get(k)||'').toString().trim(), sp=st.spot, loc=v('loc');
+  const ll=loc==='gps'&&st.gps?[st.gps.lat,st.gps.lon]:loc==='tap'&&pm.lastTap?[pm.lastTap.lat,pm.lastTap.lng]:sp?[sp.la,sp.lo]:[null,null];
+  const t=v('t'); if(!t||!v('ikan')) return;
+  const L0=tkAll(); L0.push({id:Date.now().toString(36),t:Date.parse(t+':00Z'),tl:t.replace('T',' '),spot:sp&&sp.id,lokasi:loc==='gps'?'GPS':loc==='tap'?'titik peta':sp&&sp.n,lat:ll[0],lon:ll[1],ikan:v('ikan'),jml:+v('jml')||1,kg:v('kg')?+v('kg'):null,dalam:v('dalam')?+v('dalam'):null,umpan:v('umpan'),cat:v('cat'),snap:tkSnap(t)});
+  store.set('tangkapan',L0); st.tkForm=false; renderData(); const e=$('#tk'); if(e&&e.scrollIntoView) e.scrollIntoView({block:'start'});
+}
+function tkDel(id){ if(!window.confirm('Hapus catatan ini?')) return; store.set('tangkapan',tkAll().filter(x=>x.id!==id)); renderData(); const e=$('#tk'); if(e&&e.scrollIntoView) e.scrollIntoView({block:'start'}); }
+function tkCsv(){
+  const head=['waktu','lokasi','lintang','bujur','ikan','jumlah','berat_kg','kedalaman_m','umpan','catatan','skor','pasut','solunar','cahaya','fase_bulan','suhu_air_c','klorofil_mg_m3','gelombang_m'];
+  const q=v=>{ v=v==null?'':String(v); return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  const rows=tkAll().sort((a,b)=>a.t-b.t).map(x=>{ const s=x.snap||{}; return [x.tl,x.lokasi,x.lat,x.lon,x.ikan,x.jml,x.kg,x.dalam,x.umpan,x.cat,s.score!=null?s.score.toFixed(1):'',s.tide,s.sol,s.light,s.phase,s.sst!=null?s.sst.toFixed(1):'',s.chl!=null?s.chl.toFixed(2):'',s.wave!=null?s.wave.toFixed(1):''].map(q).join(','); });
+  const blob=new Blob(['\ufeff'+head.join(',')+'\n'+rows.join('\n')],{type:'text/csv;charset=utf-8'}), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='catatan-tangkapan.csv'; document.body.appendChild(a); a.click(); a.remove();
+}

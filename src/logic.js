@@ -67,9 +67,12 @@ function tideExtremes(t,h){
 }
 const ov=(a0,a1,b0,b1)=>Math.max(0,Math.min(a1,b1)-Math.max(a0,b0));
 const SCORE_MAX=10, AKTIF_MIN=6, SANGAT_MIN=8;
+/* Klorofil mg/m3: <0,1 air miskin plankton (-0,5); 0,2-5 subur (+0,5); di luar itu netral (sangat tinggi biasanya air keruh dekat muara) */
+function chlPt(c){ if(c==null||!isFinite(c)) return 0; return c<0.1?-0.5:c>=0.2&&c<=5?0.5:0; }
 
 /* wx, mar: jawaban Open-Meteo (timezone=auto, past_days=1). Mengembalikan baris per jam mulai jam ini. */
-function buildRows(wx,mar,spot,nowMs,fromDayStart){
+function buildRows(wx,mar,spot,nowMs,fromDayStart,xt){
+  const chl=xt&&xt.chl!=null&&isFinite(xt.chl)?+xt.chl:null;
   const off=(wx.utc_offset_seconds||0)*1000, T=wx.hourly.time.map(parseLocal), n=T.length;
   const idxMar={}; if(mar&&mar.hourly) mar.hourly.time.forEach((s,i)=>idxMar[s]=i);
   const g=(k,i)=>{ if(!mar||!mar.hourly||!mar.hourly[k]) return null; const j=idxMar[wx.hourly.time[i]]; return j==null?null:mar.hourly[k][j]; };
@@ -121,8 +124,10 @@ function buildRows(wx,mar,spot,nowMs,fromDayStart){
     r.rain=W('precipitation')[i]; r.rainP=W('precipitation_probability')[i]; r.cloud=W('cloud_cover')[i]; r.code=W('weather_code')[i];
     r.ptSurf=(r.wave==null||r.wave<1.25)&&r.wind!=null&&r.wind>=2&&r.wind<=12?0.5:0;
     r.ptRain=(r.rain!=null&&r.rain>=2)||(r.code!=null&&r.code>=80)?-1:0;
+    /* Klorofil (Copernicus, rata-rata harian): air subur = banyak plankton dan ikan kecil */
+    r.chl=chl; r.ptChl=chlPt(chl);
     /* Total */
-    r.score=Math.max(0,r.ptTide+r.ptSol+r.ptLight+r.ptPhase+r.ptP+r.ptSst+r.ptSurf+r.ptRain);
+    r.score=Math.min(SCORE_MAX,Math.max(0,r.ptTide+r.ptSol+r.ptLight+r.ptPhase+r.ptP+r.ptSst+r.ptSurf+r.ptRain+r.ptChl));
     r.aktif=r.score>=AKTIF_MIN; r.sangat=r.score>=SANGAT_MIN;
     /* Keamanan melaut (imbauan BMKG perahu nelayan: angin > 15 knot, gelombang > 1,25 m) */
     const why=[]; let lv='aman';
@@ -134,6 +139,46 @@ function buildRows(wx,mar,spot,nowMs,fromDayStart){
     r.safe=lv; r.safeWhy=why;
     rows.push(r);
   }
+  return rows;
+}
+/* ---------- Prakiraan resmi BMKG Maritim ---------- */
+const BM_CAT=[['Tenang',0,0.5],['Rendah',0.5,1.25],['Sedang',1.25,2.5],['Tinggi',2.5,4],['Sangat tinggi',4,6],['Ekstrem',6,9],['Sangat ekstrem',9,99]];
+const BM_WARN={sedang:['Sedang','1,25–2,5 m','waspada'],tinggi:['Tinggi','2,5–4 m','bahaya'],sangat_tinggi:['Sangat tinggi','4–6 m','bahaya'],ekstrem:['Ekstrem','6–9 m','bahaya']};
+const BM_TZ={WIB:7,WITA:8,WIT:9};
+const bmTime=s=>Date.parse(String(s).replace(' UTC','').replace(' ','T')+(String(s).length<=16?':00':'')+'Z');
+/* Ubah jawaban perairan/{kode}.json menjadi deret waktu (UTC ms) */
+function bmParse(j){
+  if(!j||!j.code) return null;
+  const all=[].concat(j.forecast_day1||[],j['forecast_day2-4']||[]).map(e=>({t:bmTime(e.time),wave:e.wave_height!=null?+e.wave_height:null,cat:e.wave_cat||null,wind:e.wind_speed!=null?+e.wind_speed:null,gust:e.wind_gust!=null?+e.wind_gust:null,windFrom:e.wind_from||null,cur:e.current_speed!=null?+e.current_speed:null,curTo:e.current_to||null,weather:e.weather||null})).filter(e=>isFinite(e.t)).sort((a,b)=>a.t-b.t);
+  return {code:j.code,name:(j.name&&j.name.id)||j.code,issued:j.issued?bmTime(j.issued):null,fc:all};
+}
+/* Cari kode perairan di wave-warning.json: kategori terburuk dan masa berlakunya (UTC ms) */
+function bmWarnFor(w,code){
+  if(!w||!w.regions||!code) return null;
+  const ord=['ekstrem','sangat_tinggi','tinggi','sedang'];
+  for(const reg of Object.values(w.regions)){ const W=reg&&reg.warning; if(!W) continue;
+    for(const k of ord){ const hit=(W[k]||[]).find(x=>x.code===code); if(hit){ const tz=(BM_TZ[reg.time_zone]||7)*3600000;
+      return {cat:k,label:BM_WARN[k][0],range:BM_WARN[k][1],lv:BM_WARN[k][2],from:bmTime(reg.valid_from)-tz,to:bmTime(reg.valid_until)-tz,tz:reg.time_zone||'WIB',name:hit.id}; } } }
+  return null;
+}
+function bmAt(fc,u){ if(!fc||!fc.length) return null; let e=null; for(let i=0;i<fc.length;i++){ const nx=fc[i+1]?fc[i+1].t:fc[i].t+3*3600000; if(u>=fc[i].t&&u<nx){ e=fc[i]; break; } } return e; }
+function bmLevel(e){
+  const why=[]; let lv='aman'; if(!e) return {lv,why};
+  if(e.wave!=null&&e.wave>=2.5){lv='bahaya';why.push('gelombang '+e.wave.toFixed(1).replace('.',',')+' m');}
+  else if(e.wave!=null&&e.wave>=1.25){ if(e.wind!=null&&e.wind>15){lv='bahaya';why.push('gelombang + angin');} else {lv='waspada';why.push('gelombang '+e.wave.toFixed(1).replace('.',',')+' m');} }
+  if(e.wind!=null&&e.wind>15&&!(e.wave!=null&&e.wave>=1.25)){ if(lv==='aman') lv='waspada'; why.push('angin '+Math.round(e.wind)+' knot'); }
+  if(e.weather&&/petir/i.test(e.weather)){ if(lv==='aman') lv='waspada'; why.push(e.weather.toLowerCase()); }
+  return {lv,why};
+}
+/* Terapkan BMKG ke baris per jam: keamanan yang ditampilkan adalah yang lebih ketat antara Samudra dan BMKG. off = selisih waktu lokal (ms). */
+function applyBmkg(rows,bm,off){
+  if(!bm||!rows) return rows; const rank={aman:0,waspada:1,bahaya:2};
+  rows.forEach(r=>{ const u=r.t-off+1800000, e=bmAt(bm.p&&bm.p.fc,u), L=bmLevel(e);
+    r.bm=e; let lv=e?L.lv:null, why=L.why.slice();
+    const w=bm.warn; if(w&&u>=w.from&&u<w.to){ if(lv==null||rank[w.lv]>rank[lv]) lv=w.lv; why.unshift('peringatan gelombang '+w.label.toLowerCase()); }
+    r.bmLv=lv; if(lv&&rank[lv]>rank[r.safe]){ r.safe=lv; }
+    if(lv&&lv!=='aman') r.safeWhy=r.safeWhy.concat(why.map(x=>'BMKG: '+x)).filter((x,i,a)=>a.indexOf(x)===i);
+  });
   return rows;
 }
 /* Gabungkan jam aktif berurutan menjadi jendela waktu. */
@@ -161,9 +206,9 @@ function dailyRows(all){
       ptSol:majors.length,ptLight:minors.length,moonEv:mev,phase:noon.phase,
       sunrise:R[0].sunrise,sunset:R[0].sunset,
       p:avg(R.map(r=>r.p)),pMin:mn(R.map(r=>r.p)),pMax:mx(R.map(r=>r.p)),
-      sst:avg(R.map(r=>r.sst)),wind:mx(R.map(r=>r.wind)),gust:mx(R.map(r=>r.gust)),wave:mx(R.map(r=>r.wave)),
+      sst:avg(R.map(r=>r.sst)),chl:R[0].chl,wind:mx(R.map(r=>r.wind)),gust:mx(R.map(r=>r.gust)),wave:mx(R.map(r=>r.wave)),
       rainP:mx(R.map(r=>r.rainP)),rain:num(R.map(r=>r.rain)).reduce((a,b)=>a+b,0),cloud:avg(R.map(r=>r.cloud)),
       safe:worst.safe,safeWhy:reasons};
   });
 }
-if(typeof module!=='undefined') module.exports={dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal,AKTIF_MIN};
+if(typeof module!=='undefined') module.exports={chlPt,bmParse,bmWarnFor,bmAt,bmLevel,applyBmkg,dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal,AKTIF_MIN};

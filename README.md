@@ -9,10 +9,10 @@ Situs: https://samudra-laut.netlify.app
 | Menu | Isi |
 |---|---|
 | Pasang surut | Grafik 30 hari yang bisa digeser, jam pasang dan surut, penanda jam ikan aktif. Analisis harmonik 92 hari dari Open-Meteo, dengan koreksi waktu per titik dari stasiun pasut IOC. |
-| Aktivitas | Skor 0–10 per jam dan per hari dari arus pasut, solunar, fase bulan, fajar/senja, tekanan udara, suhu air, angin/ombak, dan hujan. Baris "Kondisi" menjelaskan alasannya (✓ pendukung, ✗ penghambat); grafik faktor diberi tanda ★ ☆ ✕. Kolom keamanan mengikuti ambang BMKG. |
-| Cuaca | Kondisi sekarang, 24 jam, 16 hari, kualitas udara. |
-| Peta | Kontur kedalaman (isobath) dan relief dasar laut dari ETOPO 2022, ketuk untuk kedalaman, profil kedalaman A→B untuk mencari tubir. Peta dasar GEBCO. |
-| Pengaturan | Pilih titik mancing atau pakai GPS. |
+| Aktivitas | Skor 0–10 per jam dan per hari dari arus pasut, solunar, fase bulan, fajar/senja, tekanan udara, suhu air, angin/ombak, hujan, dan klorofil satelit (Copernicus). Baris "Kondisi" menjelaskan alasannya (✓ pendukung, ✗ penghambat, ♦ mirip pola tangkapan Anda); grafik faktor diberi tanda ★ ☆ ✕. Kartu peringatan resmi BMKG di atas, dan status keamanan memakai penilaian yang lebih ketat antara model dan BMKG. Saran kedalaman umpan dari profil suhu dan termoklin. Catatan tangkapan disimpan di perangkat, lengkap dengan kondisi saat itu dan ringkasan pola. |
+| Cuaca | Peringatan BMKG, kondisi sekarang, 24 jam, 16 hari, kualitas udara. |
+| Peta | Kontur kedalaman (isobath) dan relief dasar laut, ketuk titik laut untuk kedalaman dan kondisi air (Open-Meteo + Copernicus: klorofil, suhu per kedalaman, arus, gelombang, kedalaman umpan, cek silang gelombang antarsumber). Lapisan data laut Copernicus dengan penggeser tanggal (prakiraan 10 hari untuk arus, suhu, gelombang). Zona potensi ikan: gabungan front suhu, front dan kadar klorofil, tepi paparan/tubir, dan arus, dengan tanda Z1–Z3. Profil kedalaman A→B. |
+| Pengaturan | Pilih titik mancing atau pakai GPS. "Siapkan untuk melaut": simpan prakiraan, BMKG, Copernicus, dan ubin peta di sekitar titik agar terbuka tanpa sinyal. |
 
 ## Peta offline Jawa Timur
 
@@ -33,7 +33,7 @@ Menu Pasang surut, Aktivitas, dan Cuaca tetap memerlukan internet untuk data pra
 
 ```
 src/        kode sumber (template.html, app.js, logic.js, tides.js, kontur.js, ...)
-            src/*.edge.js = Netlify Edge Functions (/api/kontur, /api/kedalaman)
+            src/*.edge.js = Netlify Edge Functions (/api/kontur, /api/kedalaman, /api/cmems, /api/bmkg, /api/zona)
 vendor/     Chart.js dan Leaflet (diinline saat build)
 assets/     ikon aplikasi
 tools/      build.py, build_site.py
@@ -56,11 +56,16 @@ node tests/tide_test.js
 node tests/kt_test.js
 node tests/e2e_all.js            # perlu Playwright
 node tests/e2e_kontur.js file://$PWD/samudra.html
+node tests/e2e_laut.js http://localhost:8777/   # BMKG, klorofil, umpan, zona, catatan tangkapan (situs lokal)
+node tests/e2e_siap.js http://localhost:8777/   # simpan ubin offline lewat service worker
 ```
 
 ## Sumber data
 
 - Open-Meteo (cuaca, laut, kualitas udara), CC BY 4.0
+- BMKG Maritim, API data terbuka FISP (prakiraan perairan dan peringatan gelombang tinggi)
+- Copernicus Marine Service (klorofil OC L4, suhu OSTIA, model fisika dan gelombang global), lewat WMTS publik
+- NOAA/JPL MUR SST dan NOAA VIIRS NOAA-20 klorofil lewat ERDDAP CoastWatch (zona potensi ikan)
 - BIG, Batimetri Nasional (BATNAS) v1.5 (kontur offline Jawa Timur)
 - NOAA NCEI ETOPO 2022 15" lewat ERDDAP CoastWatch (kontur)
 - GEBCO Compilation Group, GEBCO Grid (peta dasar batimetri)
@@ -68,7 +73,7 @@ node tests/e2e_kontur.js file://$PWD/samudra.html
 - IOC Sea Level Station Monitoring Facility (validasi koreksi waktu pasut)
 - OpenStreetMap contributors (peta jalan)
 
-Peta dan kontur menggambarkan bentuk umum dasar laut (sel sekitar 450 m) dan **tidak untuk navigasi**. Skor aktivitas ikan adalah perkiraan.
+Peta dan kontur menggambarkan bentuk umum dasar laut (sel sekitar 450 m) dan **tidak untuk navigasi**. Skor aktivitas ikan, zona potensi ikan, dan saran kedalaman umpan adalah perkiraan. Untuk keselamatan, peringatan resmi BMKG yang menjadi acuan.
 
 Samudra dibangun ulang dari nol (clean-room). Tidak memakai kode, nama, logo, atau aset aplikasi lain.
 

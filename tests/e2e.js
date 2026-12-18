@@ -8,7 +8,7 @@ function mar(){const t=times();return {utc_offset_seconds:25200,hourly:{time:t,w
 (async()=>{
  const b=await chromium.launch(); 
  for(const [w,h] of [[390,844],[1280,900]]){
- const ctx=await b.newContext({viewport:{width:w,height:h},geolocation:{latitude:-7.9666,longitude:112.6326,accuracy:20},permissions:['geolocation'],acceptDownloads:true});
+ const ctx=await b.newContext({viewport:{width:w,height:h},geolocation:{latitude:-7.9666,longitude:112.6326,accuracy:20},permissions:['geolocation'],acceptDownloads:true}); await ctx.route(/wmts\.marine\.copernicus\.eu|\/api\/(cmems|bmkg|zona)|coastwatch\.noaa\.gov\/erddap\/griddap\/noaacw|jplMURSST/,r=>r.abort());
  const urls=[];
  await ctx.route(/open-meteo\.com/,r=>{const u=r.request().url();urls.push(u.split('?')[0]+' lat='+new URL(u).searchParams.get('latitude'));r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(u.includes('marine')?mar():wx())});});
  await ctx.route(/fonts\./,r=>r.abort());

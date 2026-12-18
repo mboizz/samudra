@@ -4,7 +4,7 @@ const src=fs.readFileSync('tests/e2e_cuaca.js','utf8'); eval(src.slice(src.index
 const url=process.argv[2], mode=process.argv[3]||'online';
 const pad=n=>String(n).padStart(2,'0'), lt=d=>d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+':00';
 (async()=>{const b=await chromium.launch();
- const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,geolocation:{latitude:-7.949,longitude:112.63},permissions:['geolocation']});
+ const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,geolocation:{latitude:-7.949,longitude:112.63},permissions:['geolocation']}); await ctx.route(/wmts\.marine\.copernicus\.eu|\/api\/(cmems|bmkg|zona)|coastwatch\.noaa\.gov\/erddap\/griddap\/noaacw|jplMURSST/,r=>r.abort());
  const seen=[];
  await ctx.route(/open-meteo\.com/,r=>{const u=r.request().url();
    if(u.includes('current=wave_height')){ seen.push('laut'); if(mode==='offline') return r.abort();
