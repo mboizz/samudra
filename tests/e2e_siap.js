@@ -60,5 +60,6 @@ function erd(u,v){ const q=decodeURIComponent(u.split('?')[1]); const nums=[...q
  const miss=await p.evaluate(async u=>{ try{ const r=await fetch(u.replace(/tilecol=\d+/,'tilecol=1'),{mode:'no-cors'}); return (r.type==='basic'?'dari cache':'bukan dari cache')+' ('+r.type+')'; }catch(e){ return 'gagal'; } },K.one);
  console.log('OFFLINE ubin tersimpan:',off,'| ubin lain:',miss);
  await p.reload(); await p.waitForSelector('#ps-chart',{timeout:15000}); await p.click('#tab-ikan'); await p.waitForSelector('#data table',{timeout:15000});
- console.log('OFFLINE Aktivitas:',(await p.textContent('#data .bm')).replace(/\s+/g,' ').slice(0,120),'| umpan',await p.$$eval('#data .umpan',e=>e.length));
+ await p.waitForSelector('#data .umpan',{timeout:15000}); await p.click('#tab-cuaca'); await p.waitForSelector('#cuaca-bm .bm',{timeout:15000});
+ console.log('OFFLINE Aktivitas umpan',await p.$$eval('#data .umpan',e=>e.length),'| kartu BMKG di Cuaca:',(await p.innerText('#cuaca-bm')).replace(/\s+/g,' ').slice(0,90));
  console.log('ERRORS',errs.length?errs:'none'); await b.close();})();
