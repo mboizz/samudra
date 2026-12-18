@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'); const path=require('path');
-const src=require('fs').readFileSync('e2e.js','utf8'); eval(src.slice(src.indexOf('const off'),src.indexOf('(async()')));
+const src=require('fs').readFileSync('tests/e2e.js','utf8'); eval(src.slice(src.indexOf('const off'),src.indexOf('(async()')));
 (async()=>{const b=await chromium.launch();
 for(const [w,h] of [[390,844],[1280,900]]){
  const ctx=await b.newContext({viewport:{width:w,height:h},geolocation:{latitude:-7.9666,longitude:112.6326},permissions:['geolocation']});

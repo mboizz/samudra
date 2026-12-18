@@ -1,5 +1,5 @@
 /* ---------- Tab Peta: batimetri GEBCO berbayang relief ---------- */
-const pm={map:null,spotLayer:null,meLayer:null,allLayer:null,pop:null,depthReq:0,grid:null,gridKey:'',gridBox:null,ktReq:0,ktTimer:0,cache:new Map(),lines:null,fill:null,lineL:null,labL:null,prof:{on:false,a:null,layer:null,chart:null}};
+const pm={map:null,spotLayer:null,meLayer:null,allLayer:null,pop:null,depthReq:0,grid:null,gridKey:'',gridBox:null,ktReq:0,ktTimer:0,cache:new Map(),lines:null,fill:null,lineL:null,labL:null,prof:{on:false,a:null,layer:null,chart:null},local:null,localTried:false};
 const KT_STEP=1/240, KT_ERDDAP='https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s';
 const GEBCO_WMS='https://wms.gebco.net/mapserv?';
 const GEBCO_ATTR='Batimetri: GEBCO Compilation Group (2026) GEBCO_2026 Grid';
@@ -27,7 +27,18 @@ function initPeta(){
   map.attributionControl.setPrefix('');
   pm.map=map; if(location.hash==='#uji') window.__pm=pm;
   refreshPeta(true);
-  loadKontur();
+  loadKontur(); loadLocal();
+}
+/* Grid offline Jawa Timur: tertanam di berkas HTML (versi offline) atau berkas data situs (di-cache service worker) */
+async function loadLocal(){
+  if(pm.localTried) return; pm.localTried=true;
+  try{
+    let bytes=null; const el=document.getElementById('kt-local');
+    if(el&&el.textContent.trim()){ const b=atob(el.textContent.trim()); bytes=new Uint8Array(b.length); for(let i=0;i<b.length;i++) bytes[i]=b.charCodeAt(i); }
+    else if(location.protocol!=='file:'){ const r=await fetch('data/etopo-jatim.bin'); if(r.ok) bytes=new Uint8Array(await r.arrayBuffer()); }
+    if(!bytes) return;
+    pm.local=await ktLocalDecode(bytes); pm.gridBox=null; loadKontur();
+  }catch(_){ pm.local=null; }
 }
 function spotPopup(s){
   const cur=st.spot&&st.spot.id===s.id;
@@ -100,8 +111,15 @@ function loadKontur(){
   s=Math.max(-89.9,snap(s-0.025)); n=Math.min(89.9,snap(n+0.025)); w=snap(w-0.025); e=snap(e+0.025);
   if(w<-180||e>180){ ktStatus('Kontur belum tersedia di garis bujur 180°.'); return; }
   const stride=Math.max(1,Math.ceil(Math.max(n-s,e-w)/KT_STEP/110));
+  if(ktLocalHas(pm.local,c.lat,c.lng)){
+    const L=pm.local, cs=Math.max(s,L.lat0), cn=Math.min(n,L.lat1), cw=Math.max(w,L.lon0), ce=Math.min(e,L.lon1);
+    const lk='L'+[cs,cn,cw,ce,stride].map(v=>+v.toFixed(3)).join(',');
+    if(pm.gridKey===lk) return;
+    const g=ktLocalSub(L,cs,cn,cw,ce,stride);
+    if(g){ ++pm.ktReq; useGrid(g,{s:cs,n:cn,w:cw,e:ce,st:stride,local:true},lk); return; }
+  }
   const gb=pm.gridBox;
-  if(gb&&gb.s<=b.getSouth()&&gb.n>=b.getNorth()&&gb.w<=b.getWest()&&gb.e>=b.getEast()&&gb.st<=stride) return;
+  if(gb&&!gb.local&&gb.s<=b.getSouth()&&gb.n>=b.getNorth()&&gb.w<=b.getWest()&&gb.e>=b.getEast()&&gb.st<=stride) return;
   const key=[s,n,w,e,stride].map(v=>+v.toFixed(3)).join(',');
   const id=++pm.ktReq;
   if(pm.cache.has(key)){ useGrid(pm.cache.get(key),{s,n,w,e,st:stride},key); return; }
@@ -156,7 +174,7 @@ function drawKontur(){
   ktIsolines(g,0).forEach(l=>L.polyline(ktSmooth(l,2),{color:'#18412D',weight:2.4,opacity:1,interactive:false}).addTo(pm.lineL));
   pm.lines=lines; drawLabels();
   const res=Math.round((g.lat[1]-g.lat[0])*111320);
-  ktStatus('Kontur ETOPO 2022 · '+lv.length+' tingkat ('+lv[0]+'–'+lv[lv.length-1].toLocaleString('id-ID')+' m) · terdalam di layar ±'+Math.round(stt.maxDepth).toLocaleString('id-ID')+' m · jarak grid ±'+res+' m');
+  ktStatus((g.local?'Kontur offline Jawa Timur · ':'Kontur ETOPO 2022 · ')+lv.length+' tingkat ('+lv[0]+'–'+lv[lv.length-1].toLocaleString('id-ID')+' m) · terdalam di layar ±'+Math.round(stt.maxDepth).toLocaleString('id-ID')+' m · jarak grid ±'+res+' m');
 }
 function drawLabels(){
   if(!pm.map||!pm.labL) return; pm.labL.clearLayers(); if(!pm.lines) return;

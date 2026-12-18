@@ -132,3 +132,27 @@ function ktRender(g,up){
 function ktLineColor(d){ return d<=30?'#0E6B6B':d<=200?'#1D5A8A':d<=1000?'#22407A':'#1A2B5C'; }
 
 if(typeof module!=='undefined') module.exports={ktParseAsc,ktParseJson,ktStats,ktSample,ktLevels,ktIsolines,ktSmooth,ktLenKm,ktProfile,ktRender,ktSeaColor,KT_MAJOR};
+
+/* ---------- Grid lokal (offline), mis. data/etopo-jatim.bin ----------
+   Format: gzip( uint32 panjang header | header JSON | int16 LE ny*nx, v2 = selisih per baris ) */
+async function ktLocalDecode(gzBytes){
+  if(typeof DecompressionStream==='undefined') throw new Error('peramban tidak mendukung dekompresi');
+  const ds=new DecompressionStream('gzip'), buf=await new Response(new Blob([gzBytes]).stream().pipeThrough(ds)).arrayBuffer();
+  const dv=new DataView(buf), hl=dv.getUint32(0,true), h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl)));
+  const n=h.ny*h.nx, z=new Int16Array(n), src=new DataView(buf,4+hl);
+  if(src.byteLength<n*2) throw new Error('grid lokal terpotong');
+  for(let i=0;i<h.ny;i++){ let acc=0; for(let j=0;j<h.nx;j++){ const k=i*h.nx+j, v=src.getInt16(k*2,true); acc=h.v===2?(j?acc+v:v):v; z[k]=acc; } }
+  return {...h,z,lat1:h.lat0+(h.ny-1)*h.step,lon1:h.lon0+(h.nx-1)*h.step};
+}
+function ktLocalHas(L,la,lo){ return !!L&&la>=L.lat0&&la<=L.lat1&&lo>=L.lon0&&lo<=L.lon1; }
+/* Potong grid lokal ke kotak s..n, w..e dengan langkah st sel */
+function ktLocalSub(L,s,n,w,e,st){
+  const i0=Math.max(0,Math.ceil((s-L.lat0)/L.step)), i1=Math.min(L.ny-1,Math.floor((n-L.lat0)/L.step));
+  const j0=Math.max(0,Math.ceil((w-L.lon0)/L.step)), j1=Math.min(L.nx-1,Math.floor((e-L.lon0)/L.step));
+  if(i1-i0<st*2||j1-j0<st*2) return null;
+  const lat=[],lon=[]; for(let i=i0;i<=i1;i+=st) lat.push(L.lat0+i*L.step); for(let j=j0;j<=j1;j+=st) lon.push(L.lon0+j*L.step);
+  const ny=lat.length,nx=lon.length,z=new Float32Array(ny*nx);
+  for(let a=0;a<ny;a++){ const i=i0+a*st; for(let b=0;b<nx;b++) z[a*nx+b]=L.z[i*L.nx+j0+b*st]; }
+  return {ny,nx,lat,lon,z,local:true};
+}
+if(typeof module!=='undefined') Object.assign(module.exports,{ktLocalDecode,ktLocalHas,ktLocalSub});

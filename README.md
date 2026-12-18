@@ -14,6 +14,16 @@ Situs: https://samudra-laut.netlify.app
 | Peta | Kontur kedalaman (isobath) dan relief dasar laut dari ETOPO 2022, ketuk untuk kedalaman, profil kedalaman A→B untuk mencari tubir. Peta dasar GEBCO. |
 | Pengaturan | Pilih titik mancing atau pakai GPS. |
 
+## Peta offline Jawa Timur
+
+Grid kedalaman ETOPO 2022 untuk perairan Jawa Timur (lintang −9,6 s.d. −5,5; bujur 110,8 s.d. 116,5; sel 15" ≈ 450 m) ada di `data/etopo-jatim.bin` (gzip, ±0,9 MB).
+
+- **Situs:** berkas ini disimpan service worker saat pertama dibuka, jadi kontur di menu Peta tetap tampil tanpa sinyal selama peta berada di Jawa Timur.
+- **`samudra-offline-jatim.html`:** versi satu berkas dengan grid tertanam (±1,7 MB). Bisa disimpan di HP dan dibuka tanpa internet.
+- **MBTiles untuk Locus Map dan aplikasi peta lain:** `python3 tools/mbtiles_jatim.py data/etopo-jatim.bin batimetri-jatim.mbtiles 6 11` (perlu numpy, scipy, scikit-image, cairocffi, Pillow).
+
+Menu Pasang surut, Aktivitas, dan Cuaca tetap memerlukan internet untuk data prakiraan.
+
 ## Struktur
 
 ```
