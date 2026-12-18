@@ -384,6 +384,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.act==='peta-saya'&&pm.map&&st.gps) pm.map.setView([st.gps.lat,st.gps.lon],Math.max(pm.map.getZoom(),11));
   if(b.dataset.act==='csv') csv();
   if(b.dataset.act==='siap') siapMelaut();
+  if(b.dataset.act==='sheet') sheetOpen();
   if(b.dataset.act==='tk-baru'){ st.tkForm=true; renderData(); const f=$('#tk-form'); if(f){ f.scrollIntoView({block:'start'}); const i=f.querySelector('[name=ikan]'); if(i) i.focus(); } }
   if(b.dataset.act==='tk-batal'){ st.tkForm=false; renderData(); }
   if(b.dataset.act==='tk-csv') tkCsv();
