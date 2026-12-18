@@ -1,5 +1,5 @@
 # Membuat peta batimetri offline (MBTiles, ubin JPEG) dari grid ETOPO Jawa Timur.
-# Pakai: python3 tools/mbtiles_jatim.py data/batimetri-jatim.bin keluaran.mbtiles [zoom_min] [zoom_max]
+# Pakai: python3 tools/mbtiles_jatim.py data/batimetri-jatim.bin keluaran.mbtiles [zoom_min] [zoom_max] [pita|relief]
 # Isi ubin: warna kedalaman + bayangan relief + garis kontur + angka kedalaman. Untuk Locus Map dan aplikasi lain yang membaca MBTiles.
 import sys, gzip, json, struct, math, sqlite3, io
 import numpy as np, cairocffi as cairo
@@ -10,6 +10,7 @@ from PIL import Image
 src, out = sys.argv[1], sys.argv[2]
 ZMIN = int(sys.argv[3]) if len(sys.argv) > 3 else 6
 ZMAX = int(sys.argv[4]) if len(sys.argv) > 4 else 11
+STYLE = sys.argv[5] if len(sys.argv) > 5 else 'pita'
 
 raw = gzip.decompress(open(src, 'rb').read())
 hl = struct.unpack('<I', raw[:4])[0]; H = json.loads(raw[4:4 + hl])
@@ -22,6 +23,20 @@ LAT1, LON1 = LAT0 + (NY - 1) * ST, LON0 + (NX - 1) * ST
 SEA = [(0, (214, 238, 236)), (10, (188, 226, 226)), (30, (160, 210, 216)), (100, (126, 186, 206)), (200, (100, 160, 196)),
        (500, (78, 132, 182)), (1000, (62, 108, 164)), (2000, (50, 86, 142)), (4000, (40, 66, 118)), (7000, (30, 48, 92))]
 SD = np.array([s[0] for s in SEA], float); SC = np.array([s[1] for s in SEA], float)
+W = (255, 255, 255)
+BANDS = [(0, 5, (24, 150, 235), (178, 224, 252)), (5, 10, (96, 190, 245), (214, 238, 253)), (10, 20, (245, 140, 30), (255, 222, 178)), (20, 30, W, W),
+         (30, 50, (52, 200, 170), (206, 244, 234)), (50, 75, W, W), (75, 100, (90, 88, 214), (206, 205, 245)), (100, 150, W, W), (150, 200, (176, 58, 236), (240, 214, 252)),
+         (200, 300, W, W), (300, 500, (24, 150, 235), (200, 232, 252)), (500, 750, (245, 140, 30), (255, 226, 186)), (750, 1000, (52, 200, 170), (210, 244, 236)),
+         (1000, 1500, (90, 88, 214), (210, 209, 246)), (1500, 2000, (176, 58, 236), (242, 220, 252)), (2000, 3000, W, W), (3000, 8000, (120, 128, 206), (224, 227, 246))]
+EDGES = {b[0] for b in BANDS if b[0]}
+def band_rgb(d):
+    out = np.zeros(d.shape + (3,))
+    for a, b, c0, c1 in BANDS:
+        m = (d >= a) & (d < b) if b < 8000 else (d >= a)
+        t = np.clip((d[m] - a) / (b - a), 0, 1)[:, None]
+        out[m] = np.array(c0) + (np.array(c1) - np.array(c0)) * t
+    return out
+DENSE = list(range(2, 51, 2)) + list(range(60, 201, 10)) + list(range(250, 1001, 50)) + list(range(1250, 8001, 250))
 LEVELS = [5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 400, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 4000]
 MAJOR = {10, 20, 50, 100, 200, 500, 1000, 1500, 2000, 3000, 4000}
 def lcol(d): return (0.055, 0.42, 0.42) if d <= 30 else (0.114, 0.353, 0.541) if d <= 200 else (0.133, 0.251, 0.478) if d <= 1000 else (0.102, 0.169, 0.361)
@@ -57,9 +72,13 @@ def render(z, x, y):
     Lx, Ly, Lz = math.sin(az) * math.cos(alt), math.cos(az) * math.cos(alt), math.sin(alt)
     sh = np.clip((-dzdx * Lx - dzdn * Ly + Lz) / np.sqrt(dzdx ** 2 + dzdn ** 2 + 1) / Lz, 0, 1)
     d = np.clip(-v, 0, 7000)
-    sea = np.stack([np.interp(d, SD, SC[:, k]) for k in range(3)], -1)
-    land = np.array([237, 226, 200], float)
-    col = np.where((v < 0)[..., None], sea * (0.5 + 0.62 * sh)[..., None], land * (0.62 + 0.45 * sh)[..., None])
+    if STYLE == 'pita':
+        sea = band_rgb(d); land = np.array([247, 236, 160], float)
+        col = np.where((v < 0)[..., None], sea * (0.9 + 0.12 * sh)[..., None], land * (0.8 + 0.25 * sh)[..., None])
+    else:
+        sea = np.stack([np.interp(d, SD, SC[:, k]) for k in range(3)], -1)
+        land = np.array([237, 226, 200], float)
+        col = np.where((v < 0)[..., None], sea * (0.5 + 0.62 * sh)[..., None], land * (0.62 + 0.45 * sh)[..., None])
     col = np.where(ok[..., None], col, np.array([228, 222, 208], float))
     col = np.clip(col, 0, 255).astype(np.uint8)[P:-P, P:-P]
     # gambar ke kanvas cairo (BGRA)
@@ -72,7 +91,10 @@ def render(z, x, y):
     c.rectangle(cols[0], rows[0], cols[-1] - cols[0] + 1, rows[-1] - rows[0] + 1); c.clip()   # garis hanya di dalam cakupan
     vv = v
     maxd = float(np.max(-v[ok]))
-    lv = [L for L in LEVELS if L < maxd and (z >= 9 or L in MAJOR) and (z >= 8 or L >= 50 or L in (20,))]
+    if STYLE == 'pita':
+        lv = [L for L in DENSE if L < maxd and (z >= 11 or (z >= 9 and (L % 10 == 0 or L in EDGES) and (L <= 200 or L % 100 == 0 or L in EDGES)) or L in MAJOR)]
+    else:
+        lv = [L for L in LEVELS if L < maxd and (z >= 9 or L in MAJOR) and (z >= 8 or L >= 50 or L in (20,))]
     labels, placed = [], []
     wscale = 1.0 if z >= 10 else 0.8
     for L in [0] + lv:
@@ -82,10 +104,13 @@ def render(z, x, y):
             if len(pts) < 3: continue
             c.move_to(*pts[0])
             for p in pts[1:]: c.line_to(*p)
-            if L == 0: c.set_source_rgb(0.094, 0.255, 0.176); c.set_line_width(1.8 * wscale)
+            if STYLE == 'pita':
+                c.set_source_rgba(0.118, 0.165, 0.2, 1 if L == 0 else 0.85 if L in MAJOR else 0.6 if L in EDGES else 0.35)
+                c.set_line_width((1.4 if L == 0 else 1.3 if L in MAJOR else 0.9 if L in EDGES else 0.55) * wscale)
+            elif L == 0: c.set_source_rgb(0.094, 0.255, 0.176); c.set_line_width(1.8 * wscale)
             else: c.set_source_rgba(*lcol(L), 0.95 if L in MAJOR else 0.7); c.set_line_width((1.5 if L in MAJOR else 0.8) * wscale)
             c.stroke()
-            if L and (L in MAJOR or z >= 10) and z >= 8:
+            if L and (L in MAJOR or (z >= 10 and STYLE != 'pita')) and z >= 8:
                 seg = np.hypot(*np.diff(pts, axis=0).T); cum = np.concatenate([[0], np.cumsum(seg)])
                 if cum[-1] < 110: continue
                 k = int(np.searchsorted(cum, cum[-1] / 2)); k = min(max(k, 2), len(pts) - 3)
@@ -115,7 +140,7 @@ db = sqlite3.connect(out); cur = db.cursor()
 cur.executescript('DROP TABLE IF EXISTS metadata; DROP TABLE IF EXISTS tiles; CREATE TABLE metadata (name text, value text); '
                   'CREATE TABLE tiles (zoom_level integer, tile_column integer, tile_row integer, tile_data blob); '
                   'CREATE UNIQUE INDEX tile_index on tiles (zoom_level, tile_column, tile_row);')
-meta = {'name': 'Batimetri Jawa Timur (Samudra)', 'type': 'baselayer', 'version': '1', 'format': 'jpg',
+meta = {'name': 'Batimetri Jawa Timur (Samudra)' + (' - pita warna' if STYLE == 'pita' else ''), 'type': 'baselayer', 'version': '1', 'format': 'jpg',
         'description': 'Kedalaman laut, relief dasar laut, dan kontur. Sumber: ' + H.get('src', 'ETOPO 2022') + '. Bukan untuk navigasi.',
         'attribution': 'BATNAS (BIG); ETOPO 2022 (NOAA NCEI)' if 'BATNAS' in H.get('src', '') else 'NOAA NCEI ETOPO 2022', 'bounds': f'{LON0:.4f},{LAT0:.4f},{LON1:.4f},{LAT1:.4f}',
         'center': '112.68,-8.43,10', 'minzoom': str(ZMIN), 'maxzoom': str(ZMAX)}

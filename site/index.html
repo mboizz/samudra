@@ -775,6 +775,11 @@ table.ps-tbl{min-width:0}
 .kt-lab span{position:absolute;left:0;top:0;white-space:nowrap;font:600 10.5px/1 var(--mono);color:#14304F;background:rgba(247,241,226,.85);padding:1px 3px;border-radius:3px}
 .kt-pt span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#EE4129;color:#fff;font:700 12px var(--sans);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .kt-leg{padding:6px 2px 2px}
+.seg-gaya{display:flex;align-items:center;gap:6px;margin:8px 0 2px;font-size:12.5px}.seg-gaya span{color:var(--muted);margin-right:2px}
+.seg-gaya button{padding:5px 12px;font-size:12.5px;border-radius:999px;min-height:32px}
+.seg-gaya button[aria-pressed=true]{background:#18412D;color:#F7F1E2;border-color:#18412D}
+.kt-bands{list-style:none;padding:0;margin:0 0 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 12px;font-size:12px}
+.kt-bands li{display:flex;align-items:center;gap:6px}.kt-sw{display:inline-block;width:30px;height:12px;border-radius:2px;border:1px solid rgba(0,0,0,.15);flex:none}
 .kt-grad{height:12px;border-radius:3px;border:1px solid rgba(24,65,45,.2)}
 .kt-ticks{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin:3px 0 8px}
 .kt-lines{list-style:none;padding:0;margin:0 0 8px;font-size:12.5px}
@@ -1200,7 +1205,27 @@ function ktProfile(g,a,b,n){
 /* Warna dasar laut + bayangan relief, digambar ke kanvas (skala up 3x, bilinear) */
 const KT_SEA=[[0,[214,238,236]],[10,[188,226,226]],[30,[160,210,216]],[100,[126,186,206]],[200,[100,160,196]],[500,[78,132,182]],[1000,[62,108,164]],[2000,[50,86,142]],[4000,[40,66,118]],[7000,[30,48,92]]];
 function ktSeaColor(d){ for(let k=1;k<KT_SEA.length;k++) if(d<=KT_SEA[k][0]){ const [d0,c0]=KT_SEA[k-1],[d1,c1]=KT_SEA[k], t=(d-d0)/(d1-d0); return c0.map((v,i)=>v+(c1[i]-v)*t); } return KT_SEA[KT_SEA.length-1][1]; }
-function ktRender(g,up){
+/* Gaya "pita warna": tiap rentang kedalaman punya warna, pekat di sisi dangkal lalu memudar; pita putih sebagai jeda */
+const KT_W=[255,255,255];
+const KT_BANDS=[[0,5,[24,150,235],[178,224,252]],[5,10,[96,190,245],[214,238,253]],[10,20,[245,140,30],[255,222,178]],[20,30,KT_W,KT_W],
+  [30,50,[52,200,170],[206,244,234]],[50,75,KT_W,KT_W],[75,100,[90,88,214],[206,205,245]],[100,150,KT_W,KT_W],[150,200,[176,58,236],[240,214,252]],
+  [200,300,KT_W,KT_W],[300,500,[24,150,235],[200,232,252]],[500,750,[245,140,30],[255,226,186]],[750,1000,[52,200,170],[210,244,236]],
+  [1000,1500,[90,88,214],[210,209,246]],[1500,2000,[176,58,236],[242,220,252]],[2000,3000,KT_W,KT_W],[3000,8000,[120,128,206],[224,227,246]]];
+function ktBandColor(d){
+  for(const [a,b,c0,c1] of KT_BANDS) if(d<b){ const t=Math.max(0,Math.min(1,(d-a)/(b-a))); return c0.map((v,i)=>v+(c1[i]-v)*t); }
+  const L=KT_BANDS[KT_BANDS.length-1]; return L[3];
+}
+const KT_EDGES=new Set(KT_BANDS.map(b=>b[0]).filter(Boolean));
+/* Garis rapat: 2 m sampai 50 m, 10 m sampai 200 m, 50 m sampai 1.000 m, 250 m di bawahnya; dijarangkan bila terlalu banyak */
+function ktLevelsDense(maxDepth,maxN){
+  maxN=maxN||80; const L=[];
+  for(let d=2;d<=50;d+=2) L.push(d); for(let d=60;d<=200;d+=10) L.push(d); for(let d=250;d<=1000;d+=50) L.push(d); for(let d=1250;d<=8000;d+=250) L.push(d);
+  let out=L.filter(d=>d<maxDepth);
+  if(out.length>maxN) out=out.filter(d=>d>50?(d<=200?d%20===0:d<=1000?d%100===0:d%500===0):d%5===0||KT_EDGES.has(d));
+  if(out.length>maxN) out=out.filter(d=>KT_EDGES.has(d)||KT_MAJOR.has(d));
+  return out;
+}
+function ktRender(g,up,style){
   up=up||3; const W=(g.nx-1)*up+1, H=(g.ny-1)*up+1, zz=new Float32Array(W*H);
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){
     const fi=y/up, fj=x/up, i=Math.min(g.ny-2,Math.floor(fi)), j=Math.min(g.nx-2,Math.floor(fj)), a=fi-i, b=fj-j, Z=(p,q)=>g.z[(i+p)*g.nx+j+q];
@@ -1217,14 +1242,14 @@ function ktRender(g,up){
     const dzdx=(Z(y,x+1)-Z(y,x-1))/(2*dx)*ex, dzdy=(Z(y+1,x)-Z(y-1,x))/(2*dy)*ex;
     /* normal permukaan (timur, utara, atas) · arah cahaya barat laut 45° */
     let sh=(-dzdx*Lx-dzdy*Ly+Lz)/Math.sqrt(dzdx*dzdx+dzdy*dzdy+1); sh=Math.max(0,Math.min(1,sh/Lz));
-    const base=v<0?ktSeaColor(-v):[237,226,200], k=v<0?(.5+.62*sh):(.62+.45*sh);
+    const pita=style==='pita', base=v<0?(pita?ktBandColor(-v):ktSeaColor(-v)):(pita?[247,236,160]:[237,226,200]), k=pita?(v<0?(.9+.12*sh):(.8+.25*sh)):(v<0?(.5+.62*sh):(.62+.45*sh));
     data[o]=Math.min(255,base[0]*k); data[o+1]=Math.min(255,base[1]*k); data[o+2]=Math.min(255,base[2]*k); data[o+3]=255;
   }
   return {W,H,data};
 }
 function ktLineColor(d){ return d<=30?'#0E6B6B':d<=200?'#1D5A8A':d<=1000?'#22407A':'#1A2B5C'; }
 
-if(typeof module!=='undefined') module.exports={ktParseAsc,ktParseJson,ktStats,ktSample,ktLevels,ktIsolines,ktSmooth,ktLenKm,ktProfile,ktRender,ktSeaColor,KT_MAJOR};
+if(typeof module!=='undefined') module.exports={ktBandColor,ktLevelsDense,KT_BANDS,ktParseAsc,ktParseJson,ktStats,ktSample,ktLevels,ktIsolines,ktSmooth,ktLenKm,ktProfile,ktRender,ktSeaColor,KT_MAJOR};
 
 /* ---------- Grid lokal (offline), mis. data/batimetri-jatim.bin ----------
    Format: gzip( uint32 panjang header | header JSON | int16 LE ny*nx, v2 = selisih per baris ) */
@@ -1848,7 +1873,7 @@ function psDayInfo(){
 }
 
 /* ---------- Tab Peta: batimetri GEBCO berbayang relief ---------- */
-const pm={map:null,spotLayer:null,meLayer:null,allLayer:null,pop:null,depthReq:0,grid:null,gridKey:'',gridBox:null,ktReq:0,ktTimer:0,cache:new Map(),lines:null,fill:null,lineL:null,labL:null,prof:{on:false,a:null,layer:null,chart:null},local:null,localTried:false};
+const pm={map:null,spotLayer:null,meLayer:null,allLayer:null,pop:null,depthReq:0,grid:null,gridKey:'',gridBox:null,ktReq:0,ktTimer:0,cache:new Map(),lines:null,fill:null,lineL:null,labL:null,prof:{on:false,a:null,layer:null,chart:null},local:null,localTried:false,style:(store.get('petaGaya')||'pita')};
 const KT_STEP=1/240, KT_ERDDAP='https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s';
 const GEBCO_WMS='https://wms.gebco.net/mapserv?';
 const GEBCO_ATTR='Batimetri: GEBCO Compilation Group (2026) GEBCO_2026 Grid';
@@ -1861,7 +1886,7 @@ function initPeta(){
   const relief=wms('GEBCO_LATEST'), warna=wms('GEBCO_LATEST_2');
   const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© kontributor OpenStreetMap'});
   relief.addTo(map);
-  pm.fill=L.layerGroup().addTo(map); pm.lineL=L.layerGroup().addTo(map); pm.labL=L.layerGroup().addTo(map);
+  pm.canvasR=L.canvas({padding:0.3}); pm.fill=L.layerGroup().addTo(map); pm.lineL=L.layerGroup().addTo(map); pm.labL=L.layerGroup().addTo(map);
   L.control.layers({'GEBCO relief':relief,'GEBCO warna':warna,'Peta jalan (OSM)':osm},{'Dasar laut ETOPO (warna + relief)':pm.fill,'Garis kontur':pm.lineL,'Angka kedalaman':pm.labL},{collapsed:true,position:'topright'}).addTo(map);
   L.control.scale({imperial:false,position:'topleft'}).addTo(map);
   pm.allLayer=L.layerGroup().addTo(map); pm.spotLayer=L.layerGroup().addTo(map); pm.meLayer=L.layerGroup().addTo(map);
@@ -1933,13 +1958,25 @@ function renderPeta(){
     box.innerHTML='<section class="card map-card"><p class="tide-loc"><span aria-hidden="true">📍</span> <span id="peta-loc"></span></p>'
       +'<div id="peta-map" class="map" role="region" aria-label="Peta kontur bawah laut"></div>'
       +'<p id="peta-kt" class="kt-status muted" role="status"></p>'
+      +'<div class="seg-gaya" role="group" aria-label="Gaya peta kontur"><span>Gaya</span><button data-act="peta-gaya" data-gaya="pita">Pita warna</button><button data-act="peta-gaya" data-gaya="relief">Relief</button></div>'
       +'<div class="actions"><button data-act="peta-profil" id="btn-prof">Profil kedalaman</button><button data-act="peta-pusat">Ke titik terpilih</button>'+(st.gps?'<button data-act="peta-saya">Ke posisi saya</button>':'')+'</div>'
       +'<div id="peta-prof" hidden></div>'
-      +'<details class="legend-d"><summary>Legenda kontur</summary>'+ktLegend()+'</details></section>';
+      +'<details class="legend-d"><summary>Legenda kontur</summary><div id="kt-legbox"></div></details></section>';
     box.dataset.ready='1';
   }
-  initPeta();
+  initPeta(); gayaUI();
   if(pm.map){ setTimeout(()=>{ pm.map.invalidateSize(); loadKontur(); },0); refreshPeta(false); }
+}
+function gayaUI(){
+  document.querySelectorAll('[data-act=peta-gaya]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gaya===pm.style)));
+  const lb=$('#kt-legbox'); if(lb) lb.innerHTML=pm.style==='pita'?ktLegendPita():ktLegend();
+}
+function setGaya(s){ if(s!=='pita'&&s!=='relief') return; pm.style=s; store.set('petaGaya',s); gayaUI(); if(pm.grid) drawKontur(); }
+function ktLegendPita(){
+  const rgb=c=>'rgb('+c.map(Math.round).join(',')+')';
+  const rows=KT_BANDS.filter(b=>b[1]<=3000).map(([a,b,c0,c1])=>'<li><i class="kt-sw" style="background:linear-gradient(90deg,'+rgb(c0)+','+rgb(c1)+')"></i>'+a.toLocaleString('id-ID')+'–'+b.toLocaleString('id-ID')+' m</li>').join('');
+  return '<div class="kt-leg"><ul class="kt-bands">'+rows+'<li><i class="kt-sw" style="background:'+rgb(KT_BANDS[KT_BANDS.length-1][2])+'"></i>lebih dari 3.000 m</li></ul>'
+    +'<p class="muted">Tiap pita pekat di sisi dangkal dan memudar ke sisi dalam; pita putih adalah jeda. Garis tipis tiap 2 m sampai 50 m, tiap 10 m sampai 200 m, lalu makin jarang; garis tebal berangka = kontur utama. Garis rapat berarti dasar laut curam (tubir). Data: BATNAS (BIG, sel ±180 m) untuk Jawa Timur saat offline, di luar itu ETOPO 2022 NOAA (sel ±450 m). Bukan untuk navigasi.</p></div>';
 }
 function ktLegend(){
   const sw=d=>{ const c=ktSeaColor(d); return 'rgb('+c.map(Math.round).join(',')+')'; };
@@ -2009,18 +2046,21 @@ function useGrid(g,box,key){
 function drawKontur(){
   const g=pm.grid; if(!g||!pm.map) return;
   pm.fill.clearLayers(); pm.lineL.clearLayers();
-  const r=ktRender(g,3), cv=document.createElement('canvas'); cv.width=r.W; cv.height=r.H;
+  const pita=pm.style==='pita';
+  const up=Math.max(3,Math.min(8,Math.round(900/Math.max(g.nx,g.ny))));   /* grid kecil (zoom dekat) digambar lebih halus agar batas pita tidak berundak */
+  const r=ktRender(g,up,pm.style), cv=document.createElement('canvas'); cv.width=r.W; cv.height=r.H;
   const cx=cv.getContext('2d'), im=cx.createImageData(r.W,r.H); im.data.set(r.data); cx.putImageData(im,0,0);
   const hy=(g.lat[1]-g.lat[0])/2, hx=(g.lon[1]-g.lon[0])/2;
   L.imageOverlay(cv.toDataURL('image/png'),[[g.lat[0]-hy,g.lon[0]-hx],[g.lat[g.ny-1]+hy,g.lon[g.nx-1]+hx]],{opacity:1,interactive:false,className:'kt-fill',attribution:g.local?'Kontur: BATNAS (BIG), ETOPO 2022 (NOAA NCEI)':'Kontur: NOAA NCEI ETOPO 2022'}).addTo(pm.fill);
-  const stt=ktStats(g), lv=ktLevels(stt.maxDepth), lines=[];
+  const stt=ktStats(g), lv=pita?ktLevelsDense(stt.maxDepth):ktLevels(stt.maxDepth), lines=[];
   if(!stt.sea){ ktStatus('Area ini daratan, tidak ada kontur laut.'); pm.lines=[]; drawLabels(); return; }
   lv.forEach(d=>{
-    const major=KT_MAJOR.has(d);
+    const major=KT_MAJOR.has(d), edge=pita&&KT_EDGES.has(d);
     ktIsolines(g,-d).forEach(l=>{ const sm=ktSmooth(l,2); lines.push({d,major,pts:sm});
-      L.polyline(sm,{color:ktLineColor(d),weight:major?1.8:0.9,opacity:major?.95:.75,interactive:false,smoothFactor:0.5}).addTo(pm.lineL); });
+      const st=pita?{color:'#1E2A33',weight:major?1.3:edge?0.9:0.55,opacity:major?.85:edge?.6:.38}:{color:ktLineColor(d),weight:major?1.8:0.9,opacity:major?.95:.75};
+      L.polyline(sm,Object.assign(st,{interactive:false,smoothFactor:0.5,renderer:pm.canvasR})).addTo(pm.lineL); });
   });
-  ktIsolines(g,0).forEach(l=>L.polyline(ktSmooth(l,2),{color:'#18412D',weight:2.4,opacity:1,interactive:false}).addTo(pm.lineL));
+  ktIsolines(g,0).forEach(l=>L.polyline(ktSmooth(l,2),{color:pita?'#1E2A33':'#18412D',weight:pita?1.4:2.4,opacity:1,interactive:false,renderer:pm.canvasR}).addTo(pm.lineL));
   pm.lines=lines; drawLabels();
   const res=Math.round((g.lat[1]-g.lat[0])*111320);
   ktStatus((g.local?'Kontur offline Jawa Timur (BATNAS) · ':'Kontur ETOPO 2022 · ')+lv.length+' tingkat ('+lv[0]+'–'+lv[lv.length-1].toLocaleString('id-ID')+' m) · terdalam di layar ±'+Math.round(stt.maxDepth).toLocaleString('id-ID')+' m · jarak grid ±'+res+' m');
@@ -2028,7 +2068,7 @@ function drawKontur(){
 function drawLabels(){
   if(!pm.map||!pm.labL) return; pm.labL.clearLayers(); if(!pm.lines) return;
   const map=pm.map, z=map.getZoom(), minPx=z>=12?120:z>=10?160:220, used=[], per={};
-  const cand=pm.lines.filter(l=>l.major||z>=12).map(l=>{ const P=l.pts.map(p=>map.latLngToLayerPoint(p)); let len=0; for(let i=1;i<P.length;i++) len+=P[i].distanceTo(P[i-1]); return {l,P,len}; }).filter(o=>o.len>=minPx).sort((a,b)=>b.len-a.len);
+  const cand=pm.lines.filter(l=>l.major||(z>=12&&pm.style!=='pita')).map(l=>{ const P=l.pts.map(p=>map.latLngToLayerPoint(p)); let len=0; for(let i=1;i<P.length;i++) len+=P[i].distanceTo(P[i-1]); return {l,P,len}; }).filter(o=>o.len>=minPx).sort((a,b)=>b.len-a.len);
   for(const o of cand){
     if(used.length>=40) break;
     const k=o.l.d; if((per[k]||0)>=3) continue;
@@ -2109,6 +2149,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.act==='wx-retry') loadCuaca(true);
   if(b.dataset.act==='ps-retry') loadPasut(true);
   if(b.dataset.act==='peta-profil'&&pm.map) profToggle();
+  if(b.dataset.act==='peta-gaya') setGaya(b.dataset.gaya);
   if(b.dataset.act==='peta-pusat'&&pm.map&&st.spot) pm.map.setView([st.spot.la,st.spot.lo],Math.max(pm.map.getZoom(),11));
   if(b.dataset.act==='peta-saya'&&pm.map&&st.gps) pm.map.setView([st.gps.lat,st.gps.lon],Math.max(pm.map.getZoom(),11));
   if(b.dataset.act==='csv') csv();

@@ -27,7 +27,7 @@ for(const [w,h] of [[390,844],[1280,900]]){
  const pt=await p.evaluate(()=>{const m=window.__pm.map; m.setView([-8.47,112.68],12,{animate:false}); const c=m.latLngToContainerPoint([-8.497916666666667,112.66041666666666]); const r=m.getContainer().getBoundingClientRect(); return {x:r.x+c.x,y:r.y+c.y};});
  await p.waitForTimeout(700); await p.mouse.click(pt.x,pt.y); await p.waitForSelector('.leaflet-popup-content');
  console.log('  ketuk (-8.4979,112.6604):',(await p.textContent('.leaflet-popup-content')).replace(/\s+/g,' ').trim(),'| permintaan titik ke luar',depReq.length);
- await p.evaluate(()=>window.__pm.map.closePopup());
+ await p.evaluate(()=>{window.__pm.map.closePopup();});
  // profil A->B
  await p.click('#btn-prof');
  const ab=await p.evaluate(()=>{const m=window.__pm.map; m.setView([-8.55,112.66],11,{animate:false}); const r=m.getContainer().getBoundingClientRect(); return [[-8.475,112.66],[-8.62,112.66]].map(q=>{const c=m.latLngToContainerPoint(q); return {x:r.x+c.x,y:r.y+c.y};});});
@@ -37,7 +37,7 @@ for(const [w,h] of [[390,844],[1280,900]]){
  console.log('  profil:',(await p.textContent('.prof-head')).replace(/\s+/g,' '),'|',(await p.textContent('.prof-stats')).replace(/\s+/g,' '),'| tombol',await p.textContent('#btn-prof'),'| popup terbuka?',!!(await p.$('.leaflet-popup')));
  if(w===390&&mode==='normal'){ await p.$eval('#peta-prof',e=>e.scrollIntoView()); await p.screenshot({path:'kontur_prof_390.png'}); }
  await p.click('#btn-prof'); console.log('  hapus profil: panel tersembunyi',await p.$eval('#peta-prof',e=>e.hidden),'| tombol',await p.textContent('#btn-prof'));
- await p.evaluate(()=>window.__pm.map.setZoom(7,{animate:false})); await p.waitForTimeout(700);
+ await p.evaluate(()=>{window.__pm.map.setZoom(7,{animate:false});}); await p.waitForTimeout(700);
  console.log('  zoom 7:',await p.textContent('#peta-kt'));
  await p.click('details.legend-d summary'); console.log('  legenda baris',await p.$$eval('.kt-lines li',l=>l.length));
  console.log('  lebar halaman',await p.evaluate(()=>document.documentElement.scrollWidth),'| ERRORS',errs.length?errs:'none'); await ctx.close();}

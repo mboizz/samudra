@@ -1,5 +1,5 @@
 /* ---------- Tab Peta: batimetri GEBCO berbayang relief ---------- */
-const pm={map:null,spotLayer:null,meLayer:null,allLayer:null,pop:null,depthReq:0,grid:null,gridKey:'',gridBox:null,ktReq:0,ktTimer:0,cache:new Map(),lines:null,fill:null,lineL:null,labL:null,prof:{on:false,a:null,layer:null,chart:null},local:null,localTried:false};
+const pm={map:null,spotLayer:null,meLayer:null,allLayer:null,pop:null,depthReq:0,grid:null,gridKey:'',gridBox:null,ktReq:0,ktTimer:0,cache:new Map(),lines:null,fill:null,lineL:null,labL:null,prof:{on:false,a:null,layer:null,chart:null},local:null,localTried:false,style:(store.get('petaGaya')||'pita')};
 const KT_STEP=1/240, KT_ERDDAP='https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s';
 const GEBCO_WMS='https://wms.gebco.net/mapserv?';
 const GEBCO_ATTR='Batimetri: GEBCO Compilation Group (2026) GEBCO_2026 Grid';
@@ -12,7 +12,7 @@ function initPeta(){
   const relief=wms('GEBCO_LATEST'), warna=wms('GEBCO_LATEST_2');
   const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© kontributor OpenStreetMap'});
   relief.addTo(map);
-  pm.fill=L.layerGroup().addTo(map); pm.lineL=L.layerGroup().addTo(map); pm.labL=L.layerGroup().addTo(map);
+  pm.canvasR=L.canvas({padding:0.3}); pm.fill=L.layerGroup().addTo(map); pm.lineL=L.layerGroup().addTo(map); pm.labL=L.layerGroup().addTo(map);
   L.control.layers({'GEBCO relief':relief,'GEBCO warna':warna,'Peta jalan (OSM)':osm},{'Dasar laut ETOPO (warna + relief)':pm.fill,'Garis kontur':pm.lineL,'Angka kedalaman':pm.labL},{collapsed:true,position:'topright'}).addTo(map);
   L.control.scale({imperial:false,position:'topleft'}).addTo(map);
   pm.allLayer=L.layerGroup().addTo(map); pm.spotLayer=L.layerGroup().addTo(map); pm.meLayer=L.layerGroup().addTo(map);
@@ -84,13 +84,25 @@ function renderPeta(){
     box.innerHTML='<section class="card map-card"><p class="tide-loc"><span aria-hidden="true">📍</span> <span id="peta-loc"></span></p>'
       +'<div id="peta-map" class="map" role="region" aria-label="Peta kontur bawah laut"></div>'
       +'<p id="peta-kt" class="kt-status muted" role="status"></p>'
+      +'<div class="seg-gaya" role="group" aria-label="Gaya peta kontur"><span>Gaya</span><button data-act="peta-gaya" data-gaya="pita">Pita warna</button><button data-act="peta-gaya" data-gaya="relief">Relief</button></div>'
       +'<div class="actions"><button data-act="peta-profil" id="btn-prof">Profil kedalaman</button><button data-act="peta-pusat">Ke titik terpilih</button>'+(st.gps?'<button data-act="peta-saya">Ke posisi saya</button>':'')+'</div>'
       +'<div id="peta-prof" hidden></div>'
-      +'<details class="legend-d"><summary>Legenda kontur</summary>'+ktLegend()+'</details></section>';
+      +'<details class="legend-d"><summary>Legenda kontur</summary><div id="kt-legbox"></div></details></section>';
     box.dataset.ready='1';
   }
-  initPeta();
+  initPeta(); gayaUI();
   if(pm.map){ setTimeout(()=>{ pm.map.invalidateSize(); loadKontur(); },0); refreshPeta(false); }
+}
+function gayaUI(){
+  document.querySelectorAll('[data-act=peta-gaya]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gaya===pm.style)));
+  const lb=$('#kt-legbox'); if(lb) lb.innerHTML=pm.style==='pita'?ktLegendPita():ktLegend();
+}
+function setGaya(s){ if(s!=='pita'&&s!=='relief') return; pm.style=s; store.set('petaGaya',s); gayaUI(); if(pm.grid) drawKontur(); }
+function ktLegendPita(){
+  const rgb=c=>'rgb('+c.map(Math.round).join(',')+')';
+  const rows=KT_BANDS.filter(b=>b[1]<=3000).map(([a,b,c0,c1])=>'<li><i class="kt-sw" style="background:linear-gradient(90deg,'+rgb(c0)+','+rgb(c1)+')"></i>'+a.toLocaleString('id-ID')+'–'+b.toLocaleString('id-ID')+' m</li>').join('');
+  return '<div class="kt-leg"><ul class="kt-bands">'+rows+'<li><i class="kt-sw" style="background:'+rgb(KT_BANDS[KT_BANDS.length-1][2])+'"></i>lebih dari 3.000 m</li></ul>'
+    +'<p class="muted">Tiap pita pekat di sisi dangkal dan memudar ke sisi dalam; pita putih adalah jeda. Garis tipis tiap 2 m sampai 50 m, tiap 10 m sampai 200 m, lalu makin jarang; garis tebal berangka = kontur utama. Garis rapat berarti dasar laut curam (tubir). Data: BATNAS (BIG, sel ±180 m) untuk Jawa Timur saat offline, di luar itu ETOPO 2022 NOAA (sel ±450 m). Bukan untuk navigasi.</p></div>';
 }
 function ktLegend(){
   const sw=d=>{ const c=ktSeaColor(d); return 'rgb('+c.map(Math.round).join(',')+')'; };
@@ -160,18 +172,21 @@ function useGrid(g,box,key){
 function drawKontur(){
   const g=pm.grid; if(!g||!pm.map) return;
   pm.fill.clearLayers(); pm.lineL.clearLayers();
-  const r=ktRender(g,3), cv=document.createElement('canvas'); cv.width=r.W; cv.height=r.H;
+  const pita=pm.style==='pita';
+  const up=Math.max(3,Math.min(8,Math.round(900/Math.max(g.nx,g.ny))));   /* grid kecil (zoom dekat) digambar lebih halus agar batas pita tidak berundak */
+  const r=ktRender(g,up,pm.style), cv=document.createElement('canvas'); cv.width=r.W; cv.height=r.H;
   const cx=cv.getContext('2d'), im=cx.createImageData(r.W,r.H); im.data.set(r.data); cx.putImageData(im,0,0);
   const hy=(g.lat[1]-g.lat[0])/2, hx=(g.lon[1]-g.lon[0])/2;
   L.imageOverlay(cv.toDataURL('image/png'),[[g.lat[0]-hy,g.lon[0]-hx],[g.lat[g.ny-1]+hy,g.lon[g.nx-1]+hx]],{opacity:1,interactive:false,className:'kt-fill',attribution:g.local?'Kontur: BATNAS (BIG), ETOPO 2022 (NOAA NCEI)':'Kontur: NOAA NCEI ETOPO 2022'}).addTo(pm.fill);
-  const stt=ktStats(g), lv=ktLevels(stt.maxDepth), lines=[];
+  const stt=ktStats(g), lv=pita?ktLevelsDense(stt.maxDepth):ktLevels(stt.maxDepth), lines=[];
   if(!stt.sea){ ktStatus('Area ini daratan, tidak ada kontur laut.'); pm.lines=[]; drawLabels(); return; }
   lv.forEach(d=>{
-    const major=KT_MAJOR.has(d);
+    const major=KT_MAJOR.has(d), edge=pita&&KT_EDGES.has(d);
     ktIsolines(g,-d).forEach(l=>{ const sm=ktSmooth(l,2); lines.push({d,major,pts:sm});
-      L.polyline(sm,{color:ktLineColor(d),weight:major?1.8:0.9,opacity:major?.95:.75,interactive:false,smoothFactor:0.5}).addTo(pm.lineL); });
+      const st=pita?{color:'#1E2A33',weight:major?1.3:edge?0.9:0.55,opacity:major?.85:edge?.6:.38}:{color:ktLineColor(d),weight:major?1.8:0.9,opacity:major?.95:.75};
+      L.polyline(sm,Object.assign(st,{interactive:false,smoothFactor:0.5,renderer:pm.canvasR})).addTo(pm.lineL); });
   });
-  ktIsolines(g,0).forEach(l=>L.polyline(ktSmooth(l,2),{color:'#18412D',weight:2.4,opacity:1,interactive:false}).addTo(pm.lineL));
+  ktIsolines(g,0).forEach(l=>L.polyline(ktSmooth(l,2),{color:pita?'#1E2A33':'#18412D',weight:pita?1.4:2.4,opacity:1,interactive:false,renderer:pm.canvasR}).addTo(pm.lineL));
   pm.lines=lines; drawLabels();
   const res=Math.round((g.lat[1]-g.lat[0])*111320);
   ktStatus((g.local?'Kontur offline Jawa Timur (BATNAS) · ':'Kontur ETOPO 2022 · ')+lv.length+' tingkat ('+lv[0]+'–'+lv[lv.length-1].toLocaleString('id-ID')+' m) · terdalam di layar ±'+Math.round(stt.maxDepth).toLocaleString('id-ID')+' m · jarak grid ±'+res+' m');
@@ -179,7 +194,7 @@ function drawKontur(){
 function drawLabels(){
   if(!pm.map||!pm.labL) return; pm.labL.clearLayers(); if(!pm.lines) return;
   const map=pm.map, z=map.getZoom(), minPx=z>=12?120:z>=10?160:220, used=[], per={};
-  const cand=pm.lines.filter(l=>l.major||z>=12).map(l=>{ const P=l.pts.map(p=>map.latLngToLayerPoint(p)); let len=0; for(let i=1;i<P.length;i++) len+=P[i].distanceTo(P[i-1]); return {l,P,len}; }).filter(o=>o.len>=minPx).sort((a,b)=>b.len-a.len);
+  const cand=pm.lines.filter(l=>l.major||(z>=12&&pm.style!=='pita')).map(l=>{ const P=l.pts.map(p=>map.latLngToLayerPoint(p)); let len=0; for(let i=1;i<P.length;i++) len+=P[i].distanceTo(P[i-1]); return {l,P,len}; }).filter(o=>o.len>=minPx).sort((a,b)=>b.len-a.len);
   for(const o of cand){
     if(used.length>=40) break;
     const k=o.l.d; if((per[k]||0)>=3) continue;

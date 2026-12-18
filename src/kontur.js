@@ -107,7 +107,27 @@ function ktProfile(g,a,b,n){
 /* Warna dasar laut + bayangan relief, digambar ke kanvas (skala up 3x, bilinear) */
 const KT_SEA=[[0,[214,238,236]],[10,[188,226,226]],[30,[160,210,216]],[100,[126,186,206]],[200,[100,160,196]],[500,[78,132,182]],[1000,[62,108,164]],[2000,[50,86,142]],[4000,[40,66,118]],[7000,[30,48,92]]];
 function ktSeaColor(d){ for(let k=1;k<KT_SEA.length;k++) if(d<=KT_SEA[k][0]){ const [d0,c0]=KT_SEA[k-1],[d1,c1]=KT_SEA[k], t=(d-d0)/(d1-d0); return c0.map((v,i)=>v+(c1[i]-v)*t); } return KT_SEA[KT_SEA.length-1][1]; }
-function ktRender(g,up){
+/* Gaya "pita warna": tiap rentang kedalaman punya warna, pekat di sisi dangkal lalu memudar; pita putih sebagai jeda */
+const KT_W=[255,255,255];
+const KT_BANDS=[[0,5,[24,150,235],[178,224,252]],[5,10,[96,190,245],[214,238,253]],[10,20,[245,140,30],[255,222,178]],[20,30,KT_W,KT_W],
+  [30,50,[52,200,170],[206,244,234]],[50,75,KT_W,KT_W],[75,100,[90,88,214],[206,205,245]],[100,150,KT_W,KT_W],[150,200,[176,58,236],[240,214,252]],
+  [200,300,KT_W,KT_W],[300,500,[24,150,235],[200,232,252]],[500,750,[245,140,30],[255,226,186]],[750,1000,[52,200,170],[210,244,236]],
+  [1000,1500,[90,88,214],[210,209,246]],[1500,2000,[176,58,236],[242,220,252]],[2000,3000,KT_W,KT_W],[3000,8000,[120,128,206],[224,227,246]]];
+function ktBandColor(d){
+  for(const [a,b,c0,c1] of KT_BANDS) if(d<b){ const t=Math.max(0,Math.min(1,(d-a)/(b-a))); return c0.map((v,i)=>v+(c1[i]-v)*t); }
+  const L=KT_BANDS[KT_BANDS.length-1]; return L[3];
+}
+const KT_EDGES=new Set(KT_BANDS.map(b=>b[0]).filter(Boolean));
+/* Garis rapat: 2 m sampai 50 m, 10 m sampai 200 m, 50 m sampai 1.000 m, 250 m di bawahnya; dijarangkan bila terlalu banyak */
+function ktLevelsDense(maxDepth,maxN){
+  maxN=maxN||80; const L=[];
+  for(let d=2;d<=50;d+=2) L.push(d); for(let d=60;d<=200;d+=10) L.push(d); for(let d=250;d<=1000;d+=50) L.push(d); for(let d=1250;d<=8000;d+=250) L.push(d);
+  let out=L.filter(d=>d<maxDepth);
+  if(out.length>maxN) out=out.filter(d=>d>50?(d<=200?d%20===0:d<=1000?d%100===0:d%500===0):d%5===0||KT_EDGES.has(d));
+  if(out.length>maxN) out=out.filter(d=>KT_EDGES.has(d)||KT_MAJOR.has(d));
+  return out;
+}
+function ktRender(g,up,style){
   up=up||3; const W=(g.nx-1)*up+1, H=(g.ny-1)*up+1, zz=new Float32Array(W*H);
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){
     const fi=y/up, fj=x/up, i=Math.min(g.ny-2,Math.floor(fi)), j=Math.min(g.nx-2,Math.floor(fj)), a=fi-i, b=fj-j, Z=(p,q)=>g.z[(i+p)*g.nx+j+q];
@@ -124,14 +144,14 @@ function ktRender(g,up){
     const dzdx=(Z(y,x+1)-Z(y,x-1))/(2*dx)*ex, dzdy=(Z(y+1,x)-Z(y-1,x))/(2*dy)*ex;
     /* normal permukaan (timur, utara, atas) · arah cahaya barat laut 45° */
     let sh=(-dzdx*Lx-dzdy*Ly+Lz)/Math.sqrt(dzdx*dzdx+dzdy*dzdy+1); sh=Math.max(0,Math.min(1,sh/Lz));
-    const base=v<0?ktSeaColor(-v):[237,226,200], k=v<0?(.5+.62*sh):(.62+.45*sh);
+    const pita=style==='pita', base=v<0?(pita?ktBandColor(-v):ktSeaColor(-v)):(pita?[247,236,160]:[237,226,200]), k=pita?(v<0?(.9+.12*sh):(.8+.25*sh)):(v<0?(.5+.62*sh):(.62+.45*sh));
     data[o]=Math.min(255,base[0]*k); data[o+1]=Math.min(255,base[1]*k); data[o+2]=Math.min(255,base[2]*k); data[o+3]=255;
   }
   return {W,H,data};
 }
 function ktLineColor(d){ return d<=30?'#0E6B6B':d<=200?'#1D5A8A':d<=1000?'#22407A':'#1A2B5C'; }
 
-if(typeof module!=='undefined') module.exports={ktParseAsc,ktParseJson,ktStats,ktSample,ktLevels,ktIsolines,ktSmooth,ktLenKm,ktProfile,ktRender,ktSeaColor,KT_MAJOR};
+if(typeof module!=='undefined') module.exports={ktBandColor,ktLevelsDense,KT_BANDS,ktParseAsc,ktParseJson,ktStats,ktSample,ktLevels,ktIsolines,ktSmooth,ktLenKm,ktProfile,ktRender,ktSeaColor,KT_MAJOR};
 
 /* ---------- Grid lokal (offline), mis. data/batimetri-jatim.bin ----------
    Format: gzip( uint32 panjang header | header JSON | int16 LE ny*nx, v2 = selisih per baris ) */

@@ -18,14 +18,14 @@ for(const [w,h] of [[390,844],[1280,900]]){
  const pt=await p.evaluate(()=>{const m=window.__pm.map; m.setView([-8.47,112.68],12,{animate:false}); const c=m.latLngToContainerPoint([-8.497916666666667,112.66041666666666]); const r=m.getContainer().getBoundingClientRect(); return {x:r.x+c.x,y:r.y+c.y};});
  await p.waitForTimeout(700); await p.mouse.click(pt.x,pt.y); await p.waitForSelector('.leaflet-popup-content');
  console.log('  ketuk (-8.4979,112.6604):',(await p.textContent('.leaflet-popup-content')).replace(/\s+/g,' ').trim());
- await p.evaluate(()=>window.__pm.map.closePopup());
+ await p.evaluate(()=>{window.__pm.map.closePopup();});
  // wilayah lain di Jawa Timur: Selat Bali dan utara Madura
  for(const [nm,la,lo] of [['Selat Bali',-8.3,114.5],['Laut Jawa (Bawean)',-5.9,112.6],['Selatan Pacitan',-8.6,111.1]]){
-   await p.evaluate(([la,lo])=>window.__pm.map.setView([la,lo],10,{animate:false}),[la,lo]); await p.waitForTimeout(900);
+   await p.evaluate(([la,lo])=>{window.__pm.map.setView([la,lo],10,{animate:false});},[la,lo]); await p.waitForTimeout(900);
    console.log('  ',nm.padEnd(20),(await p.textContent('#peta-kt')).slice(0,95));
  }
  // di luar cakupan (Teluk Jakarta) -> butuh jaringan, harus memberi pesan
- await p.evaluate(()=>window.__pm.map.setView([-5.9,106.8],10,{animate:false})); await p.waitForTimeout(2500);
+ await p.evaluate(()=>{window.__pm.map.setView([-5.9,106.8],10,{animate:false});}); await p.waitForTimeout(2500);
  console.log('   Teluk Jakarta       ',await p.textContent('#peta-kt'));
  console.log('  permintaan jaringan diputus:',[...new Set(net)].join(' ')||'-');
  console.log('  lebar',await p.evaluate(()=>document.documentElement.scrollWidth),'| ERRORS',errs.length?errs:'none'); await ctx.close();}

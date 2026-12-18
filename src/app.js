@@ -368,6 +368,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.act==='wx-retry') loadCuaca(true);
   if(b.dataset.act==='ps-retry') loadPasut(true);
   if(b.dataset.act==='peta-profil'&&pm.map) profToggle();
+  if(b.dataset.act==='peta-gaya') setGaya(b.dataset.gaya);
   if(b.dataset.act==='peta-pusat'&&pm.map&&st.spot) pm.map.setView([st.spot.la,st.spot.lo],Math.max(pm.map.getZoom(),11));
   if(b.dataset.act==='peta-saya'&&pm.map&&st.gps) pm.map.setView([st.gps.lat,st.gps.lon],Math.max(pm.map.getZoom(),11));
   if(b.dataset.act==='csv') csv();
