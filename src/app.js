@@ -235,7 +235,6 @@ function renderData(){
   let h='';
   if(st.error) h+='<div class="card alert" role="alert"><p class="sm">'+esc(st.error)+'</p><button data-act="retry">Coba lagi</button></div>';
   if(!st.rows){ box.innerHTML=h; return; }
-  h+=bmCardHtml();
   const days=st.daily.map(r=>r.day);
   if(st.view==='hari'){
     h+='<section class="card"><h2>Harian · '+days.length+' hari</h2><p class="sm muted">'+esc(st.spot.n)+'</p>'+cmSpotHtml()+FX_LEGEND+KD_LEGEND+'</section>';

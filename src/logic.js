@@ -161,7 +161,11 @@ function bmWarnFor(w,code){
       return {cat:k,label:BM_WARN[k][0],range:BM_WARN[k][1],lv:BM_WARN[k][2],from:bmTime(reg.valid_from)-tz,to:bmTime(reg.valid_until)-tz,tz:reg.time_zone||'WIB',name:hit.id}; } } }
   return null;
 }
-function bmAt(fc,u){ if(!fc||!fc.length) return null; let e=null; for(let i=0;i<fc.length;i++){ const nx=fc[i+1]?fc[i+1].t:fc[i].t+3*3600000; if(u>=fc[i].t&&u<nx){ e=fc[i]; break; } } return e; }
+/* Entri prakiraan yang berlaku pada u (UTC ms). Rilis BMKG baru mulai 00 UTC (07.00 WIB): sebelum itu pakai entri pertama bila jaraknya ≤ 3 jam. */
+function bmAt(fc,u){ if(!fc||!fc.length) return null;
+  if(u<fc[0].t) return fc[0].t-u<=3*3600000?fc[0]:null;
+  for(let i=0;i<fc.length;i++){ const nx=fc[i+1]?fc[i+1].t:fc[i].t+3*3600000; if(u>=fc[i].t&&u<nx) return fc[i]; }
+  return null; }
 function bmLevel(e){
   const why=[]; let lv='aman'; if(!e) return {lv,why};
   if(e.wave!=null&&e.wave>=2.5){lv='bahaya';why.push('gelombang '+e.wave.toFixed(1).replace('.',',')+' m');}

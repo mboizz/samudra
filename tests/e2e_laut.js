@@ -6,10 +6,11 @@ const pad=n=>String(n).padStart(2,'0'), lt=d=>d.getUTCFullYear()+'-'+pad(d.getUT
 const T={'-0.49402499198913574':30.6,'-9.572997093200684':30.1,'-29.444730758666992':28.2,'-47.37369155883789':26.5,'-92.3260726928711':22.4};
 /* BMKG: geser waktu prakiraan ke hari ini agar uji tidak basi */
 const P30=JSON.parse(fs.readFileSync('tests/fixtures/bmkg-P.O.30.json','utf8')), W=JSON.parse(fs.readFileSync('tests/fixtures/bmkg-warn.json','utf8'));
-const d0=Date.parse(P30.forecast_day1[0].time.replace(' UTC','').replace(' ','T')+':00Z'), today=Math.floor(Date.now()/864e5)*864e5, sh=today-d0;
+const d0=Date.parse(P30.forecast_day1[0].time.replace(' UTC','').replace(' ','T')+':00Z'), today=process.env.PRA?Math.ceil(Date.now()/36e5)*36e5+36e5-1:Math.floor(Date.now()/864e5)*864e5, sh=today-d0;
 const shift=s=>{ const t=new Date(Date.parse(s.replace(' UTC','').replace(' ','T')+':00Z')+sh); return t.toISOString().slice(0,16).replace('T',' ')+' UTC'; };
 ['forecast_day1','forecast_day2-4'].forEach(k=>P30[k].forEach(e=>e.time=shift(e.time)));
 const jt=W.regions['Jawa Timur']; const wl=t=>new Date(Date.parse(t+':00Z')+sh).toISOString().slice(0,16); jt.valid_from=wl(jt.valid_from); jt.valid_until=wl(jt.valid_until);
+if(process.env.PRA){ jt.valid_from=new Date(Date.parse(P30.forecast_day1[0].time.replace(' UTC','').replace(' ','T')+':00Z')+7*36e5).toISOString().slice(0,16); }
 /* ERDDAP sintetis: front suhu miring (dingin di selatan-barat), klorofil naik ke utara */
 function erd(u,v){ const q=decodeURIComponent(u.split('?')[1]); const nums=[...q.matchAll(/\(([-\d.]+)\):(\d+):\(([-\d.]+)\)/g)].map(m=>[+m[1],+m[2],+m[3]]);
   const [la,lo]=nums.slice(-2), res=v==='sst'?0.01:0.0375, rows=[];
@@ -50,9 +51,8 @@ function erd(u,v){ const q=decodeURIComponent(u.split('?')[1]); const nums=[...q
  /* 1. Aktivitas */
  await p.click('#tab-ikan'); await p.waitForSelector('#data table');
  await p.waitForFunction(()=>/Saran kedalaman umpan/.test(document.querySelector('#data').innerText),null,{timeout:20000});
- if(site) await p.waitForFunction(()=>/Peringatan gelombang/.test(document.querySelector('#data').innerText),null,{timeout:20000});
  const A=await p.evaluate(()=>{ const d=document.querySelector('#data'); return {bm:(d.querySelector('.bm')||{}).innerText, kol:[...d.querySelectorAll('thead th')].map(t=>t.textContent).includes('Klorofil'), chip:d.querySelectorAll('.fx[title^="Klorofil"]').length, umpan:(d.querySelector('.umpan')||{}).innerText, cm:(d.querySelector('.card h2')||{}).textContent, bmSafe:[...d.querySelectorAll('td .tag')].some(t=>t.textContent==='Bahaya')}; });
- console.log('AKTIVITAS bm:',(A.bm||'').replace(/\s+/g,' ').slice(0,420)); console.log('  kolom klorofil',A.kol,'| chip',A.chip,'| bahaya dari BMKG',A.bmSafe); console.log('  umpan:',(A.umpan||'').replace(/\s+/g,' '));
+ console.log('AKTIVITAS kartu BMKG ada?',!!A.bm,'(harus false)'); console.log('  kolom klorofil',A.kol,'| chip',A.chip,'| bahaya dari BMKG',A.bmSafe); console.log('  umpan:',(A.umpan||'').replace(/\s+/g,' '));
  await p.screenshot({path:'/tmp/laut_akt.png',fullPage:false});
  await p.click('[data-open]'); await p.waitForSelector('#data .kd-row');
  const H=await p.evaluate(()=>({why:[...document.querySelectorAll('#data tbody tr.has-kd td:last-child')].map(t=>t.innerText).find(t=>/BMKG/.test(t))||'', kd:(document.querySelector('#data .kd')||{}).innerText}));
@@ -65,9 +65,11 @@ function erd(u,v){ const q=decodeURIComponent(u.split('?')[1]); const nums=[...q
  await p.$eval('#tk',e=>e.scrollIntoView()); await p.screenshot({path:'/tmp/laut_tk.png'});
  await p.click('.tk-del'); console.log('  setelah hapus',await p.$$eval('.tk-list li',e=>e.length));
  /* 3. Cuaca */
- await p.click('#tab-cuaca'); await p.waitForSelector('#cuaca-bm'); console.log('CUACA slot BMKG:',(await p.textContent('#cuaca-bm')).replace(/\s+/g,' ').slice(0,90));
+ await p.click('#tab-cuaca'); await p.waitForSelector('#cuaca-bm .bm'); if(site) await p.waitForFunction(()=>/Peringatan gelombang/.test(document.querySelector('#cuaca-bm').innerText),null,{timeout:20000});
+ console.log('CUACA kartu BMKG:',(await p.innerText('#cuaca-bm')).replace(/\s+/g,' ').slice(0,700)); await p.$eval('#cuaca-bm',e=>e.scrollIntoView()); await p.screenshot({path:'/tmp/laut_cuaca'+(process.env.PRA?'_pra':'')+'.png'});
  /* 4. Peta: waktu, gelombang, zona */
  await p.click('#tab-peta'); await p.waitForFunction(()=>/Kontur/.test(document.querySelector('#peta-kt').textContent),null,{timeout:20000});
+ console.log('PETA kartu BMKG ada?',!!(await p.$('#peta .bm')),'(harus false) | Aktivitas', !!(await p.$('#data .bm')));
  await p.selectOption('#cm-sel','cur'); await p.waitForTimeout(500); console.log('PETA penggeser tampil (arus):',await p.$eval('#cm-time',e=>!e.hidden));
  seen.tile=[]; await p.$eval('#cm-day',e=>{ e.value='3'; e.dispatchEvent(new Event('input',{bubbles:true})); }); await p.waitForTimeout(800);
  console.log('  label',await p.textContent('#cm-day-o'),'| ubin bertanggal',seen.tile.length&&decodeURIComponent(seen.tile[0]).match(/time=([^&]+)/)?.[1]);

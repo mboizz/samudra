@@ -226,7 +226,7 @@ function depthHtml(v){
 function renderPeta(){
   const box=$('#peta'); if(!box) return;
   if(!box.dataset.ready){
-    box.innerHTML='<div id="peta-bm"></div><section class="card map-card"><p class="tide-loc"><span aria-hidden="true">📍</span> <span id="peta-loc"></span></p>'
+    box.innerHTML='<section class="card map-card"><p class="tide-loc"><span aria-hidden="true">📍</span> <span id="peta-loc"></span></p>'
       +'<div id="peta-map" class="map" role="region" aria-label="Peta kontur bawah laut"></div>'
       +'<div id="peta-cond" class="cw-panel" hidden aria-live="polite"></div>'
       +'<p id="peta-kt" class="kt-status muted" role="status"></p>'
@@ -239,7 +239,7 @@ function renderPeta(){
       +'<details class="legend-d"><summary>Legenda kontur</summary><div id="kt-legbox"></div></details></section>';
     box.dataset.ready='1';
   }
-  initPeta(); gayaUI(); cmUI(); bmUpdate();
+  initPeta(); gayaUI(); cmUI();
   if(pm.map){ setTimeout(()=>{ pm.map.invalidateSize(); loadKontur(); },0); refreshPeta(false); }
 }
 function gayaUI(){

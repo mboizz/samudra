@@ -1068,7 +1068,11 @@ function bmWarnFor(w,code){
       return {cat:k,label:BM_WARN[k][0],range:BM_WARN[k][1],lv:BM_WARN[k][2],from:bmTime(reg.valid_from)-tz,to:bmTime(reg.valid_until)-tz,tz:reg.time_zone||'WIB',name:hit.id}; } } }
   return null;
 }
-function bmAt(fc,u){ if(!fc||!fc.length) return null; let e=null; for(let i=0;i<fc.length;i++){ const nx=fc[i+1]?fc[i+1].t:fc[i].t+3*3600000; if(u>=fc[i].t&&u<nx){ e=fc[i]; break; } } return e; }
+/* Entri prakiraan yang berlaku pada u (UTC ms). Rilis BMKG baru mulai 00 UTC (07.00 WIB): sebelum itu pakai entri pertama bila jaraknya ≤ 3 jam. */
+function bmAt(fc,u){ if(!fc||!fc.length) return null;
+  if(u<fc[0].t) return fc[0].t-u<=3*3600000?fc[0]:null;
+  for(let i=0;i<fc.length;i++){ const nx=fc[i+1]?fc[i+1].t:fc[i].t+3*3600000; if(u>=fc[i].t&&u<nx) return fc[i]; }
+  return null; }
 function bmLevel(e){
   const why=[]; let lv='aman'; if(!e) return {lv,why};
   if(e.wave!=null&&e.wave>=2.5){lv='bahaya';why.push('gelombang '+e.wave.toFixed(1).replace('.',',')+' m');}
@@ -1589,7 +1593,6 @@ function renderData(){
   let h='';
   if(st.error) h+='<div class="card alert" role="alert"><p class="sm">'+esc(st.error)+'</p><button data-act="retry">Coba lagi</button></div>';
   if(!st.rows){ box.innerHTML=h; return; }
-  h+=bmCardHtml();
   const days=st.daily.map(r=>r.day);
   if(st.view==='hari'){
     h+='<section class="card"><h2>Harian · '+days.length+' hari</h2><p class="sm muted">'+esc(st.spot.n)+'</p>'+cmSpotHtml()+FX_LEGEND+KD_LEGEND+'</section>';
@@ -2188,7 +2191,7 @@ function depthHtml(v){
 function renderPeta(){
   const box=$('#peta'); if(!box) return;
   if(!box.dataset.ready){
-    box.innerHTML='<div id="peta-bm"></div><section class="card map-card"><p class="tide-loc"><span aria-hidden="true">📍</span> <span id="peta-loc"></span></p>'
+    box.innerHTML='<section class="card map-card"><p class="tide-loc"><span aria-hidden="true">📍</span> <span id="peta-loc"></span></p>'
       +'<div id="peta-map" class="map" role="region" aria-label="Peta kontur bawah laut"></div>'
       +'<div id="peta-cond" class="cw-panel" hidden aria-live="polite"></div>'
       +'<p id="peta-kt" class="kt-status muted" role="status"></p>'
@@ -2201,7 +2204,7 @@ function renderPeta(){
       +'<details class="legend-d"><summary>Legenda kontur</summary><div id="kt-legbox"></div></details></section>';
     box.dataset.ready='1';
   }
-  initPeta(); gayaUI(); cmUI(); bmUpdate();
+  initPeta(); gayaUI(); cmUI();
   if(pm.map){ setTimeout(()=>{ pm.map.invalidateSize(); loadKontur(); },0); refreshPeta(false); }
 }
 function gayaUI(){
@@ -2411,28 +2414,33 @@ function bmCardHtml(){
   if(!B) return '<section class="card bm"><div class="bm-h"><h2>Peringatan resmi BMKG</h2></div><p class="sm muted">'+(IS_FILE?'Versi berkas tidak bisa mengambil data BMKG (server BMKG hanya melayani lewat situs). Buka samudra-laut.netlify.app atau cek langsung di ':'Data BMKG belum tersedia. Cek langsung di ')+link+'.</p></section>';
   const now=Date.now(), P=B.p, e=P?bmAt(P.fc,now):null, L=bmLevel(e), w=B.warn&&now<B.warn.to?B.warn:null;
   let lv=e?L.lv:'aman'; if(w&&now>=w.from&&RANK[w.lv]>RANK[lv]) lv=w.lv;
-  const s=SAFE[lv];
-  let h='<section class="card bm bm-'+lv+'"><div class="bm-h"><h2>Peringatan resmi BMKG</h2><span class="tag '+s[1]+'">'+s[0]+'</span></div>';
+  /* peringatan yang mulai dalam 24 jam ikut menaikkan status, dengan keterangan jam mulainya */
+  const soon=w&&now<w.from&&w.from-now<=24*3600000;
+  if(soon&&RANK[w.lv]>RANK[lv]) lv=w.lv;
+  const s=SAFE[lv], tag=soon&&lv===w.lv?s[0]+' mulai '+fmtTz(w.from,w.tz).replace(/^\S+ \d+ \S+ /,'').replace(/ \S+$/,''):(e||w?s[0]:'Belum ada data');
+  let h='<section class="card bm bm-'+lv+'"><div class="bm-h"><h2>Peringatan resmi BMKG</h2><span class="tag '+(e||w?s[1]:'')+'">'+esc(tag)+'</span></div>';
   h+='<p class="sm muted">'+esc(P?P.name:sp.bm)+' · titik '+esc(sp.n)+'</p>';
   if(w) h+='<p class="bm-w"><b>Peringatan gelombang '+esc(w.label.toLowerCase())+' ('+w.range+')</b> berlaku '+esc(fmtTz(w.from,w.tz))+' – '+esc(fmtTz(w.to,w.tz))+'.</p>';
   else if(B.warnOk) h+='<p class="sm">Tidak ada peringatan gelombang tinggi untuk perairan ini dalam 3 hari.</p>';
-  if(e) h+='<p class="sm">Sekarang: gelombang <b>'+n1(e.wave)+' m</b>'+(e.cat?' ('+esc(e.cat)+')':'')+' · angin <b>'+n0(e.wind)+' knot</b>'+(e.windFrom?' dari '+esc(e.windFrom):'')+(e.gust!=null?', hembusan '+n0(e.gust):'')+(e.cur!=null?' · arus '+n1(e.cur)+' knot'+(e.curTo?' ke '+esc(e.curTo):''):'')+(e.weather?' · '+esc(e.weather):'')+'</p>';
+  if(e&&now<e.t) h+='<p class="xs muted">Rilis BMKG terbaru mulai '+esc(fmtTz(e.t,'WIB'))+'; angka di bawah untuk jam itu.</p>';
+  if(!e) h+='<p class="sm muted">Prakiraan BMKG untuk jam ini belum tersedia.</p>';
+  if(e) h+='<p class="sm">'+(now<e.t?'Pukul '+esc(fmtTz(e.t,'WIB').replace(/^\S+ \d+ \S+ /,'')):'Sekarang')+': gelombang <b>'+n1(e.wave)+' m</b>'+(e.cat?' ('+esc(e.cat)+')':'')+' · angin <b>'+n0(e.wind)+' knot</b>'+(e.windFrom?' dari '+esc(e.windFrom):'')+(e.gust!=null?', hembusan '+n0(e.gust):'')+(e.cur!=null?' · arus '+n1(e.cur)+' knot'+(e.curTo?' ke '+esc(e.curTo):''):'')+(e.weather?' · '+esc(e.weather):'')+'</p>';
   const eo=B.po?bmAt(B.po.fc,now):null, wo=B.warnO&&now<B.warnO.to?B.warnO:null;
   if(eo||wo) h+='<p class="sm muted">Lepas pantai ('+esc(B.po?B.po.name:sp.bmo)+'): '+(eo?'gelombang '+n1(eo.wave)+' m'+(eo.cat?' ('+esc(eo.cat)+')':'')+', angin '+n0(eo.wind)+' knot':'')+(wo?(eo?' · ':'')+'<b>peringatan '+esc(wo.label.toLowerCase())+'</b>':'')+'</p>';
   const r0=st.rows&&st.rows[0];
-  h+=waveCheckHtml([{n:'Open-Meteo',v:r0&&r0.wave},{n:'BMKG',v:e&&e.wave},{n:'Copernicus',v:X.cm&&X.cm.wav}],0);
+  h+=waveCheckHtml([{n:'Open-Meteo',v:r0&&r0.wave},{n:'BMKG',v:e&&e.wave},{n:'Copernicus',v:X.cm&&X.cm.wav}],0,w&&(now>=w.from||soon)?w.range:null);
   h+='<p class="xs muted">Sumber: BMKG Maritim'+(P&&P.issued?', terbit '+esc(fmtTz(P.issued,'WIB')):'')+(Date.now()-B.t>3*3600000?' · data tersimpan '+umur(B.t)+' lalu':'')+'. Status keamanan di Samudra memakai penilaian yang lebih ketat antara model dan BMKG. '+link+'</p></section>';
   return h;
 }
-function bmUpdate(){ const a=$('#peta-bm'); if(a) a.innerHTML=bmCardHtml(); const c=$('#cuaca-bm'); if(c) c.innerHTML=bmCardHtml(); }
+function bmUpdate(){ const c=$('#cuaca-bm'); if(c) c.innerHTML=bmCardHtml(); }
 
 /* ---------- Cek silang gelombang antarsumber ---------- */
-function waveCheckHtml(src,day){
+function waveCheckHtml(src,day,warn){
   const v=src.filter(x=>x.v!=null&&isFinite(x.v)&&!(day&&x.now)); if(v.length<2) return '';
   const a=v.map(x=>+x.v), mx=Math.max(...a), mn=Math.min(...a), mean=a.reduce((p,q)=>p+q,0)/a.length, unsure=mx-mn>=0.5&&(mx-mn)/mean>0.35;
   return '<div class="wc"><span class="wc-l">Cek silang gelombang</span> '+v.map(x=>esc(x.n)+' <b>'+n1(x.v)+' m</b>').join(' · ')
     +' <span class="tag '+(unsure?'warn':'ok')+'">'+(unsure?'data tidak pasti':'sepakat')+'</span>'
-    +(unsure?'<p class="xs">Selisih antarsumber besar. Anggap gelombang bisa setinggi <b>'+n1(mx)+' m</b> dan utamakan peringatan BMKG.</p>':'')+'</div>';
+    +(warn?'<p class="xs">'+(unsure?'Selisih antarsumber besar. ':'')+'BMKG memperingatkan gelombang <b>'+warn+'</b>: ikuti peringatan itu, bukan angka model.</p>':unsure?'<p class="xs">Selisih antarsumber besar. Anggap gelombang bisa setinggi <b>'+n1(mx)+' m</b> dan utamakan peringatan BMKG.</p>':'')+'</div>';
 }
 
 /* ---------- Saran kedalaman umpan dari profil suhu ---------- */
