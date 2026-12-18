@@ -3,6 +3,38 @@ const pm={map:null,spotLayer:null,meLayer:null,allLayer:null,pop:null,depthReq:0
 const KT_STEP=1/240, KT_ERDDAP='https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s';
 const GEBCO_WMS='https://wms.gebco.net/mapserv?';
 const GEBCO_ATTR='Batimetri: GEBCO Compilation Group (2026) GEBCO_2026 Grid';
+/* ---------- Layar penuh: Fullscreen API bila ada; selain itu (mis. Safari iPhone) peta dibuat menutupi layar dengan CSS ---------- */
+const FS_IN='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+const FS_OUT='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+const FsCtl=L.Control.extend({options:{position:'topleft'},onAdd(){
+  const d=L.DomUtil.create('div','leaflet-bar peta-fs-ctl'), a=L.DomUtil.create('a','',d);
+  a.href='#'; a.id='peta-fs'; a.setAttribute('role','button'); a.title='Layar penuh'; a.setAttribute('aria-label','Tampilkan peta layar penuh'); a.setAttribute('aria-pressed','false'); a.innerHTML=FS_IN;
+  L.DomEvent.on(a,'click',e=>{ L.DomEvent.preventDefault(e); L.DomEvent.stopPropagation(e); fsToggle(); });
+  L.DomEvent.disableClickPropagation(d); return d; }});
+const fsNative=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
+function fsOn(){ const el=$('#peta-map'); return !!el&&(fsNative()===el||el.classList.contains('peta-fs')); }
+async function fsToggle(){
+  const el=$('#peta-map'); if(!el) return;
+  if(fsOn()){ if(fsNative()){ try{ await (document.exitFullscreen||document.webkitExitFullscreen).call(document); }catch(_){} } fsCss(false); return; }
+  const rq=el.requestFullscreen||el.webkitRequestFullscreen; let ok=false;
+  if(rq){ try{ await rq.call(el,{navigationUI:'hide'}); ok=fsNative()===el; }catch(_){} }
+  if(!ok) fsCss(true); else fsSync();
+}
+/* Kartu induk bisa menjadi acuan position:fixed (transform/filter), jadi peta dipindah sementara ke <body> dan dikembalikan saat keluar */
+function fsCss(on){
+  const el=$('#peta-map'); if(!el) return;
+  if(on&&!el.classList.contains('peta-fs')){ pm.fsHome=document.createComment('peta'); el.parentNode.insertBefore(pm.fsHome,el); document.body.appendChild(el); }
+  if(!on&&el.classList.contains('peta-fs')&&pm.fsHome&&pm.fsHome.parentNode){ pm.fsHome.parentNode.insertBefore(el,pm.fsHome); pm.fsHome.remove(); pm.fsHome=null; }
+  el.classList.toggle('peta-fs',on); document.documentElement.classList.toggle('peta-fs-on',on); fsSync();
+}
+function fsSync(){
+  const on=fsOn(), a=$('#peta-fs');
+  if(a){ a.innerHTML=on?FS_OUT:FS_IN; a.title=on?'Keluar layar penuh':'Layar penuh'; a.setAttribute('aria-label',on?'Keluar dari layar penuh':'Tampilkan peta layar penuh'); a.setAttribute('aria-pressed',String(on)); }
+  if(pm.map){ setTimeout(()=>pm.map.invalidateSize(),60); setTimeout(()=>pm.map.invalidateSize(),350); }
+}
+document.addEventListener('fullscreenchange',fsSync); document.addEventListener('webkitfullscreenchange',fsSync);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const el=$('#peta-map'); if(el&&el.classList.contains('peta-fs')) fsCss(false); } });
+
 function initPeta(){
   if(pm.map||typeof L==='undefined') return;
   const el=$('#peta-map'); if(!el) return;
@@ -15,6 +47,7 @@ function initPeta(){
   map.createPane('cmems').style.zIndex=405; map.createPane('zona').style.zIndex=407; map.getPane('zona').style.pointerEvents='none'; map.createPane('ktlines').style.zIndex=410; map.getPane('cmems').style.pointerEvents='none'; map.getPane('ktlines').style.pointerEvents='none';
   pm.canvasR=L.canvas({padding:0.3,pane:'ktlines'}); pm.fill=L.layerGroup().addTo(map); pm.lineL=L.layerGroup().addTo(map); pm.labL=L.layerGroup().addTo(map);
   L.control.layers({'GEBCO relief':relief,'GEBCO warna':warna,'Peta jalan (OSM)':osm},{'Dasar laut ETOPO (warna + relief)':pm.fill,'Garis kontur':pm.lineL,'Angka kedalaman':pm.labL},{collapsed:true,position:'topright'}).addTo(map);
+  new FsCtl().addTo(map);
   L.control.scale({imperial:false,position:'topleft'}).addTo(map);
   pm.allLayer=L.layerGroup().addTo(map); pm.spotLayer=L.layerGroup().addTo(map); pm.meLayer=L.layerGroup().addTo(map);
   SPOTS.forEach(s=>{

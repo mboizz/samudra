@@ -1,5 +1,5 @@
 /* Samudra: halaman dan peta kontur Jawa Timur tersedia tanpa sinyal. Ubin peta yang disimpan lewat "Siapkan untuk melaut" dipakai lebih dulu. Data prakiraan selalu diambil dari jaringan. */
-const CACHE='samudra2-77a16c8277', SHELL=['./','data/batimetri-jatim.bin','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
+const CACHE='samudra2-920a43c4c1', SHELL=['./','data/batimetri-jatim.bin','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!=='samudra-ubin').map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 const UBIN=['wms.gebco.net','wmts.marine.copernicus.eu'];
