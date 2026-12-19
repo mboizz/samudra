@@ -48,39 +48,33 @@ function renderCuaca(){
   if(!cw.data){ box.innerHTML=h+(cw.loading?'<div class="card empty" role="status"><p>Mengambil data cuaca…</p></div>':''); return; }
   const d=cw.data, c=d.current, w=wmo(c.weather_code,c.is_day);
   h+='<div id="cuaca-bm">'+bmCardHtml()+'</div>';
+  /* Tanggal terpilih di Kalender mancing */
+  { const D0=d.daily, sel=cw.sel||st.sel, i=sel?D0.time.indexOf(sel):-1;
+    if(sel&&i>0){ const x=wmo(D0.weather_code[i],1);
+      h+='<section class="card wx-sel" aria-labelledby="wx-sel-h"><h2 id="wx-sel-h">Prakiraan '+esc(tglPanjang(sel))+'</h2>'
+        +'<div class="now-main"><span class="now-ic" aria-hidden="true">'+x.i+'</span><div><p class="now-t num">'+n0(D0.temperature_2m_min[i])+'° / '+n0(D0.temperature_2m_max[i])+'°C</p><p class="b">'+esc(x.t)+'</p></div></div>'
+        +'<dl class="kv"><div><dt>Peluang hujan</dt><dd class="num">'+n0(D0.precipitation_probability_max[i])+'%</dd></div><div><dt>Curah hujan</dt><dd class="num">'+n1(D0.precipitation_sum[i])+' mm</dd></div>'
+        +'<div><dt>Angin maks</dt><dd class="num">'+n0(D0.wind_speed_10m_max[i])+' km/j</dd></div><div><dt>UV maks</dt><dd class="num">'+n1(D0.uv_index_max[i])+' <span class="xs muted">'+UVK(D0.uv_index_max[i])+'</span></dd></div>'
+        +'<div><dt>Matahari terbit</dt><dd class="num">'+D0.sunrise[i].slice(11,16).replace(':','.')+'</dd></div><div><dt>Terbenam</dt><dd class="num">'+D0.sunset[i].slice(11,16).replace(':','.')+'</dd></div></dl>'
+        +'<p class="xs muted" style="margin-top:8px">Dipilih dari Kalender mancing. Kondisi sekarang dan 24 jam di bawah tetap untuk saat ini.</p></section>'; }
+    else if(sel&&i<0) h+='<div class="card"><p class="sm">Prakiraan cuaca tersedia '+esc(tglPendek(D0.time[0]))+' s.d. '+esc(tglPendek(D0.time[D0.time.length-1]))+'. Tanggal terpilih ('+esc(tglPanjang(sel))+') di luar rentang itu.</p></div>'; }
   /* Sekarang */
-  h+='<section class="card now"><p class="sm muted">'+esc(p.nama)+' · <span class="num">'+p.la.toFixed(3)+', '+p.lo.toFixed(3)+'</span></p>'
+  h+='<section class="card now"><div class="card-top"><p class="sm muted">'+esc(p.nama)+' · sekarang</p><button class="ico" data-act="wx-retry" aria-label="Perbarui cuaca" title="Perbarui">↻</button></div>'
     +'<div class="now-main"><span class="now-ic" aria-hidden="true">'+w.i+'</span><div><p class="now-t num">'+n0(c.temperature_2m)+'°C</p><p class="b">'+esc(w.t)+'</p><p class="sm muted">Terasa '+n0(c.apparent_temperature)+'°C</p></div></div>'
     +'<dl class="kv">'
-    +'<div><dt>Kelembapan</dt><dd class="num">'+n0(c.relative_humidity_2m)+'%</dd></div>'
     +'<div><dt>Angin</dt><dd class="num">'+n0(c.wind_speed_10m)+' km/j '+arah(c.wind_direction_10m)+'</dd></div>'
     +'<div><dt>Hembusan</dt><dd class="num">'+n0(c.wind_gusts_10m)+' km/j</dd></div>'
-    +'<div><dt>Tekanan</dt><dd class="num">'+n1(c.pressure_msl)+' hPa</dd></div>'
-    +'<div><dt>Awan</dt><dd class="num">'+n0(c.cloud_cover)+'%</dd></div>'
-    +'<div><dt>UV</dt><dd class="num">'+n1(c.uv_index)+' <span class="xs muted">'+UVK(c.uv_index)+'</span></dd></div>'
-    +'<div><dt>Jarak pandang</dt><dd class="num">'+(c.visibility==null?'–':n1(c.visibility/1000)+' km')+'</dd></div>'
     +'<div><dt>Hujan</dt><dd class="num">'+n1(c.precipitation)+' mm</dd></div>'
+    +'<div><dt>UV</dt><dd class="num">'+n1(c.uv_index)+' <span class="xs muted">'+UVK(c.uv_index)+'</span></dd></div>'
     +'</dl></section>';
   /* 24 jam */
   const H=d.hourly;
   h+='<section class="card"><h2>24 jam</h2><div class="hstrip" role="list">'+H.time.map((t,i)=>{const x=wmo(H.weather_code[i],H.is_day[i]);
       return '<div class="hcell" role="listitem"><span class="xs muted num">'+t.slice(11,16)+'</span><span class="hic" aria-hidden="true">'+x.i+'</span><span class="num b">'+n0(H.temperature_2m[i])+'°</span><span class="xs num rain">'+n0(H.precipitation_probability[i])+'%</span><span class="sr">'+esc(x.t)+'</span></div>';}).join('')+'</div>'
-    +'<div class="ch" style="margin-top:10px"><h3>Suhu dan peluang hujan<span>°C · %</span></h3><div class="cv"><canvas id="wx-24" role="img" aria-label="Grafik suhu dan peluang hujan 24 jam"></canvas></div></div></section>';
-  /* 16 hari */
-  const D=d.daily;
-  h+='<section class="card"><h2>'+D.time.length+' hari</h2><div class="tbl-wrap" style="max-height:none"><table class="wx-days"><thead><tr><th scope="col" class="c-dt">Tanggal</th><th scope="col">Cuaca</th><th scope="col">Suhu</th><th scope="col">Hujan</th><th scope="col">Angin maks</th><th scope="col">UV maks</th><th scope="col">Matahari</th></tr></thead><tbody>'
-    +D.time.map((t,i)=>{const x=wmo(D.weather_code[i],1);return '<tr><th scope="row" class="c-dt"><span class="d">'+HARI[new Date(t+'T00:00:00Z').getUTCDay()]+'</span><span class="h">'+esc(tglPendek(t).slice(4))+'</span></th>'
-      +'<td><span aria-hidden="true">'+x.i+'</span> '+esc(x.t)+'</td>'
-      +'<td class="num">'+n0(D.temperature_2m_min[i])+'° / <b>'+n0(D.temperature_2m_max[i])+'°</b></td>'
-      +'<td class="num">'+n0(D.precipitation_probability_max[i])+'%<br><span class="xs muted">'+n1(D.precipitation_sum[i])+' mm</span></td>'
-      +'<td class="num">'+n0(D.wind_speed_10m_max[i])+' km/j</td>'
-      +'<td class="num">'+n1(D.uv_index_max[i])+'<br><span class="xs muted">'+UVK(D.uv_index_max[i])+'</span></td>'
-      +'<td class="num">'+D.sunrise[i].slice(11,16).replace(':','.')+' / '+D.sunset[i].slice(11,16).replace(':','.')+'</td></tr>';}).join('')+'</tbody></table></div></section>';
+    +'</section>';
   /* Kualitas udara */
   if(cw.aq&&cw.aq.current){ const a=cw.aq.current, k=AQI(a.us_aqi);
-    h+='<section class="card"><h2>Kualitas udara</h2><p style="margin:6px 0"><span class="num aqi">'+n0(a.us_aqi)+'</span> <span class="tag '+k[1]+'">'+k[0]+'</span> <span class="xs muted">AQI (US)</span></p><dl class="kv">'
-      +[['PM2,5',a.pm2_5],['PM10',a.pm10],['Ozon (O₃)',a.ozone],['NO₂',a.nitrogen_dioxide],['SO₂',a.sulphur_dioxide],['CO',a.carbon_monoxide]].map(x=>'<div><dt>'+x[0]+'</dt><dd class="num">'+n1(x[1])+' µg/m³</dd></div>').join('')+'</dl></section>'; }
-  h+='<div class="actions"><button data-act="wx-retry">Perbarui cuaca</button></div>';
+    h+='<section class="card aq-line"><p><span class="b">Kualitas udara</span> <span class="num aqi">'+n0(a.us_aqi)+'</span> <span class="tag '+k[1]+'">'+k[0]+'</span> <span class="xs muted">AQI (US) · PM2,5 '+n1(a.pm2_5)+' µg/m³</span></p></section>'; }
   box.innerHTML=h;
   /* Grafik 24 jam */
   if(typeof Chart!=='undefined'){ const el=$('#wx-24'); if(el) wxCharts.push(new Chart(el,{data:{labels:H.time.map(t=>t.slice(11,13)),datasets:[

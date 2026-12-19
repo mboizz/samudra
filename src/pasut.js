@@ -32,7 +32,8 @@ function setPasut(d,key){
   ps.fit=fit; ps.tObs=idx.map(i=>t[i]); ps.rm=idx.map(i=>rm[i]); ps.tailOff=tailOff; ps.lastObs=idx.length?t[idx[idx.length-1]]:0;
   ps.loading=false;
   const today=new Date(Date.now()+ps.off).toISOString().slice(0,10);
-  if(!ps.day||ps.day<today) ps.day=today;
+  if(!st.sel) st.sel=today;
+  const ks=kalDiff(st.sel,today); ps.day=ks>=0&&ks<PS_DAYS?st.sel:(!ps.day||ps.day<today?today:ps.day);
   renderPasut();
 }
 function psOffset(ms){
@@ -55,32 +56,22 @@ const m2=v=>(Math.round(v*100)/100).toFixed(2).replace('.',',').replace('-','−
 function renderPasut(){
   const box=$('#pasut'); if(!box) return;
   if(ps.chart){ ps.chart.destroy(); ps.chart=null; }
-  if(!st.spot){ box.innerHTML='<div class="card empty"><p>Pilih titik mancing di menu Pengaturan.</p><div class="actions" style="justify-content:center"><button data-go="seting">Buka Pengaturan</button></div></div>'; return; }
-  let h='';
+  const kb='<div id="kal">'+kalHtml()+'</div>';
+  if(!st.spot){ box.innerHTML=kb+'<div class="card empty"><p>Pilih titik mancing di menu Pengaturan.</p><div class="actions" style="justify-content:center"><button data-go="seting">Buka Pengaturan</button></div></div>'; return; }
+  let h=kb;
   if(ps.error) h+='<div class="card alert" role="alert"><p class="sm">'+esc(ps.error)+'</p><button data-act="ps-retry">Coba lagi</button></div>';
   if(!ps.fit||ps.key!=='pasut:'+st.spot.id){ box.innerHTML=h+(ps.loading?'<div class="card empty" role="status"><p>Menghitung pasang surut 30 hari…</p></div>':''); return; }
   const now=Date.now(), today=new Date(now+ps.off).toISOString().slice(0,10), d0=Date.parse(today+'T00:00:00Z');
   ps.today=today; ps.d0=d0;
-  h+='<nav class="dstrip" aria-label="Pilih tanggal">'+[...Array(PS_DAYS)].map((_,i)=>{ const dd=new Date(d0+i*DAY), key=dd.toISOString().slice(0,10);
-     return '<button data-psday="'+key+'" aria-pressed="false"><span class="dn num">'+dd.getUTCDate()+'</span><span class="dw">'+(i===0?'HARI INI':HARI[dd.getUTCDay()].slice(0,3).toUpperCase())+'</span></button>'; }).join('')+'</nav>';
-  h+='<section class="card tide-card"><p class="tide-loc"><span aria-hidden="true">📍</span> '+esc(st.spot.n)+'</p>'
+  h+='<section class="card tide-card"><div class="card-top"><p class="tide-loc"><span aria-hidden="true">📍</span> '+esc(st.spot.n)+'</p><button class="ico" data-act="ps-retry" aria-label="Perbarui pasang surut" title="Perbarui">↻</button></div>'
     +'<div class="tide-nav"><button class="nav-btn" data-psstep="-1" aria-label="Hari sebelumnya">‹</button><p class="sm tide-date" aria-live="polite"></p><button class="nav-btn" data-psstep="1" aria-label="Hari berikutnya">›</button></div>'
     +'<div class="cv tide-cv"><canvas id="ps-chart" role="img" aria-label="Grafik tinggi muka air 30 hari, geser ke kiri atau kanan"></canvas></div>'
     +'<p class="xs tide-legend"><span class="sw-act" aria-hidden="true"></span> Jam ikan aktif <span class="sw-hi" aria-hidden="true"></span> Pasang <span class="sw-lo" aria-hidden="true"></span> Surut</p>'
     +'<div id="ps-info"></div></section>';
-  /* Ringkasan 30 hari */
-  const act=psActiveByDay();
-  h+='<section class="card"><h2>30 hari</h2><div class="tbl-wrap" style="max-height:none"><table class="ps-tbl"><thead><tr><th scope="col" class="c-dt">Tanggal</th><th scope="col">Surut</th><th scope="col">Pasang</th><th scope="col">Rentang</th><th scope="col">Ikan aktif</th></tr></thead><tbody>'
-    +[...Array(PS_DAYS)].map((_,i)=>{ const key=new Date(d0+i*DAY).toISOString().slice(0,10), X=psDay(key), hs=X.pts.map(p=>p.h);
-        const f=a=>a.map(x=>'<span class="num">'+hm(x.t)+' <span class="muted">'+m2(x.h)+'</span></span>').join('<br>')||'–';
-        const A=act[key];
-        return '<tr class="day-row" data-psday="'+key+'" tabindex="0" role="button" aria-label="Tampilkan '+esc(tglPanjang(key))+'"><th scope="row" class="c-dt"><span class="d">'+HARI[new Date(key+'T00:00:00Z').getUTCDay()]+'</span><span class="h">'+esc(tglPendek(key).slice(4))+'</span></th>'
-          +'<td>'+f(X.turns.filter(x=>x.type==='surut'))+'</td><td>'+f(X.turns.filter(x=>x.type==='pasang'))+'</td><td class="num">'+m2(Math.max(...hs)-Math.min(...hs))+' m</td>'
-          +'<td class="num">'+(A?(A.win.length?A.win.map(w=>jam(w.start)+'–'+jam(w.end)).join('<br>'):'<span class="muted">tidak ada</span>'):'<span class="muted">–</span>')+'</td></tr>'; }).join('')+'</tbody></table></div></section>';
-  h+='<div class="actions"><button data-act="ps-retry">Perbarui</button></div>';
   box.innerHTML=h;
   psDrawChart();
-  psGoDay(ps.day||today,false);
+  psGoDay(ps.day||today,false,true);
+  renderKalender();
 }
 /* Jam aktif dari tab Aktivitas (tersedia 7 hari) */
 function psActiveRows(){ return (st.all&&st.spot&&st.rowsSpot===st.spot.id)?st.all:[]; }
@@ -119,11 +110,11 @@ function psSetWindow(min){
   const N=PS_DAYS*24; min=Math.max(0,Math.min(N-24,min)); const ch=ps.chart; if(!ch) return;
   ch.options.scales.x.min=min; ch.options.scales.x.max=min+24; ch.update('none');
   const di=Math.max(0,Math.min(PS_DAYS-1,Math.floor((min+12)/24))), key=new Date(ps.d0+di*DAY).toISOString().slice(0,10);
-  if(key!==ps.day){ ps.day=key; psDayInfo(); }
+  if(key!==ps.day){ ps.day=key; psDayInfo(); kalFromPs(key); }
 }
-function psGoDay(day,smooth){
-  const di=Math.round((Date.parse(day+'T00:00:00Z')-ps.d0)/DAY); ps.day=day;
-  psSetWindow(di*24); psDayInfo();
+function psGoDay(day,smooth,silent){
+  const di=Math.round((Date.parse(day+'T00:00:00Z')-ps.d0)/DAY); if(di<0||di>=PS_DAYS) return; ps.day=day;
+  psSetWindow(di*24); psDayInfo(); if(!silent) kalFromPs(day);
 }
 function psAttachPan(el){
   let sx=0,sy=0,smin=0,drag=false,down=false,id=null;
@@ -139,8 +130,6 @@ function psAttachPan(el){
 function psDayInfo(){
   const box=$('#ps-info'); if(!box) return;
   const day=ps.day, now=Date.now(), isToday=day===ps.today, D=psDay(day);
-  document.querySelectorAll('#pasut .dstrip button').forEach(b=>{ const on=b.dataset.psday===day; b.setAttribute('aria-pressed',on); if(on){ b.setAttribute('aria-current','date'); const s=b.parentNode; s.scrollLeft=b.offsetLeft-s.clientWidth/2+b.clientWidth/2; } else b.removeAttribute('aria-current'); });
-  document.querySelectorAll('#pasut tr[data-psday]').forEach(r=>r.classList.toggle('is-on',r.dataset.psday===day));
   const dl=$('#pasut .tide-date'); if(dl) dl.textContent=tglPanjang(day);
   let h='';
   if(isToday){
@@ -157,6 +146,6 @@ function psDayInfo(){
   const lows=D.turns.filter(x=>x.type==='surut'), highs=D.turns.filter(x=>x.type==='pasang'), A=psActiveByDay()[day];
   h+='<div class="tide-list"><div><p class="lbl">Surut</p>'+(lows.length?lows.map(x=>'<p class="row"><b class="num">'+hm(x.t)+'</b> <span class="num">'+m2(x.h)+' m</span></p>').join(''):'<p class="row muted">–</p>')+'</div>'
     +'<div><p class="lbl">Pasang</p>'+(highs.length?highs.map(x=>'<p class="row"><b class="num">'+hm(x.t)+'</b> <span class="num">'+m2(x.h)+' m</span></p>').join(''):'<p class="row muted">–</p>')+'</div></div>';
-  if(A) h+='<div class="tide-act"><p class="lbl">Jam ikan aktif</p><p class="row num">'+(A.win.length?A.win.map(w=>jam(w.start)+'–'+jam(w.end)+(w.best>=8?' ★':'')).join(' · '):'tidak ada')+'</p></div>';
+  if(A) h+='<div class="tide-act"><p class="lbl">Jam ikan aktif</p>'+(A.win.length?'<ul class="win">'+A.win.map(w=>'<li class="num b">'+jam(w.start)+'–'+jam(w.end)+(w.best>=8?' ★':'')+'</li>').join('')+'</ul>':'<p class="row">tidak ada</p>')+'</div>';
   box.innerHTML=h;
 }
