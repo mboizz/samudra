@@ -131,12 +131,12 @@ async function tapDepth(ll){
   let o=null; const cmP=fetchCm(lat,lon,pm.cmDay).catch(()=>null);
   try{ o=await fetchCond(lat,lon); }catch(_){}
   if(id!==pm.depthReq) return;
-  if(!o){ cond='<div class="pop-cw warn-t">Kondisi air perlu sinyal internet.</div>'; const cm=await cmP; if(id!==pm.depthReq) return; if(panel) panel.innerHTML=tit+(cm&&cm.any?cmHtml(cm,null,bmNear(lat,lon)):'<p class="warn-t">Kondisi air perlu sinyal internet. Kedalaman tetap tersedia tanpa sinyal.</p>'); show(); return; }
+  if(!o){ cond='<div class="pop-cw warn-t">Kondisi air perlu sinyal internet.</div>'; const cm=await cmP; if(id!==pm.depthReq) return; if(panel) panel.innerHTML=tit+(cm&&cm.any?cmHtml(cm,null,bmNear(lat,lon),v!=null?-v:null):'<p class="warn-t">Kondisi air perlu sinyal internet. Kedalaman tetap tersedia tanpa sinyal.</p>'); show(); return; }
   const c=condHtml(o);
   cond='<div class="pop-cw">'+c.short+'<br><span class="muted">Rincian di bawah peta</span></div>';
   if(panel) panel.innerHTML=tit+c.full+'<div id="cm-box"><p class="muted">Mengambil data Copernicus…</p></div>';
   show();
-  const cm=await cmP; if(id!==pm.depthReq) return; const box=$('#cm-box'); if(box) box.innerHTML=cmHtml(cm,o,bmNear(lat,lon));
+  const cm=await cmP; if(id!==pm.depthReq) return; const box=$('#cm-box'); if(box) box.innerHTML=cmHtml(cm,o,bmNear(lat,lon),v!=null?-v:null);
 }
 /* ---------- Copernicus Marine (WMTS, tanpa akun): lapisan peta dan nilai di titik ---------- */
 const CM_BASE='https://wmts.marine.copernicus.eu/teroWmts/';
@@ -198,7 +198,7 @@ async function fetchCm(lat,lon,day){
   out.any=out.chl!=null||out.sst!=null||out.cur!=null||out.prof.length>0||out.wav!=null;
   if(out.any) pm.cmCache.set(k,out); return out;
 }
-function cmHtml(o,cond,bmE){
+function cmHtml(o,cond,bmE,dep){
   const day=o&&o.day||pm.cmDay||0, tgl=day?' · '+($('#cm-day-o')?$('#cm-day-o').textContent:cmDate(day)):'';
   const wc=waveCheckHtml([{n:'Open-Meteo',v:cond&&cond.wave,now:1},{n:'BMKG',v:bmE&&bmE.wave,now:1},{n:'Copernicus',v:o&&o.wav}],day);
   if(!o||!o.any) return '<div class="cm-sec"><div class="cw-h">Copernicus Marine</div><p class="muted">Data Copernicus tidak tersedia di titik ini (dekat pantai atau tanpa sinyal).</p>'+wc+'</div>';
@@ -210,7 +210,7 @@ function cmHtml(o,cond,bmE){
   if(o.wav!=null) h+=row('Gelombang (model)',fx1(o.wav)+' m');
   if(o.prof.length) h+=row('Suhu per kedalaman',o.prof.map(x=>x.d+' m <b>'+fx1(x.t)+'°</b>').join(' · '));
   if(o.mld!=null) h+=row('Lapisan campuran',fx1(o.mld,0)+' m');
-  h+=umpanHtml(o)+wc;
+  h+=umpanHtml(o,{dep})+wc;
   return h+'<p class="cw-src muted">Sumber: Copernicus Marine Service (satelit klorofil 4 km, OSTIA, model fisika & gelombang global ±9 km).'+(day?' Klorofil dan suhu satelit selalu data terbaru; arus, gelombang, dan suhu bawah permukaan untuk tanggal terpilih.':'')+'</p></div>';
 }
 /* ---------- Kondisi air di titik yang diketuk (Open-Meteo, model MeteoFrance & cuaca) ---------- */

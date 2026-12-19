@@ -88,14 +88,66 @@ function umpan(cm){
   const top=Math.max(5,Math.round(mld!=null&&mld>=tc.a&&mld<=tc.b?mld:(tc.a+tc.b)/2));
   return {tc,mld,top,lo:Math.max(0,top-10)};
 }
-function umpanHtml(cm){
+/* Suhu pada kedalaman d dari profil (interpolasi linear antartitik) */
+function profT(P,d){ if(!P.length) return null; if(d<=P[0].d) return P[0].t; for(let i=1;i<P.length;i++) if(d<=P[i].d){ const a=P[i-1],b=P[i]; return a.t+(b.t-a.t)*(d-a.d)/(b.d-a.d); } return null; }
+/* Rentang kedalaman (m) yang suhunya di antara lo..hi, dibatasi dasar laut; hasil: [atas,bawah], 'dalam' (lebih dalam dari profil) atau null */
+function profBand(P,lo,hi,maxD){
+  const end=Math.min(P[P.length-1].d,maxD!=null?maxD:999); let top=null,bot=null;
+  for(let d=0;d<=end;d++){ const t=profT(P,d); if(t==null) break; if(t>=lo&&t<=hi){ if(top==null) top=d; bot=d; } else if(top!=null) break; }
+  if(top!=null) return [top,bot];
+  const tl=profT(P,end); return tl!=null&&tl>hi&&(maxD==null||maxD>end+5)?'dalam':null;
+}
+/* Kedalaman dasar laut (m, positif) di titik: grid BATNAS lokal, grid kontur di layar, atau cache ketukan */
+function spotDepth(la,lo){
+  try{ const L=pm.local; if(ktLocalHas(L,la,lo)){ const i=Math.round((la-L.lat0)/L.step), j=Math.round((lo-L.lon0)/L.step), z=L.z[i*L.nx+j]; if(isFinite(z)&&z<0) return -z; } }catch(_){}
+  if(pm.grid){ const z=ktSample(pm.grid,la,lo); if(z!=null&&z<0) return -z; }
+  const c=store.get('dep:'+la.toFixed(3)+','+lo.toFixed(3)); return c!=null&&c<0?-c:null;
+}
+/* Jenis ikan dan suhu kesukaan umum (perkiraan dari pustaka perikanan, rentang lebar) */
+const IKAN_SUHU=[
+  {n:'Tongkol & cakalang',lo:24,hi:31,cap:'tc',t:'Gerombolan di lapisan hangat atas; cari buih, burung, dan riak.'},
+  {n:'Tenggiri & lemadang',lo:25,hi:31,t:'Pemburu permukaan; tonda (trolling) 4–7 knot atau umpan hidup.',top:15},
+  {n:'Tuna sirip kuning',lo:20,hi:31,cap:'tc20',t:'Lapisan campuran sampai sedikit di bawah termoklin; siang lebih dalam.'},
+  {n:'Tuna mata besar',lo:13,hi:25,t:'Air dingin di bawah termoklin; siang bisa ratusan meter.'}
+];
+function umpanHtml(cm,ctx){
   const u=umpan(cm); if(!u) return '';
+  ctx=ctx||{}; const P=cm.prof, dep=ctx.dep!=null&&isFinite(ctx.dep)&&ctx.dep>0?Math.round(ctx.dep):null, maxD=dep!=null?Math.max(2,dep-2):null;
+  const curKn=cm.cur!=null?cm.cur*1.94384:null;
   let h='<div class="umpan"><div class="umpan-h">Saran kedalaman umpan</div>';
+  /* ringkasan */
   if(u.mixed) h+='<p>Air hangat tercampur sampai ±100 m. Ikan pelagis bisa di kedalaman mana saja: mulai <b>0–20 m</b>, turunkan bertahap bila sepi.</p>';
-  else h+='<ul><li><b>Pelagis</b> (tongkol, cakalang, tenggiri): <b>0–'+u.top+' m</b>, siang hari paling sering di <b>'+(u.lo>0?u.lo+'–'+u.top:'sekitar '+u.top)+' m</b>.</li>'
-    +'<li><b>Fajar dan senja</b>: ikan naik, coba <b>0–10 m</b>.</li>'
-    +'<li>Di bawah <b>'+u.tc.b+' m</b> air lebih dingin ('+fx1(u.tc.tb)+' °C), ikan pelagis jarang turun ke sana. Ikan dasar tetap di dasar.</li></ul>';
-  h+='<p class="xs muted">Dari profil suhu model Copernicus (0, 10, 30, 50, 100 m)'+(u.tc?'; termoklin '+u.tc.a+'–'+u.tc.b+' m ('+fx1(u.tc.ta)+'→'+fx1(u.tc.tb)+' °C)':'')+(u.mld!=null?'; lapisan campuran ±'+u.mld+' m':'')+'. Perkiraan, bukan pengukuran.</p></div>';
+  else h+='<p>Ikan pelagis paling banyak di lapisan hangat <b>0–'+Math.min(u.top,maxD||u.top)+' m</b>. Termoklin (suhu turun cepat) di <b>'+u.tc.a+'–'+u.tc.b+' m</b>.</p>';
+  if(dep!=null) h+='<p class="sm">Kedalaman dasar di titik ini <b>±'+dep.toLocaleString('id-ID')+' m</b>'+(dep<u.top?': seluruh kolom air hangat, ikan pelagis dan dasar berdekatan.':'.')+'</p>';
+  /* profil suhu */
+  const tMin=Math.min(...P.map(x=>x.t)), tMax=Math.max(...P.map(x=>x.t)), span=Math.max(2,tMax-tMin+1);
+  h+='<div class="up-prof" role="img" aria-label="Profil suhu: '+P.map(x=>x.d+' meter '+fx1(x.t)+' derajat').join(', ')+'">';
+  P.forEach(x=>{ const inT=u.tc&&x.d>=u.tc.a&&x.d<=u.tc.b, below=dep!=null&&x.d>dep;
+    h+='<div class="up-r'+(inT?' up-tc':'')+(below?' up-off':'')+'"><span class="up-d">'+x.d+' m</span><span class="up-bar"><i style="width:'+Math.round(25+75*(x.t-tMin+0.5)/span)+'%"></i></span><span class="up-t">'+fx1(x.t)+' °C</span></div>'; });
+  if(dep!=null&&dep<=P[P.length-1].d) h+='<div class="up-r up-dasar"><span class="up-d">'+dep+' m</span><span class="up-bar"></span><span class="up-t">dasar</span></div>';
+  h+='</div>'+(u.tc?'<p class="xs muted">Baris bergaris = termoklin.'+(dep!=null&&dep<P[P.length-1].d?' Baris pudar = di bawah dasar laut.':'')+'</p>':'');
+  /* per jenis ikan */
+  const rows=IKAN_SUHU.map(f=>{ let b=profBand(P,f.lo,f.hi,maxD), txt;
+    if(Array.isArray(b)){ if(f.top) b=[b[0],Math.min(b[1],f.top)]; if(f.cap&&u.tc) b=[b[0],Math.max(b[0],Math.min(b[1],u.tc.b+(f.cap==='tc20'?20:0)))];
+      const end=P[P.length-1].d, open=b[1]>=end&&(maxD==null||maxD>end); txt=open?'dari '+b[0]+' m ke bawah':b[0]===b[1]?'±'+b[0]+' m':b[0]+'–'+b[1]+' m'; }
+    else if(b==='dalam') txt='lebih dalam dari '+P[P.length-1].d+' m'; else txt=dep!=null&&dep<60?'jarang di perairan sedangkal ini':'—';
+    return '<li class="up-i"><div class="up-k">'+f.n+'<small>'+f.lo+'–'+f.hi+' °C</small></div><div class="up-v"><b>'+txt+'</b><small>'+f.t+'</small></div></li>'; });
+  const deepB=dep!=null&&dep>200;
+  rows.push('<li class="up-i"><div class="up-k">Kakap, kerapu, kurisi<small>ikan dasar, umumnya 20–200 m</small></div><div class="up-v"><b>'+(deepB?'terlalu dalam di sini (±'+dep.toLocaleString('id-ID')+' m)':dep!=null?'di dasar ±'+dep.toLocaleString('id-ID')+' m':'di dasar')+'</b><small>'+(deepB?'Cari tubir atau karang yang lebih dangkal (garis kontur rapat 30–200 m di Peta).':'Turunkan sampai dasar lalu angkat 1–3 m; cari tubir dan karang (garis kontur rapat di Peta).')+'</small></div></li>');
+  rows.push('<li class="up-i"><div class="up-k">Cumi-cumi<small>malam, dengan lampu</small></div><div class="up-v"><b>0–15 m'+(dep!=null&&dep<=60?', siang dekat dasar':'')+'</b><small>Cumi naik ke cahaya; paling ramai saat bulan gelap.</small></div></li>');
+  h+='<div class="up-sub">Per jenis ikan (dari suhu kesukaan)</div><ul class="up-list">'+rows.join('')+'</ul>';
+  /* per waktu */
+  const hr=new Date().getHours(), slot=hr>=4&&hr<7?0:hr>=7&&hr<16?1:hr>=16&&hr<19?2:3, top=u.mixed?20:Math.min(u.top,maxD||u.top), lo=u.mixed?0:Math.min(u.lo,top);
+  const W=[['Fajar','04–07','0–10 m','ikan naik mengejar umpan kecil; waktu terbaik untuk popping dan tonda'],
+           ['Siang','07–16',(lo>0?lo+'–':'0–')+top+' m','cahaya terang, pelagis turun mendekati batas termoklin'],
+           ['Senja','16–19','0–15 m','ikan naik lagi; jigging cepat dan casting'],
+           ['Malam','19–04','0–20 m','dengan lampu: cumi, layur, dan ikan kecil naik; pelagis besar ikut di bawahnya']];
+  h+='<div class="up-sub">Per waktu</div><ul class="up-list">'+W.map((w,i)=>'<li class="up-i'+(i===slot?' up-now':'')+'"><div class="up-k">'+w[0]+(i===slot?' <span class="tag ok">sekarang</span>':'')+'<small>'+w[1]+'</small></div><div class="up-v"><b>'+w[2]+'</b><small>'+w[3]+'</small></div></li>').join('')+'</ul>';
+  /* patokan peralatan dari arus */
+  if(curKn!=null){ const tgt=Math.max(10,Math.min(dep!=null?dep:top,top>0?Math.max(top,20):20)), lv=curKn<0.5?['lemah',1,1.1]:curKn<1?['sedang',1.5,1.3]:['kuat',2,1.6];
+    const g=Math.max(20,Math.round(tgt*lv[1]/10)*10), lin=Math.round(tgt*lv[2]);
+    h+='<p class="sm up-alat"><b>Patokan peralatan</b> (arus '+lv[0]+' '+fx1(curKn)+' knot): untuk kedalaman '+tgt+' m, jig sekitar <b>'+g+' g</b>'+(dep!=null&&dep>tgt+20&&dep<=200?' (ikan dasar di '+dep+' m: '+Math.max(20,Math.round(dep*lv[1]/10)*10)+' g)':'')+', tali keluar sekitar <b>'+lin+' m</b> karena terseret arus. Patokan kasar; tambah berat bila jig tidak tegak ke bawah.</p>'; }
+  h+='<p class="xs muted">Dari profil suhu model Copernicus (0, 10, 30, 50, 100 m)'+(u.tc?'; termoklin '+u.tc.a+'–'+u.tc.b+' m ('+fx1(u.tc.ta)+'→'+fx1(u.tc.tb)+' °C)':'')+(u.mld!=null?'; lapisan campuran ±'+u.mld+' m':'')+'. Suhu kesukaan ikan dari pustaka perikanan, rentang umum. Semua perkiraan, bukan pengukuran.</p></div>';
   return h;
 }
 /* Ringkasan Copernicus untuk kartu Aktivitas */
@@ -103,7 +155,8 @@ function cmSpotHtml(){
   const X=xtNow(), cm=X&&X.cm; if(!cm) return '<p class="xs muted">Klorofil dan profil suhu Copernicus belum tersedia'+(navigator.onLine===false?' (tanpa sinyal)':'')+'.</p>';
   let h='<p class="sm">Klorofil <b>'+fx1(cm.chl,2)+' mg/m³</b> <span class="muted">'+(cm.chl!=null?chlTxt(cm.chl):'')+'</span>'+(cm.sst!=null?' · suhu satelit <b>'+fx1(cm.sst)+' °C</b>':'')+'</p>';
   if(cm.off) h+='<p class="xs muted">Nilai Copernicus diambil ±'+cm.off+' km dari titik (sel terdekat yang berisi data laut).</p>';
-  return h+umpanHtml(cm)+(cm.t&&Date.now()-cm.t>6*3600000?'<p class="xs muted">Data tersimpan '+umur(cm.t)+' lalu.</p>':'');
+  const sp=st.spot, sla=sp&&(sp.sla!=null?sp.sla:sp.la), slo=sp&&(sp.slo!=null?sp.slo:sp.lo);
+  return h+umpanHtml(cm,{dep:sp?spotDepth(sla,slo):null})+(cm.t&&Date.now()-cm.t>6*3600000?'<p class="xs muted">Data tersimpan '+umur(cm.t)+' lalu.</p>':'');
 }
 
 /* ---------- Zona potensi ikan ---------- */

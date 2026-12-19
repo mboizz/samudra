@@ -87,6 +87,9 @@ function erd(u,v){ const q=decodeURIComponent(u.split('?')[1]); const nums=[...q
  await p.waitForTimeout(600); await p.mouse.click(pt.x,pt.y); await p.waitForFunction(()=>/Cek silang/.test((document.querySelector('#peta-cond')||{}).innerText||''),null,{timeout:15000});
  const C=await p.$eval('#cm-box',e=>e.innerText.replace(/\s+/g,' ')); console.log('TAP:',C.slice(0,600));
  await p.$eval('#cm-box',e=>e.scrollIntoView({block:'center'})); await p.screenshot({path:'/tmp/laut_tap.png'});
+ const U=await p.$eval('#cm-box .umpan',e=>({txt:e.innerText.replace(/\s+/g,' '),rows:e.querySelectorAll('.up-r').length,ikan:e.querySelectorAll('.up-list')[0].querySelectorAll('li').length,now:!!e.querySelector('.up-now'),alat:!!e.querySelector('.up-alat')}));
+ console.log('UMPAN baris profil',U.rows,'| jenis ikan',U.ikan,'| waktu sekarang ditandai',U.now,'| patokan alat',U.alat,'\n ',U.txt.slice(0,1500));
+ await p.$eval('#cm-box .umpan',e=>e.scrollIntoView({block:'start'})); await p.screenshot({path:'/tmp/umpan1.png'}); await p.evaluate(()=>window.scrollBy(0,700)); await p.screenshot({path:'/tmp/umpan2.png'});
  /* 6. Siap melaut */
  await p.click('#tab-seting'); await p.click('#seting [data-act=siap]');
  await p.waitForFunction(()=>/4\/4|Gagal/.test(document.querySelector('#seting .siap-st').innerText),null,{timeout:30000});
