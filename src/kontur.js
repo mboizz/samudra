@@ -140,11 +140,13 @@ function ktRender(g,up,style){
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){
     const v=zz[y*W+x], o=((H-1-y)*W+x)*4;           /* baris kanvas atas = lintang tertinggi */
     if(!isFinite(v)){ data[o+3]=0; continue; }
-    const ex=v<0?3:1.5, Z=(yy,xx)=>{ const w=zz[Math.max(0,Math.min(H-1,yy))*W+Math.max(0,Math.min(W-1,xx))]; return isFinite(w)?w:v; };
+    const pita=style==='pita', ex=v<0?(pita?5:3):1.5, Z=(yy,xx)=>{ const w=zz[Math.max(0,Math.min(H-1,yy))*W+Math.max(0,Math.min(W-1,xx))]; return isFinite(w)?w:v; };
     const dzdx=(Z(y,x+1)-Z(y,x-1))/(2*dx)*ex, dzdy=(Z(y+1,x)-Z(y-1,x))/(2*dy)*ex;
     /* normal permukaan (timur, utara, atas) · arah cahaya barat laut 45° */
-    let sh=(-dzdx*Lx-dzdy*Ly+Lz)/Math.sqrt(dzdx*dzdx+dzdy*dzdy+1); sh=Math.max(0,Math.min(1,sh/Lz));
-    const pita=style==='pita', base=v<0?(pita?ktBandColor(-v):ktSeaColor(-v)):(pita?[247,236,160]:[237,226,200]), k=pita?(v<0?(.9+.12*sh):(.8+.25*sh)):(v<0?(.5+.62*sh):(.62+.45*sh));
+    const raw=(-dzdx*Lx-dzdy*Ly+Lz)/Math.sqrt(dzdx*dzdx+dzdy*dzdy+1)/Lz; let sh=Math.max(0,Math.min(1,raw));
+    /* pita: bayangan dua arah (lereng menghadap cahaya lebih terang, membelakangi lebih gelap), dasar datar tetap warna aslinya */
+    const hs=Math.max(0,Math.min(1.35,raw));
+    const base=v<0?(pita?ktBandColor(-v):ktSeaColor(-v)):(pita?[247,236,160]:[237,226,200]), k=pita?(v<0?(.72+.28*hs):(.8+.25*sh)):(v<0?(.5+.62*sh):(.62+.45*sh));
     data[o]=Math.min(255,base[0]*k); data[o+1]=Math.min(255,base[1]*k); data[o+2]=Math.min(255,base[2]*k); data[o+3]=255;
   }
   return {W,H,data};

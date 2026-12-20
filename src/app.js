@@ -104,7 +104,9 @@ function apply(pack){
   if(st.tab==='pasut'&&ps.fit) renderPasut();
   st.noMar=!hasData(pack.mar);
   const days=st.daily.map(r=>r.day);
-  if(!st.day||!days.includes(st.day)) st.day=days[0]||null;
+  if(!st.sel) st.sel=kalToday();
+  st.day=days.includes(st.sel)?st.sel:days.includes(kalToday())?kalToday():(days.includes(st.day)?st.day:days[0]||null);
+  renderKalender();
   renderLoc(); renderData(); bmUpdate();
 }
 
@@ -210,11 +212,11 @@ function dayRowHtml(d){
   const s=SAFE[d.safe], pct=Math.round((d.score||0)/10*100);
   const hi=d.ext.filter(e=>e.type==='pasang'), lo=d.ext.filter(e=>e.type==='surut');
   const maj=d.moonEv.filter(e=>e.type==='atas'||e.type==='bawah').map(e=>jam(e.t)).join(', '), R=dayHours(d.day), C=k=>fxDayChip(k,R)+' ';
-  return '<tr class="day-row has-kd'+(d.aktif?' is-on':'')+'" data-open="'+d.day+'" tabindex="0" role="button" aria-label="Lihat nilai per jam '+esc(tglPanjang(d.day))+'">'
+  return '<tr class="day-row has-kd'+(d.aktif?' is-on':'')+(d.day===st.sel?' is-sel':'')+'" data-open="'+d.day+'" tabindex="0" role="button" aria-label="Lihat nilai per jam '+esc(tglPanjang(d.day))+'">'
    +'<th scope="row" class="c-dt"><span class="d">'+HARI[new Date(d.day+'T00:00:00Z').getUTCDay()]+'</span><span class="h">'+esc(tglPendek(d.day).slice(4))+'</span><span class="xs link">per jam ›</span></th>'
    +'<td class="c-ak">'+(d.aktif?'<span class="tag on">'+(d.sangat?'Aktif ★':'Aktif')+'</span><br><span class="xs muted">'+d.activeHours+' jam</span>':'<span class="tag off">Tidak</span>')+'</td>'
    +'<td class="c-sk"><span class="num b">'+n1(d.score)+'</span><span class="bar" aria-hidden="true"><i style="width:'+pct+'%"></i></span></td>'
-   +'<td class="num">'+(d.win.length?d.win.map(w=>jam(w.start)+'–'+jam(w.end)).join('<br>'):'–')+'</td>'
+   +'<td class="num nw">'+(d.win.length?d.win.map(w=>jam(w.start)+'–'+jam(w.end)).join('<br>'):'–')+'</td>'
    +'<td class="num">'+C('tide')+(d.sea==null?'–':'rentang '+n1(d.sea)+' m')+'<br><span class="xs muted">'+d.ext.slice().sort((x,y)=>x.t-y.t).map(e=>(e.type==='pasang'?'↑':'↓')+jam(e.t)).join(' ')+'</span></td>'
    +'<td class="num">'+C('tide')+(d.rate==null?'–':Math.round(d.rate*100)+' cm/j')+'</td>'
    +'<td>'+C('sol')+C('phase')+esc(d.phase.name)+' '+Math.round(d.phase.illum*100)+'%<br><span class="xs muted">mayor '+(maj||'–')+'</span></td>'
@@ -227,7 +229,7 @@ function dayRowHtml(d){
    +'<td class="num">'+C('rain')+(d.rainP==null?'–':d.rainP+'%')+(d.rain?' · '+n1(d.rain)+' mm':'')+'<br><span class="xs muted">awan '+n0(d.cloud)+'%</span></td>'
    +'<td><span class="tag '+s[1]+'">'+s[0]+'</span>'+(d.safeWhy.length?'<br><span class="xs muted">'+esc(d.safeWhy.join(', '))+'</span>':'')+'</td></tr>'+kdTr(kdDay(d),d.aktif,15,d.day);
 }
-function openDay(day){ st.view='jam'; st.day=day; renderData(); const el=$('#data'); if(el&&el.scrollIntoView) el.scrollIntoView({block:'start'}); }
+function openDay(day){ st.view='jam'; st.day=day; pilihTanggal(day,'ikan'); renderData(); const el=$('#data'); if(el&&el.scrollIntoView) el.scrollIntoView({block:'start'}); }
 function renderData(){
   const box=$('#data');
   if(!st.spot){ box.innerHTML='<div class="card empty"><p>Pilih titik mancing atau izinkan GPS untuk menampilkan data.</p></div>'; return; }
@@ -237,9 +239,9 @@ function renderData(){
   if(!st.rows){ box.innerHTML=h; return; }
   const days=st.daily.map(r=>r.day);
   if(st.view==='hari'){
-    h+='<section class="card"><h2>Harian · '+days.length+' hari</h2><p class="sm muted">'+esc(st.spot.n)+'</p>'+cmSpotHtml()+FX_LEGEND+KD_LEGEND+'</section>';
+    h+='<section class="card"><h2>Harian · '+days.length+' hari</h2><p class="sm muted">'+esc(st.spot.n)+'</p>'+(st.sel&&days.includes(st.sel)?'<p class="sm sel-line">Tanggal terpilih: <b>'+esc(tglPanjang(st.sel))+'</b> <button data-open="'+st.sel+'">Lihat per jam</button></p>':(st.sel?'<p class="sm sel-line muted">Tanggal terpilih ('+esc(tglPanjang(st.sel))+') di luar rentang data Aktivitas.</p>':''))+cmSpotHtml()+KD_LEGEND+'</section>';
     h+=chartsHtml(st.daily,true);
-    h+='<div class="tbl-wrap" tabindex="0" role="region" aria-label="Tabel faktor aktivitas ikan per hari"><table><thead><tr><th scope="col" class="c-dt">Tanggal</th><th scope="col">Aktif?</th><th scope="col">Skor maks</th><th scope="col">Jendela aktif</th><th scope="col">Pasang surut</th><th scope="col">Laju maks</th><th scope="col">Bulan · mayor</th><th scope="col">Matahari terbit/terbenam</th><th scope="col">Tekanan rata-rata</th><th scope="col">Suhu air rata-rata</th><th scope="col">Klorofil</th><th scope="col">Angin maks</th><th scope="col">Gelombang maks</th><th scope="col">Hujan · awan</th><th scope="col">Keamanan</th></tr></thead><tbody>'
+    h+=FX_LEGEND+'<div class="tbl-wrap" tabindex="0" role="region" aria-label="Tabel faktor aktivitas ikan per hari"><table><thead><tr><th scope="col" class="c-dt">Tanggal</th><th scope="col">Aktif?</th><th scope="col">Skor maks</th><th scope="col">Jendela aktif</th><th scope="col">Pasang surut</th><th scope="col">Laju maks</th><th scope="col">Bulan · mayor</th><th scope="col">Matahari terbit/terbenam</th><th scope="col">Tekanan rata-rata</th><th scope="col">Suhu air rata-rata</th><th scope="col">Klorofil</th><th scope="col">Angin maks</th><th scope="col">Gelombang maks</th><th scope="col">Hujan · awan</th><th scope="col">Keamanan</th></tr></thead><tbody>'
       +st.daily.map(dayRowHtml).join('')+'</tbody></table></div>';
     h+='<div class="actions"><button data-act="csv">Unduh CSV</button><button data-act="retry">Perbarui data</button></div>'+tkHtml();
     killCharts(); box.innerHTML=h; drawCharts(st.daily,true); return;
@@ -253,14 +255,14 @@ function renderData(){
   { const ph=dayRows[0]&&dayRows[0].phase; if(ph) h+='<p class="sm muted">Fase bulan: '+esc(ph.name)+' ('+Math.round(ph.illum*100)+'% terang)'+'</p>'; }
   h+=win.length?'<p class="sm" style="margin-top:8px">Jendela ikan aktif:</p><ul class="win">'+win.map(w=>'<li><span class="num b">'+jam(w.start)+'–'+jam(w.end)+'</span> <span class="xs muted">skor tertinggi '+n1(w.best)+'</span></li>').join('')+'</ul>'
      :'<p class="sm" style="margin-top:8px">Tidak ada jam aktif.</p>';
-  h+=cmSpotHtml()+FX_LEGEND+KD_LEGEND+'</section>';
+  h+=cmSpotHtml()+KD_LEGEND+'</section>';
   /* Saringan */
   h+='<div class="chips" role="group" aria-label="Pilih tanggal">'+days.map(d=>'<button data-day="'+d+'" aria-pressed="'+(st.day===d)+'">'+esc(tglPendek(d))+'</button>').join('')+'</div>';
   h+='<label class="chk"><input type="checkbox" id="only-act"'+(st.onlyActive?' checked':'')+'> Tampilkan jam aktif saja</label>';
   /* Grafik */
   h+=chartsHtml(dayRows);
   /* Tabel */
-  h+='<div class="tbl-wrap" tabindex="0" role="region" aria-label="Tabel faktor aktivitas ikan per jam"><table><thead><tr><th scope="col" class="c-dt">Tanggal · Jam</th><th scope="col">Aktif?</th><th scope="col">Skor /10</th><th scope="col">Pasang surut</th><th scope="col">Laju pasut</th><th scope="col">Bulan · solunar</th><th scope="col">Cahaya</th><th scope="col">Tekanan udara</th><th scope="col">Suhu air</th><th scope="col">Klorofil</th><th scope="col">Angin</th><th scope="col">Gelombang</th><th scope="col">Hujan · awan</th><th scope="col">Keamanan</th></tr></thead><tbody>'
+  h+=FX_LEGEND+'<div class="tbl-wrap" tabindex="0" role="region" aria-label="Tabel faktor aktivitas ikan per jam"><table><thead><tr><th scope="col" class="c-dt">Tanggal · Jam</th><th scope="col">Aktif?</th><th scope="col">Skor /10</th><th scope="col">Pasang surut</th><th scope="col">Laju pasut</th><th scope="col">Bulan · solunar</th><th scope="col">Cahaya</th><th scope="col">Tekanan udara</th><th scope="col">Suhu air</th><th scope="col">Klorofil</th><th scope="col">Angin</th><th scope="col">Gelombang</th><th scope="col">Hujan · awan</th><th scope="col">Keamanan</th></tr></thead><tbody>'
     +(shown.length?shown.map(rowHtml).join(''):'<tr><td colspan="14" class="muted" style="padding:16px">Tidak ada jam aktif pada tanggal ini.</td></tr>')+'</tbody></table></div>';
   h+='<div class="actions"><button data-act="csv">Unduh CSV</button><button data-act="retry">Perbarui data</button></div>'+tkHtml();
   killCharts(); box.innerHTML=h; drawCharts(dayRows);
@@ -287,7 +289,11 @@ function chartsHtml(rows,D){
   const wide=!D&&rows.length>30, w=wide?Math.max(rows.length*9,600)+'px':'auto';
   const note=f=>f.k?'<p class="ch-k">'+(f.kn?'<span class="ik-neg">✕</span> '+f.kn:'<span class="ik-full">★</span> '+f.k)+'</p>':'';
   const leg='<div class="ch-leg"><span class="lbl">Tanda di grafik:</span><span><b class="ik-full">★</b> mendukung penuh</span><span><b class="ik-part">☆</b> mendukung sebagian</span><span><b class="ik-neg">✕</b> menghambat</span><span class="muted">tanpa tanda = netral</span></div>';
-  return '<section class="charts" aria-label="Grafik faktor per jam">'+leg+FACTORS.map(f=>'<div class="ch'+(f.wide?' wide':'')+(f.tall?' tall':'')+(f.all?' all':'')+'"><h3>'+(D&&f.tD||f.t)+'<span>'+(D&&f.uD||f.u)+'</span></h3>'+note(f)+'<div class="chart-scroll"><div class="cv" style="min-width:'+w+'"><canvas id="ch-'+f.id+'" role="img" aria-label="Grafik '+(D&&f.tD||f.t)+(D?' per hari':' per jam')+'"></canvas></div></div></div>').join('')+'</section>';
+  const card=f=>'<div class="ch'+(f.wide?' wide':'')+(f.tall?' tall':'')+(f.all?' all':'')+'"><h3>'+(D&&f.tD||f.t)+'<span>'+(D&&f.uD||f.u)+'</span></h3>'+note(f)+'<div class="chart-scroll"><div class="cv" style="min-width:'+w+'"><canvas id="ch-'+f.id+'" role="img" aria-label="Grafik '+(D&&f.tD||f.t)+(D?' per hari':' per jam')+'"></canvas></div></div></div>';
+  const rest=FACTORS.filter(f=>f.id!=='skor');
+  return '<section class="charts" aria-label="Grafik aktivitas">'+card(FACTORS[0])+'</section>'
+    +'<details class="ch-more" id="ch-more"'+(st.fxOpen?' open':'')+'><summary>Rincian faktor <span class="muted">('+rest.length+' grafik)</span></summary>'
+    +'<section class="charts" aria-label="Grafik faktor">'+leg+rest.map(card).join('')+'</section></details>';
 }
 const shadePlugin={id:'shade',beforeDatasetsDraw(ch,_,o){
   const rows=o&&o.rows; if(!rows) return; const a=ch.chartArea,x=ch.scales.x; if(!a||!x) return;
@@ -335,7 +341,9 @@ function drawCharts(rows,D){
   mk('laju',[bar(D?'Laju maks':'Laju',rows.map(r=>r.rate==null?null:Math.round(r.rate*100)),rows.map(r=>r.rate>0?COL.teal:COL.gold))]);
   mk('waktu',[bar(D?'Mayor':'Solunar',rows.map(r=>r.ptSol),COL.spruce,{stack:'w'}),bar(D?'Minor':'Fajar/senja',rows.map(r=>r.ptLight),COL.gold,{stack:'w'})],Object.assign({scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,min:0,max:D?5:4,ticks:{stepSize:1},grid:{color:COL.grid}}}},legend));
   mk('bulan',[line('Terang bulan',rows.map(r=>Math.round(r.phase.illum*100)),COL.gold,{fill:true,tension:0})],{scales:{x:{grid:{color:COL.grid}},y:{min:0,max:100,grid:{color:COL.grid}}}});
-  mk('tekanan',[line('Tekanan',rows.map(r=>r.p),COL.blue)]);
+  { const pv=rows.map(r=>r.p).filter(v=>v!=null&&isFinite(v)), lo=pv.length?Math.min(...pv):1005, hi=pv.length?Math.max(...pv):1015, mid=(lo+hi)/2, half=Math.max(5,(hi-lo)/2+1);
+    const stp=half>8?5:2;
+    mk('tekanan',[line('Tekanan',rows.map(r=>r.p),COL.blue)],{scales:{y:{min:Math.floor((mid-half)/stp)*stp,max:Math.ceil((mid+half)/stp)*stp,ticks:{stepSize:stp}}}}); }
   mk('sst',[line('Suhu air',rows.map(r=>r.sst),COL.tomato)]);
   mk('angin',[line('Angin',rows.map(r=>r.wind),COL.spruce),line('Hembusan',rows.map(r=>r.gust),COL.muted,{borderDash:[4,3],borderWidth:1.5})],Object.assign({scales:{x:{grid:{color:COL.grid}},y:{min:0,grid:{color:COL.grid}}}},legend));
   mk('gel',[line('Gelombang',rows.map(r=>r.wave),COL.blue,{fill:true})],{scales:{x:{grid:{color:COL.grid}},y:{min:0,grid:{color:COL.grid}}}});
@@ -354,6 +362,7 @@ function csv(){
 /*PETA*/
 /*LAUT*/
 /*NAVI*/
+/*KALENDER*/
 const TABS=['pasut','ikan','cuaca','peta','seting'], PANEL={ikan:'data',pasut:'pasut',cuaca:'cuaca',peta:'peta',seting:'seting'};
 function showTab(t){
   if(!TABS.includes(t)) t='pasut';
@@ -369,9 +378,9 @@ function showTab(t){
 document.addEventListener('click',e=>{
   const tb=e.target.closest('[role="tab"]'); if(tb){ showTab(tb.dataset.tab); return; }
   const go=e.target.closest('[data-go]'); if(go){ showTab(go.dataset.go); return; }
-  const pd=e.target.closest('[data-psday]'); if(pd){ psGoDay(pd.dataset.psday); if(pd.tagName==='TR'){ const s=$('#pasut .dstrip'); if(s&&s.scrollIntoView) s.scrollIntoView({block:'start'}); } return; }
   const pst=e.target.closest('[data-psstep]'); if(pst){ const i=Math.round((Date.parse(ps.day+'T00:00:00Z')-ps.d0)/DAY)+(+pst.dataset.psstep); if(i>=0&&i<PS_DAYS) psGoDay(new Date(ps.d0+i*DAY).toISOString().slice(0,10)); return; }
-  const d=e.target.closest('[data-day]'); if(d){ st.day=d.dataset.day; renderData(); return; }
+  const kd=e.target.closest('[data-kal]'); if(kd){ pilihTanggal(kd.dataset.kal,'kal'); return; }
+  const d=e.target.closest('[data-day]'); if(d){ st.day=d.dataset.day; pilihTanggal(d.dataset.day,'ikan'); renderData(); return; }
   const o=e.target.closest('[data-open]'); if(o){ openDay(o.dataset.open); return; }
   const td=e.target.closest('[data-tkdel]'); if(td){ tkDel(td.dataset.tkdel); return; }
   const b=e.target.closest('[data-act]'); if(!b) return;
@@ -383,6 +392,8 @@ document.addEventListener('click',e=>{
   if(b.dataset.act==='peta-gaya') setGaya(b.dataset.gaya);
   if(b.dataset.act==='peta-pusat'&&pm.map&&st.spot) pm.map.setView([st.spot.la,st.spot.lo],Math.max(pm.map.getZoom(),11));
   if(b.dataset.act==='peta-saya'&&pm.map&&st.gps) pm.map.setView([st.gps.lat,st.gps.lon],Math.max(pm.map.getZoom(),11));
+  if(b.dataset.act==='kal-prev'||b.dataset.act==='kal-next'){ const dm=b.dataset.act==='kal-prev'?-1:1, x=new Date(Date.UTC(kal.y,kal.m+dm,1)); kal.y=x.getUTCFullYear(); kal.m=x.getUTCMonth(); renderKalender(); const f=$('[data-act='+b.dataset.act+']'); if(f) f.focus(); return; }
+  if(b.dataset.act==='kal-today'){ pilihTanggal(kalToday(),'kal'); const f=$('#kal [aria-current=date]'); if(f) f.focus(); return; }
   if(b.dataset.act==='csv') csv();
   if(b.dataset.act==='siap') siapMelaut();
   if(b.dataset.act==='sheet') sheetOpen();
@@ -391,13 +402,13 @@ document.addEventListener('click',e=>{
   if(b.dataset.act==='tk-csv') tkCsv();
 });
 document.addEventListener('keydown',e=>{ if(e.target.getAttribute&&e.target.getAttribute('role')==='tab'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){ const i=TABS.indexOf(st.tab), n=TABS[(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length]; showTab(n); $('#tab-'+n).focus(); e.preventDefault(); return; }
-  const pr=e.target.closest&&e.target.closest('tr[data-psday]'); if(pr&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); psGoDay(pr.dataset.psday); return; }
    const o=e.target.closest&&e.target.closest('[data-open]'); if(o&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); openDay(o.dataset.open); } });
 document.addEventListener('change',e=>{
   if(e.target.id==='only-act'){ st.onlyActive=e.target.checked; renderData(); }
   if(e.target.id==='spot-sel'){ const s=SPOTS.find(x=>x.id===e.target.value); if(s) chooseSpot(s); }
   if(e.target.id==='cm-sel') setCm(e.target.value);
 });
+document.addEventListener('toggle',e=>{ if(e.target&&e.target.id==='ch-more'){ st.fxOpen=e.target.open; if(e.target.open) charts.forEach(c=>{ try{ c.resize(); }catch(_){} }); } },true);
 document.addEventListener('input',e=>{ if(e.target.id==='cm-day') setCmDay(e.target.value); });
 document.addEventListener('submit',e=>{ if(e.target.id==='tk-form'){ e.preventDefault(); tkSave(e.target); } });
 function chooseSpot(s){
@@ -410,6 +421,7 @@ $('#btn-gps').addEventListener('click',()=>{ st.manual=false; store.set('pilihan
 const saved=store.get('pilihan'), lastGps=store.get('gps');
 if(saved){ const s=SPOTS.find(x=>x.id===saved); if(s){ st.spot=s; st.manual=true; } }
 if(lastGps&&isFinite(lastGps.lat)){ st.gps=lastGps; st.auto=pickSpot(SPOTS,lastGps.lat,lastGps.lon); if(!st.spot) st.spot=st.auto.spot; }
+st.sel=kalToday();
 renderLoc(); renderData(); if(st.spot) load();
 showTab('pasut');
 locate();

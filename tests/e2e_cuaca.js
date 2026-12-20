@@ -17,7 +17,7 @@ for(const [w,h] of [[390,844],[1280,900]]){
  await p.goto('file://'+path.resolve('samudra.html')); await p.waitForSelector('#ps-chart');
  await p.click('#tab-cuaca'); await p.waitForSelector('.now-t');
  console.log(w,'cuaca now:',(await p.textContent('.now')).replace(/\s+/g,' ').slice(0,200));
- console.log(' jam',await p.$$eval('.hcell',c=>c.length),'| hari',await p.$$eval('table.wx-days tbody tr',c=>c.length),'| aqi',(await p.textContent('.aqi'))+' '+(await p.textContent('.aqi + .tag')));
+ console.log(' jam',await p.$$eval('.hcell',c=>c.length),'| tabel hari dihapus?',(await p.$$('table.wx-days')).length===0,'| aqi',(await p.textContent('.aqi'))+' '+(await p.textContent('.aqi + .tag')));
  
  console.log(' sisa menu (harus 0 false):',await p.$$eval('.seg,[data-wx],details.wh,iframe',e=>e.length),(await p.textContent('#cuaca')).includes('Weahunter'));
  console.log(' panel ikan hidden?',await p.$eval('#data',e=>e.hidden));

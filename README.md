@@ -8,9 +8,9 @@ Situs: https://samudra-laut.netlify.app
 
 | Menu | Isi |
 |---|---|
-| Pasang surut | Grafik 30 hari yang bisa digeser, jam pasang dan surut, penanda jam ikan aktif. Analisis harmonik 92 hari dari Open-Meteo, dengan koreksi waktu per titik dari stasiun pasut IOC. |
-| Aktivitas | Skor 0–10 per jam dan per hari dari arus pasut, solunar, fase bulan, fajar/senja, tekanan udara, suhu air, angin/ombak, hujan, dan klorofil satelit (Copernicus). Baris "Kondisi" menjelaskan alasannya (✓ pendukung, ✗ penghambat, ♦ mirip pola tangkapan Anda); grafik faktor diberi tanda ★ ☆ ✕. Status keamanan memakai penilaian yang lebih ketat antara model dan prakiraan BMKG. Saran kedalaman umpan dari profil suhu dan termoklin. Catatan tangkapan disimpan di perangkat, lengkap dengan kondisi saat itu dan ringkasan pola. |
-| Cuaca | Kartu peringatan resmi BMKG (perairan titik terpilih dan lepas pantai, cek silang gelombang), kondisi sekarang, 24 jam, 16 hari, kualitas udara. |
+| Kalender mancing | Paling atas: kalender bulanan (minggu mulai Senin) dengan bentuk bulan per hari, bingkai emas untuk fase utama, dan garis penilaian: skor harian Aktivitas untuk 7 hari yang ada datanya (Sangat aktif / Aktif / Tidak aktif), di luar itu perkiraan dari fase bulan (garis putus-putus). Tanggal terpilih awalnya hari ini; ketuk tanggal lain dan grafik pasang surut, Aktivitas (per jam), Cuaca (prakiraan tanggal itu), serta tanggal data laut di Peta ikut. Di bawahnya grafik pasang surut 30 hari yang bisa digeser (tombol ‹ › per hari), jam pasang dan surut, dan chip jam ikan aktif. Koreksi waktu per titik dari stasiun pasut IOC. |
+| Aktivitas | Skor 0–10 per jam dan per hari dari arus pasut, solunar, fase bulan, fajar/senja, tekanan udara, suhu air, angin/ombak, hujan, dan klorofil satelit (Copernicus). Grafik skor tampil di atas, sembilan grafik faktor dilipat di "Rincian faktor". Baris "Kondisi" menjelaskan alasannya (✓ pendukung, ✗ penghambat, ♦ mirip pola tangkapan Anda); grafik faktor diberi tanda ★ ☆ ✕. Status keamanan memakai penilaian yang lebih ketat antara model dan prakiraan BMKG. Saran kedalaman umpan dari profil suhu dan termoklin. Catatan tangkapan disimpan di perangkat, lengkap dengan kondisi saat itu dan ringkasan pola. |
+| Cuaca | Kartu peringatan resmi BMKG (perairan titik terpilih dan lepas pantai, cek silang gelombang), kondisi sekarang (angin, hembusan, hujan, UV), 24 jam, prakiraan tanggal yang dipilih di Kalender mancing (hingga 16 hari), dan kualitas udara satu baris. |
 | Peta | Kontur kedalaman (isobath) dan relief dasar laut, ketuk titik laut untuk kedalaman dan kondisi air (Open-Meteo + Copernicus: klorofil, suhu per kedalaman, arus, gelombang, kedalaman umpan, cek silang gelombang antarsumber). Lapisan data laut Copernicus dengan penggeser tanggal (prakiraan 10 hari untuk arus, suhu, gelombang). Zona potensi ikan: gabungan front suhu, front dan kadar klorofil, tepi paparan/tubir, dan arus, dengan tanda Z1–Z3. Profil kedalaman A→B. Tombol layar penuh dengan panel bawah berisi pilihan data laut, gaya, legenda, dan kondisi air. Navigasi: tuju titik dari posisi GPS (arah, kompas magnetik WMM-2025, jarak km, perkiraan tiba, penyimpangan, alarm tiba, layar tetap menyala), cek daratan/perairan dangkal sepanjang rute dengan titik belok otomatis (A* di grid BATNAS), titik tersimpan, pulang ke dermaga, titik singgah, mode kompas, rekam jejak + GPX. |
 | Pengaturan | Pilih titik mancing atau pakai GPS. "Siapkan untuk melaut": simpan prakiraan, BMKG, Copernicus, dan ubin peta di sekitar titik agar terbuka tanpa sinyal. |
 
@@ -32,7 +32,7 @@ Menu Pasang surut, Aktivitas, dan Cuaca tetap memerlukan internet untuk data pra
 ## Struktur
 
 ```
-src/        kode sumber (template.html, app.js, logic.js, tides.js, kontur.js, ...)
+src/        kode sumber (template.html, app.js, logic.js, tides.js, kontur.js, kalender.js, ...)
             src/*.edge.js = Netlify Edge Functions (/api/kontur, /api/kedalaman, /api/cmems, /api/bmkg, /api/zona)
 vendor/     Chart.js dan Leaflet (diinline saat build)
 assets/     ikon aplikasi
