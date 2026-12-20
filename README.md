@@ -11,7 +11,7 @@ Situs: https://samudra-laut.netlify.app
 | Pasang surut | Grafik 30 hari yang bisa digeser, jam pasang dan surut, penanda jam ikan aktif. Analisis harmonik 92 hari dari Open-Meteo, dengan koreksi waktu per titik dari stasiun pasut IOC. |
 | Aktivitas | Skor 0–10 per jam dan per hari dari arus pasut, solunar, fase bulan, fajar/senja, tekanan udara, suhu air, angin/ombak, hujan, dan klorofil satelit (Copernicus). Baris "Kondisi" menjelaskan alasannya (✓ pendukung, ✗ penghambat, ♦ mirip pola tangkapan Anda); grafik faktor diberi tanda ★ ☆ ✕. Status keamanan memakai penilaian yang lebih ketat antara model dan prakiraan BMKG. Saran kedalaman umpan dari profil suhu dan termoklin. Catatan tangkapan disimpan di perangkat, lengkap dengan kondisi saat itu dan ringkasan pola. |
 | Cuaca | Kartu peringatan resmi BMKG (perairan titik terpilih dan lepas pantai, cek silang gelombang), kondisi sekarang, 24 jam, 16 hari, kualitas udara. |
-| Peta | Kontur kedalaman (isobath) dan relief dasar laut, ketuk titik laut untuk kedalaman dan kondisi air (Open-Meteo + Copernicus: klorofil, suhu per kedalaman, arus, gelombang, kedalaman umpan, cek silang gelombang antarsumber). Lapisan data laut Copernicus dengan penggeser tanggal (prakiraan 10 hari untuk arus, suhu, gelombang). Zona potensi ikan: gabungan front suhu, front dan kadar klorofil, tepi paparan/tubir, dan arus, dengan tanda Z1–Z3. Profil kedalaman A→B. Tombol layar penuh dengan panel bawah berisi pilihan data laut, gaya, legenda, dan kondisi air. |
+| Peta | Kontur kedalaman (isobath) dan relief dasar laut, ketuk titik laut untuk kedalaman dan kondisi air (Open-Meteo + Copernicus: klorofil, suhu per kedalaman, arus, gelombang, kedalaman umpan, cek silang gelombang antarsumber). Lapisan data laut Copernicus dengan penggeser tanggal (prakiraan 10 hari untuk arus, suhu, gelombang). Zona potensi ikan: gabungan front suhu, front dan kadar klorofil, tepi paparan/tubir, dan arus, dengan tanda Z1–Z3. Profil kedalaman A→B. Tombol layar penuh dengan panel bawah berisi pilihan data laut, gaya, legenda, dan kondisi air. Navigasi: tuju titik dari posisi GPS (arah, kompas magnetik WMM-2025, jarak km, perkiraan tiba, penyimpangan, alarm tiba, layar tetap menyala), cek daratan/perairan dangkal sepanjang rute dengan titik belok otomatis (A* di grid BATNAS), titik tersimpan, pulang ke dermaga, titik singgah, mode kompas, rekam jejak + GPX. |
 | Pengaturan | Pilih titik mancing atau pakai GPS. "Siapkan untuk melaut": simpan prakiraan, BMKG, Copernicus, dan ubin peta di sekitar titik agar terbuka tanpa sinyal. |
 
 ## Peta offline Jawa Timur
@@ -59,6 +59,7 @@ node tests/e2e_kontur.js file://$PWD/samudra.html
 node tests/e2e_laut.js http://localhost:8777/   # BMKG, klorofil, umpan, zona, catatan tangkapan (situs lokal)
 node tests/e2e_siap.js http://localhost:8777/   # simpan ubin offline lewat service worker
 node tests/e2e_fs.js file://$PWD/samudra.html  # tombol layar penuh (Fullscreen API dan cadangan CSS)
+node tests/e2e_nav.js file://$PWD/samudra-offline-jatim.html  # navigasi dengan GPS tiruan bergerak
 ```
 
 ## Sumber data
@@ -74,7 +75,7 @@ node tests/e2e_fs.js file://$PWD/samudra.html  # tombol layar penuh (Fullscreen 
 - IOC Sea Level Station Monitoring Facility (validasi koreksi waktu pasut)
 - OpenStreetMap contributors (peta jalan)
 
-Peta dan kontur menggambarkan bentuk umum dasar laut (sel sekitar 450 m) dan **tidak untuk navigasi**. Skor aktivitas ikan, zona potensi ikan, dan saran kedalaman umpan adalah perkiraan. Untuk keselamatan, peringatan resmi BMKG yang menjadi acuan.
+Peta dan kontur menggambarkan bentuk umum dasar laut (sel sekitar 450 m) dan **tidak untuk navigasi**. Skor aktivitas ikan, zona potensi ikan, dan saran kedalaman umpan adalah perkiraan. Untuk keselamatan, peringatan resmi BMKG yang menjadi acuan. Navigasi adalah bantu arah, bukan alat navigasi resmi.
 
 Samudra dibangun ulang dari nol (clean-room). Tidak memakai kode, nama, logo, atau aset aplikasi lain.
 

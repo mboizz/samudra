@@ -353,6 +353,7 @@ function csv(){
 /*PASUT*/
 /*PETA*/
 /*LAUT*/
+/*NAVI*/
 const TABS=['pasut','ikan','cuaca','peta','seting'], PANEL={ikan:'data',pasut:'pasut',cuaca:'cuaca',peta:'peta',seting:'seting'};
 function showTab(t){
   if(!TABS.includes(t)) t='pasut';

@@ -277,7 +277,7 @@ function zonaPop(n,v,P,la,lo){
     +r('Kedalaman',P.dep!=null?Math.round(P.dep).toLocaleString('id-ID')+' m'+(P.slope!=null&&P.slope>=20?' <small>tubir</small>':''):'—')
     +r('Arus',P.cv!=null?fx1(P.cv)+' km/j':'—')
     +r('Suhu permukaan',isFinite(P.sst)?fx1(P.sst)+' °C':'—')
-    +'<p class="muted" style="margin-top:4px">Front = batas dua massa air; plankton dan ikan kecil berkumpul di sini, lalu ikan besar ikut.</p></div>';
+    +'<p class="muted" style="margin-top:4px">Front = batas dua massa air; plankton dan ikan kecil berkumpul di sini, lalu ikan besar ikut.</p>'+nvTapActs(la,lo,'Zona '+n)+'</div>';
 }
 
 /* ---------- Siapkan untuk melaut: simpan data dan ubin peta agar terbuka tanpa sinyal ---------- */
@@ -362,7 +362,7 @@ function tkHtml(){
       +(P.ikan.length?'<li>Paling banyak: '+P.ikan.map(([k,v])=>esc(k)+' ('+v+')').join(', ')+'</li>':'')+'</ul>'
       +(P.n>=5&&P.ciri.length?'<p class="xs muted">Jam yang cocok dengan pola ini diberi tanda ♦ di baris Kondisi per jam.</p>':'<p class="xs muted">Setelah 5 catatan, jam yang cocok dengan pola Anda diberi tanda ♦.</p>')+'</div>'; }
   else if(L0.length) h+='<p class="xs muted">Pola tangkapan muncul setelah 3 catatan yang waktunya ada di data prakiraan.</p>';
-  if(L0.length) h+='<ul class="tk-list">'+L0.slice().sort((a,b)=>b.t-a.t).slice(0,8).map(x=>'<li><div><b>'+esc(x.ikan)+'</b> '+(x.jml?x.jml+' ekor':'')+(x.kg?' · '+n1(x.kg)+' kg':'')+(x.dalam!=null&&x.dalam!==''?' · '+x.dalam+' m':'')+'<br><span class="xs muted">'+esc(x.tl)+' · '+esc(x.lokasi||'')+(x.snap?' · skor '+n1(x.snap.score):'')+(x.umpan?' · '+esc(x.umpan):'')+'</span></div><button class="tk-del" data-tkdel="'+x.id+'" aria-label="Hapus catatan '+esc(x.ikan)+'">✕</button></li>').join('')+'</ul>'+(L0.length>8?'<p class="xs muted">'+(L0.length-8)+' catatan lama ada di CSV.</p>':'');
+  if(L0.length) h+='<ul class="tk-list">'+L0.slice().sort((a,b)=>b.t-a.t).slice(0,8).map(x=>'<li><div><b>'+esc(x.ikan)+'</b> '+(x.jml?x.jml+' ekor':'')+(x.kg?' · '+n1(x.kg)+' kg':'')+(x.dalam!=null&&x.dalam!==''?' · '+x.dalam+' m':'')+'<br><span class="xs muted">'+esc(x.tl)+' · '+esc(x.lokasi||'')+(x.snap?' · skor '+n1(x.snap.score):'')+(x.umpan?' · '+esc(x.umpan):'')+'</span></div>'+(x.lat!=null?'<button class="tk-go" data-act="nv-go" data-lat="'+x.lat+'" data-lon="'+x.lon+'" data-n="'+esc('Tangkapan '+x.ikan)+'" aria-label="Tuju lokasi tangkapan '+esc(x.ikan)+'">➤</button>':'')+'<button class="tk-del" data-tkdel="'+x.id+'" aria-label="Hapus catatan '+esc(x.ikan)+'">✕</button></li>').join('')+'</ul>'+(L0.length>8?'<p class="xs muted">'+(L0.length-8)+' catatan lama ada di CSV.</p>':'');
   return h+'<p class="xs muted">Catatan hanya tersimpan di perangkat ini.</p></section>';
 }
 function tkSave(f){

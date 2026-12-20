@@ -28,7 +28,7 @@ function fsCss(on){
   el.classList.toggle('peta-fs',on); document.documentElement.classList.toggle('peta-fs-on',on); fsSync();
 }
 /* Saat layar penuh, kontrol di bawah peta dipindah ke panel bawah yang bisa dibuka-tutup, lalu dikembalikan ke tempatnya */
-const SHEET_IDS=['peta-cond','cm-sel-g','cm-time','cm-leg','peta-gaya-g','btn-prof','peta-prof','peta-kt'];
+const SHEET_IDS=['nav-card','peta-cond','cm-sel-g','cm-time','cm-leg','peta-gaya-g','btn-prof','peta-prof','peta-kt'];
 function sheetMove(on){
   const body=$('#sheet-body'), sh=$('#peta-sheet'); if(!body||!sh) return;
   if(on&&!pm.sheetHome){ pm.sheetHome=[]; SHEET_IDS.forEach(id=>{ const n=document.getElementById(id); if(!n) return; const c=document.createComment(id); n.parentNode.insertBefore(c,n); pm.sheetHome.push([n,c]); body.appendChild(n); }); }
@@ -74,7 +74,7 @@ function initPeta(){
   map.attributionControl.setPrefix('');
   pm.map=map; if(location.hash==='#uji') window.__pm=pm;
   refreshPeta(true);
-  loadKontur(); loadLocal();
+  loadKontur(); loadLocal(); nvInit();
 }
 /* Grid offline Jawa Timur: tertanam di berkas HTML (versi offline) atau berkas data situs (di-cache service worker) */
 async function loadLocal(){
@@ -108,7 +108,7 @@ async function tapDepth(ll){
   const id=++pm.depthReq, lat=ll.lat, lon=((ll.lng+540)%360)-180; pm.lastTap=ll;
   const head='<div class="pop"><span class="num">'+lat.toFixed(4)+', '+lon.toFixed(4)+'</span><br>';
   let dep='<span class="muted">Mengambil kedalaman…</span>', cond='', v=null;
-  const show=()=>{ if(id===pm.depthReq) pop.setContent(head+dep+cond+'</div>'); };
+  const show=()=>{ if(id===pm.depthReq) pop.setContent(head+dep+cond+nvTapActs(lat,lon)+'</div>'); };
   const pop=L.popup({maxWidth:260,autoPanPadding:[12,12]}).setLatLng(ll).setContent(head+dep+'</div>').openOn(pm.map);
   const gv=pm.grid?ktSample(pm.grid,lat,lon):null;
   if(gv!=null){ v=gv; const bat=pm.grid.local&&pm.grid.bLon&&lon<=pm.grid.bLon; dep=depthHtml(gv)+'<br><span class="muted">'+(bat?'BATNAS (BIG), sel ±180 m':'ETOPO 2022, sel ±450 m')+'</span>'; }
@@ -275,7 +275,7 @@ function renderPeta(){
   if(!box.dataset.ready){
     box.innerHTML='<section class="card map-card"><p class="tide-loc"><span aria-hidden="true">📍</span> <span id="peta-loc"></span></p>'
       +'<div id="peta-box" class="peta-box"><div id="peta-map" class="map" role="region" aria-label="Peta kontur bawah laut"></div>'
-      +'<div id="peta-sheet" class="peta-sheet" hidden><button type="button" class="sheet-h" data-act="sheet" aria-expanded="false" aria-controls="sheet-body"><span>Data laut, gaya, dan kondisi air</span><span class="sheet-ar" aria-hidden="true">▴</span></button><div id="sheet-body" class="sheet-body" hidden></div></div></div>'
+      +'<div id="peta-sheet" class="peta-sheet" hidden><button type="button" class="sheet-h" data-act="sheet" aria-expanded="false" aria-controls="sheet-body"><span>Navigasi, data laut, dan kondisi air</span><span class="sheet-ar" aria-hidden="true">▴</span></button><div id="sheet-body" class="sheet-body" hidden></div></div></div>'
       +'<div id="peta-cond" class="cw-panel" hidden aria-live="polite"></div>'
       +'<p id="peta-kt" class="kt-status muted" role="status"></p>'
       +'<div id="peta-gaya-g" class="seg-gaya" role="group" aria-label="Gaya peta kontur"><span>Gaya</span><button data-act="peta-gaya" data-gaya="pita">Pita warna</button><button data-act="peta-gaya" data-gaya="relief">Relief</button></div>'
@@ -284,10 +284,11 @@ function renderPeta(){
       +'<div id="cm-leg" class="cm-leg" hidden></div>'
       +'<div class="actions"><button data-act="peta-profil" id="btn-prof">Profil kedalaman</button><button data-act="peta-pusat">Ke titik terpilih</button>'+(st.gps?'<button data-act="peta-saya">Ke posisi saya</button>':'')+'<button data-act="siap">Siapkan untuk melaut</button></div><div class="siap-st" aria-live="polite"></div>'
       +'<div id="peta-prof" hidden></div>'
+      +'<div id="nav-card" class="nav-card"></div>'
       +'<details class="legend-d"><summary>Legenda kontur</summary><div id="kt-legbox"></div></details></section>';
     box.dataset.ready='1';
   }
-  initPeta(); gayaUI(); cmUI();
+  initPeta(); gayaUI(); cmUI(); if(pm.map){ nvSavedDraw(); nvCard(); nvHud(); }
   if(pm.map){ setTimeout(()=>{ pm.map.invalidateSize(); loadKontur(); },0); refreshPeta(false); }
 }
 function gayaUI(){
