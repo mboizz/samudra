@@ -242,12 +242,25 @@ tr.kd-click{cursor:pointer}
 .kal-note{font-size:12px;color:var(--warn)}
 @media (min-width:700px){.kal .kal-c{height:68px}}
 tr.is-sel .c-dt{box-shadow:inset 4px 0 0 var(--spruce)}.sel-line{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sos-b{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700;letter-spacing:.04em}header{align-items:center}
+.sos-dlg{border:0;border-radius:14px;padding:16px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--panel);color:var(--text)}.sos-dlg::backdrop{background:rgba(15,31,24,.6)}
+.sos-dlg .sos-115{display:flex;justify-content:center;background:var(--bad);border-color:var(--bad);color:#fff;min-height:56px;font-size:18px;margin-top:8px}
+.sos-box{background:var(--bg);border-radius:10px;padding:10px 12px;margin:10px 0}.sos-pos{font-size:20px;font-weight:600;color:var(--spruce)}
+.sos-k{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.sos-k b{grid-column:1/-1}.sos-k .btn{justify-content:center;padding:0 6px}.sos-ta{width:100%;margin-top:8px;font:inherit;font-size:13px}
+.jk-bar{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10000;max-width:560px;margin:0 auto;background:var(--spruce);color:var(--on-spruce);border-radius:12px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.35);font-size:14px}
+.jk-bar.jk-alarm{background:var(--bad)}.jk-b{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.jk-b button{flex:1 1 auto;border-color:currentColor;color:inherit;min-height:44px}.jk-bar .xs{opacity:.9}body.ada-jk main{padding-bottom:150px}
+.jk-set{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}.jk-set input{width:84px;min-height:44px;font:inherit;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:#FBF7EC;color:var(--text)}
+.tk-form select{flex:none}details.br{margin-top:0;padding:4px 14px}details.br>summary,details.sk>summary{min-height:44px;display:flex;align-items:center}details.br>summary::after,details.sk>summary::after{content:'+';margin-left:auto;font-size:20px}details[open].br>summary::after,details[open].sk>summary::after{content:'−'}details.br[open]{padding-bottom:14px}
+.br-in{margin-bottom:10px}.br-l,.bd-l,.sk-l{list-style:none;margin:8px 0;padding:0}.br-l li,.bd-l li{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px}.br-l .br-1{border:2px solid var(--spruce)}
+.br-j{display:flex;align-items:center;justify-content:space-between;gap:8px}.br-j b.num{font-size:22px;color:var(--spruce)}.br-g{color:var(--warn)}
+.bd-s{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:14px}.bd-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}.bd-k dt{font-size:12px;color:var(--muted)}.bd-k dd{margin:0;font-weight:600;font-size:14px}
+.sk-l li{margin-bottom:10px}.sk-h{display:flex;justify-content:space-between;gap:8px;font-size:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-<header><h1>Samudra</h1></header>
+<header><h1>Samudra</h1><button type="button" class="sos-b" data-act="sos" aria-label="Darurat: kirim posisi dan telepon Basarnas">SOS</button></header>
 
 
 
@@ -280,6 +293,21 @@ tr.is-sel .c-dt{box-shadow:inset 4px 0 0 var(--spruce)}.sel-line{margin-top:8px;
     <label>Alarm tiba dalam radius (m)<input type="number" id="nav-radius" min="20" max="2000" step="10" inputmode="numeric"></label>
     <label class="tk-w nv-chk"><input type="checkbox" id="nav-suara"> Bunyi dan getar saat tiba</label>
   </div></div>
+</section>
+<section class="card" aria-labelledby="dr-h">
+  <h2 id="dr-h">Kontak darurat</h2>
+  <p class="sm muted">Dipakai tombol SOS. Hanya tersimpan di HP ini dan tidak ikut berkas cadangan.</p>
+  <div class="tk-form"><div class="tk-g">
+    <label>Nama kontak 1<input id="dr-n0" maxlength="40" autocomplete="off"></label>
+    <label>Nomor HP kontak 1<input id="dr-t0" type="tel" maxlength="20" autocomplete="off" placeholder="0812…"></label>
+    <label>Nama kontak 2<input id="dr-n1" maxlength="40" autocomplete="off"></label>
+    <label>Nomor HP kontak 2<input id="dr-t1" type="tel" maxlength="20" autocomplete="off" placeholder="0812…"></label>
+    <label>Nama atau ciri perahu<input id="dr-perahu" maxlength="60" autocomplete="off" placeholder="mis. perahu biru, mesin tempel"></label>
+    <label>Jumlah orang<input id="dr-orang" type="number" min="1" max="99" inputmode="numeric"></label>
+  </div></div><p id="dr-st" role="status" aria-live="polite"></p>
+</section>
+<section class="card" id="pasang" aria-labelledby="pasang-h" hidden>
+  <h2 id="pasang-h">Pasang di layar utama</h2><div id="pasang-isi" aria-live="polite"></div>
 </section>
 <section class="card" aria-labelledby="siap-h">
   <h2 id="siap-h">Persiapan melaut</h2>

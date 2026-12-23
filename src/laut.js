@@ -394,7 +394,7 @@ function tkHtml(){
       +'<label>Jumlah (ekor)<input type="number" name="jml" min="1" max="999" value="1" inputmode="numeric"></label>'
       +'<label>Berat total (kg)<input type="number" name="kg" min="0" max="9999" step="0.1" inputmode="decimal"></label>'
       +'<label>Kedalaman umpan (m)<input type="number" name="dalam" min="0" max="2000" step="1" inputmode="numeric"></label>'
-      +'<label class="tk-w">Umpan / teknik<input name="umpan" maxlength="60" placeholder="mis. jigging 40 g, umpan hidup"></label>'
+      +'<label class="tk-w">Umpan / teknik<input name="umpan" list="tk-umpan" maxlength="60" placeholder="mis. jigging 40 g, umpan hidup"></label><datalist id="tk-umpan">'+[...new Set(L0.map(x=>x.umpan).filter(Boolean))].slice(-20).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'
       +'<label class="tk-w">Catatan<input name="cat" maxlength="140"></label></div>'
       +'<p class="xs muted">Kondisi saat itu (skor, pasang surut, bulan, cahaya, klorofil) ikut disimpan otomatis bila waktunya ada di data prakiraan.</p>'
       +'<div class="actions"><button type="submit">Simpan</button><button type="button" data-act="tk-batal">Batal</button></div></form>';
@@ -407,6 +407,7 @@ function tkHtml(){
       +(P.ikan.length?'<li>Paling banyak: '+P.ikan.map(([k,v])=>esc(k)+' ('+v+')').join(', ')+'</li>':'')+'</ul>'
       +(P.n>=5&&P.ciri.length?'<p class="xs muted">Jam yang cocok dengan pola ini diberi tanda ♦ di baris Kondisi per jam.</p>':'<p class="xs muted">Setelah 5 catatan, jam yang cocok dengan pola Anda diberi tanda ♦.</p>')+'</div>'; }
   else if(L0.length) h+='<p class="xs muted">Pola tangkapan muncul setelah 3 catatan yang waktunya ada di data prakiraan.</p>';
+  h+=skHtml(L0);
   if(L0.length) h+='<ul class="tk-list">'+L0.slice().sort((a,b)=>b.t-a.t).slice(0,8).map(x=>'<li><div><b>'+esc(x.ikan)+'</b> '+(x.jml?x.jml+' ekor':'')+(x.kg?' · '+n1(x.kg)+' kg':'')+(x.dalam!=null&&x.dalam!==''?' · '+x.dalam+' m':'')+'<br><span class="xs muted">'+esc(x.tl)+' · '+esc(x.lokasi||'')+(x.snap?' · skor '+n1(x.snap.score):'')+(x.umpan?' · '+esc(x.umpan):'')+'</span></div>'+(x.lat!=null?'<button class="tk-go" data-act="nv-go" data-lat="'+x.lat+'" data-lon="'+x.lon+'" data-n="'+esc('Tangkapan '+x.ikan)+'" aria-label="Tuju lokasi tangkapan '+esc(x.ikan)+'">➤</button>':'')+'<button class="tk-del" data-tkdel="'+x.id+'" aria-label="Hapus catatan '+esc(x.ikan)+'">✕</button></li>').join('')+'</ul>'+(L0.length>8?'<p class="xs muted">'+(L0.length-8)+' catatan lama ada di CSV.</p>':'');
   return h+'<p class="xs muted">Catatan hanya tersimpan di perangkat ini.</p></section>';
 }

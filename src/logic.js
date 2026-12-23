@@ -231,4 +231,31 @@ function dailyRows(all){
       safe:worst.safe,safeWhy:reasons};
   });
 }
-if(typeof module!=='undefined') module.exports={bmGabung,bmBasi,chlPt,bmParse,bmWarnFor,bmAt,bmLevel,applyBmkg,dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal,AKTIF_MIN};
+/* Jam berangkat terbaik pada satu hari. o.jalan = lama perjalanan sekali jalan (jam), o.lama = lama memancing (jam). nowL = waktu lokal sekarang (ms).
+   Pilihan yang melewati jam Bahaya atau jam tanpa data angin dibuang. Urutan: keamanan, lalu skor ikan dikurangi perjalanan dalam gelap. */
+function berangkat(rows,day,nowL,o){
+  const H=3600000, by=new Map(rows.map(r=>[r.t,r])), d0=Date.parse(day+'T00:00:00Z'), rk={aman:0,waspada:1,bahaya:2}, C=[]; let bahaya=0, kurang=0;
+  const lap=(a,b)=>{ const L=[]; for(let t=Math.floor(a/H)*H;t<b;t+=H) L.push(by.get(t)||null); return L; };
+  const gelap=(a,b)=>{ if(b<=a) return false; for(const t of [a,b]){ const r=by.get(Math.floor(t/H)*H); if(r&&r.sunrise!=null&&(t<r.sunrise-1200000||t>r.sunset+1200000)) return true; } return false; };
+  for(let h=0;h<24;h++){ const t=d0+h*H; if(t<nowL) continue; const a=t+o.jalan*H, b=a+o.lama*H, p=b+o.jalan*H, L=lap(t,p);
+    if(L.some(r=>r&&r.safe==='bahaya')){ bahaya++; continue; } if(L.some(r=>!r||r.wind==null)){ kurang++; continue; }
+    const M=lap(a,b), w=L.reduce((x,r)=>rk[r.safe]>rk[x]?r.safe:x,'aman'), g=[]; if(gelap(t,a)) g.push('berangkat'); if(gelap(b,p)) g.push('pulang');
+    const skor=M.reduce((x,r)=>x+r.score,0)/M.length, G=L.map(r=>r.wave).filter(v=>v!=null);
+    C.push({t,a,b,pulang:p,pulangHari:Math.floor(p/DAY)>Math.floor(t/DAY),safe:w,why:[...new Set([].concat(...L.filter(r=>r.safe===w&&w!=='aman').map(r=>r.safeWhy.map(x=>x.replace(/^BMKG: /,'').replace(/ [\d,]+ (m|knot)$/,'')))))].filter(x=>!/petir/i.test(x)).slice(0,4),petir:L.some(r=>r.safeWhy.some(x=>/petir/i.test(x))),skor,aktif:M.filter(r=>r.aktif).length,jamMancing:M.length,angin:Math.max(...L.map(r=>r.wind)),gel:G.length?Math.max(...G):null,hujan:Math.max(0,...L.map(r=>r.rain||0)),gelap:g,nilai:skor-0.5*g.length}); }
+  /* jam berpetir selalu di bawah pilihan tanpa petir */
+  C.sort((x,y)=>rk[x.safe]-rk[y.safe]||x.petir-y.petir||y.nilai-x.nilai||x.t-y.t);
+  const pilih=[]; for(const c of C){ if(pilih.length<3&&pilih.every(q=>Math.abs(q.t-c.t)>=2*H)) pilih.push(c); }
+  return {pilih,bahaya,kurang};
+}
+/* Statistik catatan tangkapan per umpan dan per jenis ikan */
+const umpanKunci=s=>String(s||'').toLowerCase().replace(/(\d)\s*(gr?|gram)\b/g,'$1g').replace(/\s+/g,' ').trim();
+function tkStat(list){
+  if(!list||list.length<2) return null;
+  const grup=(kunci,nama,lawan)=>{ const G={}; list.forEach(x=>{ const k=kunci(x); if(!k) return; const g=G['k'+k]=G['k'+k]||{n:String(nama(x)).trim(),k:0,ekor:0,kg:0,D:[],c:{},p:{},l:{}}; const e=+x.jml||1; g.k++; g.ekor+=e; g.kg+=+x.kg||0; if(x.dalam!=null&&x.dalam!==''&&isFinite(x.dalam)) g.D.push(+x.dalam);
+      const s=x.snap||{}; if(s.light) g.c[s.light]=(g.c[s.light]||0)+1; if(s.tide==='naik'||s.tide==='turun') g.p[s.tide]=(g.p[s.tide]||0)+1; const l=lawan(x); if(l) g.l[l]=(g.l[l]||0)+e; });
+    /* "paling sering" hanya disebut bila minimal 3 catatan dan lebih dari separuhnya */
+    const sering=(o,n)=>{ const a=Object.entries(o).sort((x,y)=>y[1]-x[1])[0]; return a&&a[1]>=3&&a[1]>n/2?a[0]:null; }, top=o=>{ const a=Object.entries(o).sort((x,y)=>y[1]-x[1])[0]; return a?a[0]:null; };
+    return Object.values(G).map(g=>{ g.D.sort((a,b)=>a-b); return {n:g.n,k:g.k,ekor:g.ekor,kg:g.kg,dalam:g.D.length?g.D[g.D.length>>1]:null,cahaya:sering(g.c,g.k),pasut:sering(g.p,g.k),top:top(g.l)}; }).sort((a,b)=>b.ekor-a.ekor||b.k-a.k); };
+  return {n:list.length,kosong:list.filter(x=>!umpanKunci(x.umpan)).length,ikan:grup(x=>String(x.ikan||'').toLowerCase().trim(),x=>x.ikan,x=>x.umpan&&String(x.umpan).trim()),umpan:grup(x=>umpanKunci(x.umpan),x=>x.umpan,x=>x.ikan)};
+}
+if(typeof module!=='undefined') module.exports={berangkat,tkStat,bmGabung,bmBasi,chlPt,bmParse,bmWarnFor,bmAt,bmLevel,applyBmkg,dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal,AKTIF_MIN};

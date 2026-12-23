@@ -25,7 +25,7 @@ function nvWatch(on){
     if(!navigator.geolocation){ nv.msgT=Date.now(); nv.msg='Perangkat ini tidak punya GPS atau izin lokasi tidak tersedia.'; nvHud(); return false; }
     nv.watch=navigator.geolocation.watchPosition(nvFix,e=>{ nv.msg=e.code===1?'Izin lokasi ditolak. Aktifkan izin lokasi untuk Samudra di pengaturan browser.':'Sinyal GPS belum didapat. Pastikan GPS menyala dan langit terbuka.'; nvHud(); },{enableHighAccuracy:true,maximumAge:2000,timeout:30000});
   }
-  if(!on&&nv.watch!=null&&!nv.route.length&&!(nv.track&&nv.track.on)){ navigator.geolocation.clearWatch(nv.watch); nv.watch=null; }
+  if(!on&&nv.watch!=null&&!nv.route.length&&!nv.jk&&!nv.jkTunggu&&!(nv.track&&nv.track.on)){ navigator.geolocation.clearWatch(nv.watch); nv.watch=null; }
   return true;
 }
 function nvFix(p){
@@ -38,7 +38,7 @@ function nvFix(p){
   if(P.spd!=null&&P.spd>120) P.spd=null;
   nv.prev=nv.pos; nv.pos=P; nv.msg='';
   if(P.spd!=null){ nv.spd.push([P.t,P.spd]); nv.spd=nv.spd.filter(x=>P.t-x[0]<30000); }
-  st.gps={lat:P.lat,lon:P.lon};
+  st.gps={lat:P.lat,lon:P.lon,acc:P.acc,t:P.t}; jkFix(P);
   if(nv.route.length&&(!nv.legStart||jump)) nv.legStart={lat:P.lat,lon:P.lon};
   if(jump){ nv.spd=[]; if(nv.track&&nv.track.on&&nv.track.pts.length) nv.track.gap=1; }
   if(nv.route.length&&(!nv.check||!nv.checkPos||haversineKm(nv.checkPos.lat,nv.checkPos.lon,P.lat,P.lon)>0.5)) nvCheck();
@@ -61,7 +61,7 @@ function nvGo(lat,lon,n,keep){
 }
 function nvStop(){
   nv.route=[]; nv.i=0; nv.legStart=null; nv.arrived=false; nv.check=null; nv.hazard=null; nv.compass=false;
-  nvWatch(false); if(!(nv.track&&nv.track.on)) nvWake(false);
+  nvWatch(false); if(!nv.jk&&!(nv.track&&nv.track.on)) nvWake(false);
   nvDraw(); nvHud(); nvCard(); nvCompass();
 }
 function nvLeg(){ return nv.route[nv.i]||null; }
@@ -172,6 +172,7 @@ function nvDraw(fit){
   const P=nv.pos, T=nvLeg();
   if(nv.track&&nv.track.pts.length>1) L.polyline(nv.track.pts.map(x=>[x[0],x[1]]),{color:'#EE4129',weight:3,opacity:.8,interactive:false}).addTo(nv.layer);
   if(nv.showTrack&&nv.showTrack.length>1) L.polyline(nv.showTrack,{color:'#B5651D',weight:3,dashArray:'2 6',interactive:false}).addTo(nv.layer);
+  if(nv.jk){ L.circle([nv.jk.lat,nv.jk.lon],{radius:nv.jk.r,color:'#EE4129',weight:2,dashArray:'4 4',fillOpacity:.06,interactive:false}).addTo(nv.layer); }
   if(nv.route.length){
     const rest=nv.route.slice(nv.i), head=P?[P.lat,P.lon]:nv.legStart?[nv.legStart.lat,nv.legStart.lon]:null;
     if(head) L.polyline([head,[T.lat,T.lon]],{color:'#18412D',weight:4,opacity:.95,interactive:false}).addTo(nv.layer);
@@ -294,7 +295,7 @@ function nvTrackStop(){
     let tol=0.00002, pts=nvSimplify(t.pts,tol); while(pts.length>2000){ tol*=1.6; pts=nvSimplify(t.pts,tol); }
     const J={id:Date.now().toString(36),n:'Jejak '+d.getDate()+' '+BLN[d.getMonth()]+' '+pad(d.getHours())+'.'+pad(d.getMinutes()),t0:t.t0,t1:Date.now(),km:t.km,pts};
     if(!store.set('jejak',[J].concat(L0).slice(0,30))){ nvGpxUnduh(J); nv.msgT=Date.now(); nv.msg='Penyimpanan penuh: jejak ini tidak masuk daftar, tetapi diunduh sebagai berkas GPX. Hapus jejak lama untuk memberi ruang.'; } }
-  nv.track=null; nvWatch(false); if(!nv.route.length) nvWake(false); nvDraw(); nvHud(); nvCard();
+  nv.track=null; nvWatch(false); if(!nv.route.length&&!nv.jk) nvWake(false); nvDraw(); nvHud(); nvCard();
 }
 /* Douglas-Peucker sederhana (toleransi dalam derajat) */
 function nvSimplify(P,tol){
@@ -342,8 +343,9 @@ function nvCard(){
   }
   if(nv.msg) h+='<p class="nv-msg">'+esc(nv.msg)+'</p>';
   /* pulang & jejak */
-  h+='<div class="actions"><button type="button" data-act="nv-pulang">⚓ Pulang ke '+esc(dm?dm.n:'dermaga')+'</button><button type="button" data-act="nv-rec">'+(nv.track&&nv.track.on?'■ Berhenti merekam':'● Rekam jejak')+'</button><button type="button" data-act="nv-savepos">★ Simpan posisi saya</button></div>';
+  h+='<div class="actions"><button type="button" data-act="nv-pulang">⚓ Pulang ke '+esc(dm?dm.n:'dermaga')+'</button><button type="button" data-act="nv-rec">'+(nv.track&&nv.track.on?'■ Berhenti merekam':'● Rekam jejak')+'</button><button type="button" data-act="nv-savepos">★ Simpan posisi saya</button><button type="button" class="sos-b" data-act="sos">SOS</button></div>';
   if(dm&&dm.def) h+='<p class="xs muted">Dermaga diambil dari titik terpilih. Ketuk titik di peta atau tanda bintang lalu pilih “Jadikan dermaga” untuk menggantinya.</p>';
+  h+=jkKartu();
   /* titik tersimpan */
   if(S.length) h+='<div class="up-sub">Titik tersimpan ('+S.length+')</div><ul class="nv-list">'+S.map(s=>'<li><input class="nv-name" data-id="'+s.id+'" value="'+esc(s.n)+'" maxlength="40" aria-label="Nama titik"><span class="xs muted">'+(nv.pos?kmTxt(haversineKm(nv.pos.lat,nv.pos.lon,s.lat,s.lon)):s.lat.toFixed(3)+', '+s.lon.toFixed(3))+'</span><span class="nv-rb"><button type="button" data-act="nv-go" data-lat="'+s.lat+'" data-lon="'+s.lon+'" data-n="'+esc(s.n)+'" aria-label="Tuju '+esc(s.n)+'">➤</button>'+(nv.route.length?'<button type="button" data-act="nv-via" data-lat="'+s.lat+'" data-lon="'+s.lon+'" data-n="'+esc(s.n)+'" aria-label="Tambah '+esc(s.n)+' ke rute">+</button>':'')+'<button type="button" data-act="nv-del" data-id="'+s.id+'" aria-label="Hapus '+esc(s.n)+'">✕</button></span></li>').join('')+'</ul>';
   /* jejak tersimpan */

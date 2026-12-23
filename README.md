@@ -14,6 +14,13 @@ Situs: https://samudra-laut.pages.dev (Cloudflare Pages, terpasang otomatis dari
 | Peta | Kontur kedalaman (isobath) dan relief dasar laut, ketuk titik laut untuk kedalaman dan kondisi air (Open-Meteo + Copernicus: klorofil, suhu per kedalaman, arus, gelombang, kedalaman umpan, cek silang gelombang antarsumber). Lapisan data laut Copernicus dengan penggeser tanggal (prakiraan 10 hari untuk arus, suhu, gelombang). Zona potensi ikan: gabungan front suhu, front dan kadar klorofil, tepi paparan/tubir, dan arus, dengan tanda Z1–Z3. Profil kedalaman A→B. Tombol layar penuh dengan panel bawah berisi pilihan data laut, gaya, legenda, dan kondisi air. Navigasi: tuju titik dari posisi GPS (arah, kompas magnetik WMM-2025, jarak km, perkiraan tiba, penyimpangan, alarm tiba, layar tetap menyala), cek daratan/perairan dangkal sepanjang rute dengan titik belok otomatis (A* di grid BATNAS), titik tersimpan, pulang ke dermaga, titik singgah, mode kompas, rekam jejak + GPX. |
 | Pengaturan | Pilih titik mancing atau pakai GPS. "Siapkan untuk melaut": simpan prakiraan, BMKG, Copernicus, dan ubin peta di sekitar titik agar terbuka tanpa sinyal. "Cadangan data": unduh dan pulihkan catatan tangkapan, titik, dan jejak lewat satu berkas JSON. |
 
+## Keselamatan dan rencana
+
+- **SOS** (tombol merah di atas dan di kartu Navigasi): posisi GPS terkini, telepon Basarnas 115, dan pesan siap kirim ke WhatsApp/SMS. Tidak terkirim otomatis dan perlu sinyal seluler. Posisi lebih dari 3 menit ditandai "posisi terakhir".
+- **Alarm jangkar** (menu Peta): sirene bila perahu bergeser melewati radius pada dua posisi berturut-turut, atau GPS hilang 90 detik. Hanya memantau selama layar menyala dan Samudra terbuka.
+- **Jam berangkat terbaik** dan **Bandingkan titik mancing** (menu Aktivitas): pilihan yang melewati jam Bahaya atau tanpa data dibuang; jam berpetir ditaruh di bawah.
+- **Statistik umpan & jenis ikan** (Catatan tangkapan): hanya menghitung hasil yang dicatat, bukan tingkat keberhasilan.
+
 ## Peta offline Jawa Timur
 
 `data/batimetri-jatim.bin` (gzip, ±4,3 MB) berisi grid kedalaman perairan Jawa Timur (lintang −9,6 s.d. −5,5; bujur 110,8 s.d. 116,5) dengan sel 6" (≈ 180 m):

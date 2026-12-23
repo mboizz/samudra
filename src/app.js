@@ -29,7 +29,7 @@ const st={gps:null,gpsErr:null,spot:null,auto:null,manual:false,rows:null,all:nu
 function getGps(){
   return new Promise((res,rej)=>{
     if(!('geolocation' in navigator)) return rej(new Error('Perangkat tidak mendukung GPS di browser ini.'));
-    navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}),
+    navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:p.timestamp||Date.now()}),
       e=>rej(new Error(e.code===1?'Izin lokasi ditolak. Izinkan lokasi untuk halaman ini, atau pilih titik mancing secara manual.':e.code===3?'GPS tidak merespons. Coba lagi di tempat terbuka.':'Posisi GPS tidak tersedia.')),
       {enableHighAccuracy:true,timeout:20000,maximumAge:300000});
   });
@@ -90,18 +90,22 @@ async function nearestSea(la,lo){
   for(let i=0;i<arr.length;i++){ const c=arr[i]&&arr[i].current; if(c&&c.wave_height!=null&&c.sea_level_height_msl!=null) return {la:pts[i][0],lo:pts[i][1],km:i<8?8:16}; }
   return null;
 }
+/* Ambil prakiraan cuaca dan laut satu titik */
+async function ambilPack(sp){
+  const la=sp.sla!=null?sp.sla:sp.la, lo=sp.slo!=null?sp.slo:sp.lo;
+  const wxUrl='https://api.open-meteo.com/v1/forecast?latitude='+sp.la.toFixed(4)+'&longitude='+sp.lo.toFixed(4)+'&timezone=auto&past_days=1&forecast_days=7&wind_speed_unit=kn&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation,precipitation_probability,weather_code&daily=sunrise,sunset';
+  let [wx,mar]=await Promise.all([getJson(wxUrl,IS_FILE?25000:9000).catch(e=>getMet(sp).then(m=>m.wx,()=>{ throw e; })),marineAt(la,lo).catch(()=>null)]);
+  let seaNote=sp.sla!=null?'Data laut diambil dari perairan di depan titik ini.':null;
+  if(!hasData(mar)){ const s=await nearestSea(la,lo).catch(()=>null); if(s){ mar=await marineAt(s.la,s.lo).catch(()=>null); seaNote='Titik ini tidak punya data laut; dipakai sel laut sekitar '+s.km+' km dari titik.'; } }
+  return {t:Date.now(),spot:sp.id,wx,mar,seaNote};
+}
 async function load(force){
   const sp=st.spot; if(!sp) return;
   const key='data:'+sp.id, cached=store.get(key);
   if(cached&&!force&&Date.now()-cached.t<3600000){ apply(cached); loadExtras(sp); return; }
   st.loading=true; st.error=null; renderData();
   try{
-    const la=sp.sla!=null?sp.sla:sp.la, lo=sp.slo!=null?sp.slo:sp.lo;
-    const wxUrl='https://api.open-meteo.com/v1/forecast?latitude='+sp.la.toFixed(4)+'&longitude='+sp.lo.toFixed(4)+'&timezone=auto&past_days=1&forecast_days=7&wind_speed_unit=kn&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation,precipitation_probability,weather_code&daily=sunrise,sunset';
-    let [wx,mar]=await Promise.all([getJson(wxUrl,IS_FILE?25000:9000).catch(e=>getMet(sp).then(m=>m.wx,()=>{ throw e; })),marineAt(la,lo).catch(()=>null)]);
-    let seaNote=sp.sla!=null?'Data laut diambil dari perairan di depan titik ini.':null;
-    if(!hasData(mar)){ const s=await nearestSea(la,lo).catch(()=>null); if(s){ mar=await marineAt(s.la,s.lo).catch(()=>null); seaNote='Titik ini tidak punya data laut; dipakai sel laut sekitar '+s.km+' km dari titik.'; } }
-    const pack={t:Date.now(),spot:sp.id,wx,mar,seaNote};
+    const pack=await ambilPack(sp);
     store.set(key,pack); if(!st.spot||st.spot.id!==sp.id) return; apply(pack); loadExtras(sp,force);
   }catch(e){
     if(!st.spot||st.spot.id!==sp.id) return;
@@ -263,11 +267,11 @@ function renderData(){
   const days=st.daily.map(r=>r.day);
   if(st.view==='hari'){
     h+='<section class="card"><h2>Harian · '+days.length+' hari</h2><p class="sm muted">'+esc(st.spot.n)+'</p>'+(st.sel&&days.includes(st.sel)?'<p class="sm sel-line">Tanggal terpilih: <b>'+esc(tglPanjang(st.sel))+'</b> <button data-open="'+st.sel+'">Lihat per jam</button></p>':(st.sel?'<p class="sm sel-line muted">Tanggal terpilih ('+esc(tglPanjang(st.sel))+') di luar rentang data Aktivitas.</p>':''))+aktKet()+cmSpotHtml()+KD_LEGEND+'</section>';
-    h+=chartsHtml(st.daily,true);
+    h+=rencanaHtml()+chartsHtml(st.daily,true);
     h+=FX_LEGEND+'<div class="tbl-wrap" tabindex="0" role="region" aria-label="Tabel faktor aktivitas ikan per hari"><table><thead><tr><th scope="col" class="c-dt">Tanggal</th><th scope="col">Aktif?</th><th scope="col">Skor maks</th><th scope="col">Jendela aktif</th><th scope="col">Pasang surut</th><th scope="col">Laju maks</th><th scope="col">Bulan · mayor</th><th scope="col">Matahari terbit/terbenam</th><th scope="col">Tekanan rata-rata</th><th scope="col">Suhu air rata-rata</th><th scope="col">Klorofil</th><th scope="col">Angin maks</th><th scope="col">Gelombang maks</th><th scope="col">Hujan · awan</th><th scope="col">Keamanan</th></tr></thead><tbody>'
       +st.daily.map(dayRowHtml).join('')+'</tbody></table></div>';
     h+='<div class="actions"><button data-act="csv">Unduh CSV</button><button data-act="retry">Perbarui data</button></div>'+tkHtml();
-    killCharts(); box.innerHTML=h; drawCharts(st.daily,true); return;
+    killCharts(); box.innerHTML=h; drawCharts(st.daily,true); if(st.bdBuka) bdMuat(); return;
   }
   const dayRows=st.rows.filter(r=>r.day===st.day);
   const shown=st.onlyActive?dayRows.filter(r=>r.aktif):dayRows;
@@ -385,6 +389,8 @@ function csv(){
 /*PETA*/
 /*LAUT*/
 /*NAVI*/
+/*AMAN*/
+/*RENCANA*/
 /*KALENDER*/
 const TABS=['pasut','ikan','cuaca','peta','seting'], PANEL={ikan:'data',pasut:'pasut',cuaca:'cuaca',peta:'peta',seting:'seting'};
 function showTab(t){

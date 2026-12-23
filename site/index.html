@@ -907,12 +907,25 @@ tr.kd-click{cursor:pointer}
 .kal-note{font-size:12px;color:var(--warn)}
 @media (min-width:700px){.kal .kal-c{height:68px}}
 tr.is-sel .c-dt{box-shadow:inset 4px 0 0 var(--spruce)}.sel-line{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sos-b{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700;letter-spacing:.04em}header{align-items:center}
+.sos-dlg{border:0;border-radius:14px;padding:16px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--panel);color:var(--text)}.sos-dlg::backdrop{background:rgba(15,31,24,.6)}
+.sos-dlg .sos-115{display:flex;justify-content:center;background:var(--bad);border-color:var(--bad);color:#fff;min-height:56px;font-size:18px;margin-top:8px}
+.sos-box{background:var(--bg);border-radius:10px;padding:10px 12px;margin:10px 0}.sos-pos{font-size:20px;font-weight:600;color:var(--spruce)}
+.sos-k{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.sos-k b{grid-column:1/-1}.sos-k .btn{justify-content:center;padding:0 6px}.sos-ta{width:100%;margin-top:8px;font:inherit;font-size:13px}
+.jk-bar{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10000;max-width:560px;margin:0 auto;background:var(--spruce);color:var(--on-spruce);border-radius:12px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.35);font-size:14px}
+.jk-bar.jk-alarm{background:var(--bad)}.jk-b{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.jk-b button{flex:1 1 auto;border-color:currentColor;color:inherit;min-height:44px}.jk-bar .xs{opacity:.9}body.ada-jk main{padding-bottom:150px}
+.jk-set{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}.jk-set input{width:84px;min-height:44px;font:inherit;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:#FBF7EC;color:var(--text)}
+.tk-form select{flex:none}details.br{margin-top:0;padding:4px 14px}details.br>summary,details.sk>summary{min-height:44px;display:flex;align-items:center}details.br>summary::after,details.sk>summary::after{content:'+';margin-left:auto;font-size:20px}details[open].br>summary::after,details[open].sk>summary::after{content:'−'}details.br[open]{padding-bottom:14px}
+.br-in{margin-bottom:10px}.br-l,.bd-l,.sk-l{list-style:none;margin:8px 0;padding:0}.br-l li,.bd-l li{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px}.br-l .br-1{border:2px solid var(--spruce)}
+.br-j{display:flex;align-items:center;justify-content:space-between;gap:8px}.br-j b.num{font-size:22px;color:var(--spruce)}.br-g{color:var(--warn)}
+.bd-s{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:14px}.bd-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}.bd-k dt{font-size:12px;color:var(--muted)}.bd-k dd{margin:0;font-weight:600;font-size:14px}
+.sk-l li{margin-bottom:10px}.sk-h{display:flex;justify-content:space-between;gap:8px;font-size:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-<header><h1>Samudra</h1></header>
+<header><h1>Samudra</h1><button type="button" class="sos-b" data-act="sos" aria-label="Darurat: kirim posisi dan telepon Basarnas">SOS</button></header>
 
 
 
@@ -945,6 +958,21 @@ tr.is-sel .c-dt{box-shadow:inset 4px 0 0 var(--spruce)}.sel-line{margin-top:8px;
     <label>Alarm tiba dalam radius (m)<input type="number" id="nav-radius" min="20" max="2000" step="10" inputmode="numeric"></label>
     <label class="tk-w nv-chk"><input type="checkbox" id="nav-suara"> Bunyi dan getar saat tiba</label>
   </div></div>
+</section>
+<section class="card" aria-labelledby="dr-h">
+  <h2 id="dr-h">Kontak darurat</h2>
+  <p class="sm muted">Dipakai tombol SOS. Hanya tersimpan di HP ini dan tidak ikut berkas cadangan.</p>
+  <div class="tk-form"><div class="tk-g">
+    <label>Nama kontak 1<input id="dr-n0" maxlength="40" autocomplete="off"></label>
+    <label>Nomor HP kontak 1<input id="dr-t0" type="tel" maxlength="20" autocomplete="off" placeholder="0812…"></label>
+    <label>Nama kontak 2<input id="dr-n1" maxlength="40" autocomplete="off"></label>
+    <label>Nomor HP kontak 2<input id="dr-t1" type="tel" maxlength="20" autocomplete="off" placeholder="0812…"></label>
+    <label>Nama atau ciri perahu<input id="dr-perahu" maxlength="60" autocomplete="off" placeholder="mis. perahu biru, mesin tempel"></label>
+    <label>Jumlah orang<input id="dr-orang" type="number" min="1" max="99" inputmode="numeric"></label>
+  </div></div><p id="dr-st" role="status" aria-live="polite"></p>
+</section>
+<section class="card" id="pasang" aria-labelledby="pasang-h" hidden>
+  <h2 id="pasang-h">Pasang di layar utama</h2><div id="pasang-isi" aria-live="polite"></div>
 </section>
 <section class="card" aria-labelledby="siap-h">
   <h2 id="siap-h">Persiapan melaut</h2>
@@ -1218,7 +1246,34 @@ function dailyRows(all){
       safe:worst.safe,safeWhy:reasons};
   });
 }
-if(typeof module!=='undefined') module.exports={bmGabung,bmBasi,chlPt,bmParse,bmWarnFor,bmAt,bmLevel,applyBmkg,dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal,AKTIF_MIN};
+/* Jam berangkat terbaik pada satu hari. o.jalan = lama perjalanan sekali jalan (jam), o.lama = lama memancing (jam). nowL = waktu lokal sekarang (ms).
+   Pilihan yang melewati jam Bahaya atau jam tanpa data angin dibuang. Urutan: keamanan, lalu skor ikan dikurangi perjalanan dalam gelap. */
+function berangkat(rows,day,nowL,o){
+  const H=3600000, by=new Map(rows.map(r=>[r.t,r])), d0=Date.parse(day+'T00:00:00Z'), rk={aman:0,waspada:1,bahaya:2}, C=[]; let bahaya=0, kurang=0;
+  const lap=(a,b)=>{ const L=[]; for(let t=Math.floor(a/H)*H;t<b;t+=H) L.push(by.get(t)||null); return L; };
+  const gelap=(a,b)=>{ if(b<=a) return false; for(const t of [a,b]){ const r=by.get(Math.floor(t/H)*H); if(r&&r.sunrise!=null&&(t<r.sunrise-1200000||t>r.sunset+1200000)) return true; } return false; };
+  for(let h=0;h<24;h++){ const t=d0+h*H; if(t<nowL) continue; const a=t+o.jalan*H, b=a+o.lama*H, p=b+o.jalan*H, L=lap(t,p);
+    if(L.some(r=>r&&r.safe==='bahaya')){ bahaya++; continue; } if(L.some(r=>!r||r.wind==null)){ kurang++; continue; }
+    const M=lap(a,b), w=L.reduce((x,r)=>rk[r.safe]>rk[x]?r.safe:x,'aman'), g=[]; if(gelap(t,a)) g.push('berangkat'); if(gelap(b,p)) g.push('pulang');
+    const skor=M.reduce((x,r)=>x+r.score,0)/M.length, G=L.map(r=>r.wave).filter(v=>v!=null);
+    C.push({t,a,b,pulang:p,pulangHari:Math.floor(p/DAY)>Math.floor(t/DAY),safe:w,why:[...new Set([].concat(...L.filter(r=>r.safe===w&&w!=='aman').map(r=>r.safeWhy.map(x=>x.replace(/^BMKG: /,'').replace(/ [\d,]+ (m|knot)$/,'')))))].filter(x=>!/petir/i.test(x)).slice(0,4),petir:L.some(r=>r.safeWhy.some(x=>/petir/i.test(x))),skor,aktif:M.filter(r=>r.aktif).length,jamMancing:M.length,angin:Math.max(...L.map(r=>r.wind)),gel:G.length?Math.max(...G):null,hujan:Math.max(0,...L.map(r=>r.rain||0)),gelap:g,nilai:skor-0.5*g.length}); }
+  /* jam berpetir selalu di bawah pilihan tanpa petir */
+  C.sort((x,y)=>rk[x.safe]-rk[y.safe]||x.petir-y.petir||y.nilai-x.nilai||x.t-y.t);
+  const pilih=[]; for(const c of C){ if(pilih.length<3&&pilih.every(q=>Math.abs(q.t-c.t)>=2*H)) pilih.push(c); }
+  return {pilih,bahaya,kurang};
+}
+/* Statistik catatan tangkapan per umpan dan per jenis ikan */
+const umpanKunci=s=>String(s||'').toLowerCase().replace(/(\d)\s*(gr?|gram)\b/g,'$1g').replace(/\s+/g,' ').trim();
+function tkStat(list){
+  if(!list||list.length<2) return null;
+  const grup=(kunci,nama,lawan)=>{ const G={}; list.forEach(x=>{ const k=kunci(x); if(!k) return; const g=G['k'+k]=G['k'+k]||{n:String(nama(x)).trim(),k:0,ekor:0,kg:0,D:[],c:{},p:{},l:{}}; const e=+x.jml||1; g.k++; g.ekor+=e; g.kg+=+x.kg||0; if(x.dalam!=null&&x.dalam!==''&&isFinite(x.dalam)) g.D.push(+x.dalam);
+      const s=x.snap||{}; if(s.light) g.c[s.light]=(g.c[s.light]||0)+1; if(s.tide==='naik'||s.tide==='turun') g.p[s.tide]=(g.p[s.tide]||0)+1; const l=lawan(x); if(l) g.l[l]=(g.l[l]||0)+e; });
+    /* "paling sering" hanya disebut bila minimal 3 catatan dan lebih dari separuhnya */
+    const sering=(o,n)=>{ const a=Object.entries(o).sort((x,y)=>y[1]-x[1])[0]; return a&&a[1]>=3&&a[1]>n/2?a[0]:null; }, top=o=>{ const a=Object.entries(o).sort((x,y)=>y[1]-x[1])[0]; return a?a[0]:null; };
+    return Object.values(G).map(g=>{ g.D.sort((a,b)=>a-b); return {n:g.n,k:g.k,ekor:g.ekor,kg:g.kg,dalam:g.D.length?g.D[g.D.length>>1]:null,cahaya:sering(g.c,g.k),pasut:sering(g.p,g.k),top:top(g.l)}; }).sort((a,b)=>b.ekor-a.ekor||b.k-a.k); };
+  return {n:list.length,kosong:list.filter(x=>!umpanKunci(x.umpan)).length,ikan:grup(x=>String(x.ikan||'').toLowerCase().trim(),x=>x.ikan,x=>x.umpan&&String(x.umpan).trim()),umpan:grup(x=>umpanKunci(x.umpan),x=>x.umpan,x=>x.ikan)};
+}
+if(typeof module!=='undefined') module.exports={berangkat,tkStat,bmGabung,bmBasi,chlPt,bmParse,bmWarnFor,bmAt,bmLevel,applyBmkg,dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal,AKTIF_MIN};
 
 /* ===== Pasang surut 30 hari: analisis harmonik dari deret tinggi muka air (Open-Meteo, 92 hari lalu + 16 hari ke depan). ===== */
 /* Argumen astronomi (Doodson) dalam derajat untuk waktu UTC ms. */
@@ -1540,7 +1595,7 @@ const st={gps:null,gpsErr:null,spot:null,auto:null,manual:false,rows:null,all:nu
 function getGps(){
   return new Promise((res,rej)=>{
     if(!('geolocation' in navigator)) return rej(new Error('Perangkat tidak mendukung GPS di browser ini.'));
-    navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}),
+    navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:p.timestamp||Date.now()}),
       e=>rej(new Error(e.code===1?'Izin lokasi ditolak. Izinkan lokasi untuk halaman ini, atau pilih titik mancing secara manual.':e.code===3?'GPS tidak merespons. Coba lagi di tempat terbuka.':'Posisi GPS tidak tersedia.')),
       {enableHighAccuracy:true,timeout:20000,maximumAge:300000});
   });
@@ -1601,18 +1656,22 @@ async function nearestSea(la,lo){
   for(let i=0;i<arr.length;i++){ const c=arr[i]&&arr[i].current; if(c&&c.wave_height!=null&&c.sea_level_height_msl!=null) return {la:pts[i][0],lo:pts[i][1],km:i<8?8:16}; }
   return null;
 }
+/* Ambil prakiraan cuaca dan laut satu titik */
+async function ambilPack(sp){
+  const la=sp.sla!=null?sp.sla:sp.la, lo=sp.slo!=null?sp.slo:sp.lo;
+  const wxUrl='https://api.open-meteo.com/v1/forecast?latitude='+sp.la.toFixed(4)+'&longitude='+sp.lo.toFixed(4)+'&timezone=auto&past_days=1&forecast_days=7&wind_speed_unit=kn&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation,precipitation_probability,weather_code&daily=sunrise,sunset';
+  let [wx,mar]=await Promise.all([getJson(wxUrl,IS_FILE?25000:9000).catch(e=>getMet(sp).then(m=>m.wx,()=>{ throw e; })),marineAt(la,lo).catch(()=>null)]);
+  let seaNote=sp.sla!=null?'Data laut diambil dari perairan di depan titik ini.':null;
+  if(!hasData(mar)){ const s=await nearestSea(la,lo).catch(()=>null); if(s){ mar=await marineAt(s.la,s.lo).catch(()=>null); seaNote='Titik ini tidak punya data laut; dipakai sel laut sekitar '+s.km+' km dari titik.'; } }
+  return {t:Date.now(),spot:sp.id,wx,mar,seaNote};
+}
 async function load(force){
   const sp=st.spot; if(!sp) return;
   const key='data:'+sp.id, cached=store.get(key);
   if(cached&&!force&&Date.now()-cached.t<3600000){ apply(cached); loadExtras(sp); return; }
   st.loading=true; st.error=null; renderData();
   try{
-    const la=sp.sla!=null?sp.sla:sp.la, lo=sp.slo!=null?sp.slo:sp.lo;
-    const wxUrl='https://api.open-meteo.com/v1/forecast?latitude='+sp.la.toFixed(4)+'&longitude='+sp.lo.toFixed(4)+'&timezone=auto&past_days=1&forecast_days=7&wind_speed_unit=kn&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation,precipitation_probability,weather_code&daily=sunrise,sunset';
-    let [wx,mar]=await Promise.all([getJson(wxUrl,IS_FILE?25000:9000).catch(e=>getMet(sp).then(m=>m.wx,()=>{ throw e; })),marineAt(la,lo).catch(()=>null)]);
-    let seaNote=sp.sla!=null?'Data laut diambil dari perairan di depan titik ini.':null;
-    if(!hasData(mar)){ const s=await nearestSea(la,lo).catch(()=>null); if(s){ mar=await marineAt(s.la,s.lo).catch(()=>null); seaNote='Titik ini tidak punya data laut; dipakai sel laut sekitar '+s.km+' km dari titik.'; } }
-    const pack={t:Date.now(),spot:sp.id,wx,mar,seaNote};
+    const pack=await ambilPack(sp);
     store.set(key,pack); if(!st.spot||st.spot.id!==sp.id) return; apply(pack); loadExtras(sp,force);
   }catch(e){
     if(!st.spot||st.spot.id!==sp.id) return;
@@ -1774,11 +1833,11 @@ function renderData(){
   const days=st.daily.map(r=>r.day);
   if(st.view==='hari'){
     h+='<section class="card"><h2>Harian · '+days.length+' hari</h2><p class="sm muted">'+esc(st.spot.n)+'</p>'+(st.sel&&days.includes(st.sel)?'<p class="sm sel-line">Tanggal terpilih: <b>'+esc(tglPanjang(st.sel))+'</b> <button data-open="'+st.sel+'">Lihat per jam</button></p>':(st.sel?'<p class="sm sel-line muted">Tanggal terpilih ('+esc(tglPanjang(st.sel))+') di luar rentang data Aktivitas.</p>':''))+aktKet()+cmSpotHtml()+KD_LEGEND+'</section>';
-    h+=chartsHtml(st.daily,true);
+    h+=rencanaHtml()+chartsHtml(st.daily,true);
     h+=FX_LEGEND+'<div class="tbl-wrap" tabindex="0" role="region" aria-label="Tabel faktor aktivitas ikan per hari"><table><thead><tr><th scope="col" class="c-dt">Tanggal</th><th scope="col">Aktif?</th><th scope="col">Skor maks</th><th scope="col">Jendela aktif</th><th scope="col">Pasang surut</th><th scope="col">Laju maks</th><th scope="col">Bulan · mayor</th><th scope="col">Matahari terbit/terbenam</th><th scope="col">Tekanan rata-rata</th><th scope="col">Suhu air rata-rata</th><th scope="col">Klorofil</th><th scope="col">Angin maks</th><th scope="col">Gelombang maks</th><th scope="col">Hujan · awan</th><th scope="col">Keamanan</th></tr></thead><tbody>'
       +st.daily.map(dayRowHtml).join('')+'</tbody></table></div>';
     h+='<div class="actions"><button data-act="csv">Unduh CSV</button><button data-act="retry">Perbarui data</button></div>'+tkHtml();
-    killCharts(); box.innerHTML=h; drawCharts(st.daily,true); return;
+    killCharts(); box.innerHTML=h; drawCharts(st.daily,true); if(st.bdBuka) bdMuat(); return;
   }
   const dayRows=st.rows.filter(r=>r.day===st.day);
   const shown=st.onlyActive?dayRows.filter(r=>r.aktif):dayRows;
@@ -2979,7 +3038,7 @@ function tkHtml(){
       +'<label>Jumlah (ekor)<input type="number" name="jml" min="1" max="999" value="1" inputmode="numeric"></label>'
       +'<label>Berat total (kg)<input type="number" name="kg" min="0" max="9999" step="0.1" inputmode="decimal"></label>'
       +'<label>Kedalaman umpan (m)<input type="number" name="dalam" min="0" max="2000" step="1" inputmode="numeric"></label>'
-      +'<label class="tk-w">Umpan / teknik<input name="umpan" maxlength="60" placeholder="mis. jigging 40 g, umpan hidup"></label>'
+      +'<label class="tk-w">Umpan / teknik<input name="umpan" list="tk-umpan" maxlength="60" placeholder="mis. jigging 40 g, umpan hidup"></label><datalist id="tk-umpan">'+[...new Set(L0.map(x=>x.umpan).filter(Boolean))].slice(-20).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'
       +'<label class="tk-w">Catatan<input name="cat" maxlength="140"></label></div>'
       +'<p class="xs muted">Kondisi saat itu (skor, pasang surut, bulan, cahaya, klorofil) ikut disimpan otomatis bila waktunya ada di data prakiraan.</p>'
       +'<div class="actions"><button type="submit">Simpan</button><button type="button" data-act="tk-batal">Batal</button></div></form>';
@@ -2992,6 +3051,7 @@ function tkHtml(){
       +(P.ikan.length?'<li>Paling banyak: '+P.ikan.map(([k,v])=>esc(k)+' ('+v+')').join(', ')+'</li>':'')+'</ul>'
       +(P.n>=5&&P.ciri.length?'<p class="xs muted">Jam yang cocok dengan pola ini diberi tanda ♦ di baris Kondisi per jam.</p>':'<p class="xs muted">Setelah 5 catatan, jam yang cocok dengan pola Anda diberi tanda ♦.</p>')+'</div>'; }
   else if(L0.length) h+='<p class="xs muted">Pola tangkapan muncul setelah 3 catatan yang waktunya ada di data prakiraan.</p>';
+  h+=skHtml(L0);
   if(L0.length) h+='<ul class="tk-list">'+L0.slice().sort((a,b)=>b.t-a.t).slice(0,8).map(x=>'<li><div><b>'+esc(x.ikan)+'</b> '+(x.jml?x.jml+' ekor':'')+(x.kg?' · '+n1(x.kg)+' kg':'')+(x.dalam!=null&&x.dalam!==''?' · '+x.dalam+' m':'')+'<br><span class="xs muted">'+esc(x.tl)+' · '+esc(x.lokasi||'')+(x.snap?' · skor '+n1(x.snap.score):'')+(x.umpan?' · '+esc(x.umpan):'')+'</span></div>'+(x.lat!=null?'<button class="tk-go" data-act="nv-go" data-lat="'+x.lat+'" data-lon="'+x.lon+'" data-n="'+esc('Tangkapan '+x.ikan)+'" aria-label="Tuju lokasi tangkapan '+esc(x.ikan)+'">➤</button>':'')+'<button class="tk-del" data-tkdel="'+x.id+'" aria-label="Hapus catatan '+esc(x.ikan)+'">✕</button></li>').join('')+'</ul>'+(L0.length>8?'<p class="xs muted">'+(L0.length-8)+' catatan lama ada di CSV.</p>':'');
   return h+'<p class="xs muted">Catatan hanya tersimpan di perangkat ini.</p></section>';
 }
@@ -3084,7 +3144,7 @@ function nvWatch(on){
     if(!navigator.geolocation){ nv.msgT=Date.now(); nv.msg='Perangkat ini tidak punya GPS atau izin lokasi tidak tersedia.'; nvHud(); return false; }
     nv.watch=navigator.geolocation.watchPosition(nvFix,e=>{ nv.msg=e.code===1?'Izin lokasi ditolak. Aktifkan izin lokasi untuk Samudra di pengaturan browser.':'Sinyal GPS belum didapat. Pastikan GPS menyala dan langit terbuka.'; nvHud(); },{enableHighAccuracy:true,maximumAge:2000,timeout:30000});
   }
-  if(!on&&nv.watch!=null&&!nv.route.length&&!(nv.track&&nv.track.on)){ navigator.geolocation.clearWatch(nv.watch); nv.watch=null; }
+  if(!on&&nv.watch!=null&&!nv.route.length&&!nv.jk&&!nv.jkTunggu&&!(nv.track&&nv.track.on)){ navigator.geolocation.clearWatch(nv.watch); nv.watch=null; }
   return true;
 }
 function nvFix(p){
@@ -3097,7 +3157,7 @@ function nvFix(p){
   if(P.spd!=null&&P.spd>120) P.spd=null;
   nv.prev=nv.pos; nv.pos=P; nv.msg='';
   if(P.spd!=null){ nv.spd.push([P.t,P.spd]); nv.spd=nv.spd.filter(x=>P.t-x[0]<30000); }
-  st.gps={lat:P.lat,lon:P.lon};
+  st.gps={lat:P.lat,lon:P.lon,acc:P.acc,t:P.t}; jkFix(P);
   if(nv.route.length&&(!nv.legStart||jump)) nv.legStart={lat:P.lat,lon:P.lon};
   if(jump){ nv.spd=[]; if(nv.track&&nv.track.on&&nv.track.pts.length) nv.track.gap=1; }
   if(nv.route.length&&(!nv.check||!nv.checkPos||haversineKm(nv.checkPos.lat,nv.checkPos.lon,P.lat,P.lon)>0.5)) nvCheck();
@@ -3120,7 +3180,7 @@ function nvGo(lat,lon,n,keep){
 }
 function nvStop(){
   nv.route=[]; nv.i=0; nv.legStart=null; nv.arrived=false; nv.check=null; nv.hazard=null; nv.compass=false;
-  nvWatch(false); if(!(nv.track&&nv.track.on)) nvWake(false);
+  nvWatch(false); if(!nv.jk&&!(nv.track&&nv.track.on)) nvWake(false);
   nvDraw(); nvHud(); nvCard(); nvCompass();
 }
 function nvLeg(){ return nv.route[nv.i]||null; }
@@ -3231,6 +3291,7 @@ function nvDraw(fit){
   const P=nv.pos, T=nvLeg();
   if(nv.track&&nv.track.pts.length>1) L.polyline(nv.track.pts.map(x=>[x[0],x[1]]),{color:'#EE4129',weight:3,opacity:.8,interactive:false}).addTo(nv.layer);
   if(nv.showTrack&&nv.showTrack.length>1) L.polyline(nv.showTrack,{color:'#B5651D',weight:3,dashArray:'2 6',interactive:false}).addTo(nv.layer);
+  if(nv.jk){ L.circle([nv.jk.lat,nv.jk.lon],{radius:nv.jk.r,color:'#EE4129',weight:2,dashArray:'4 4',fillOpacity:.06,interactive:false}).addTo(nv.layer); }
   if(nv.route.length){
     const rest=nv.route.slice(nv.i), head=P?[P.lat,P.lon]:nv.legStart?[nv.legStart.lat,nv.legStart.lon]:null;
     if(head) L.polyline([head,[T.lat,T.lon]],{color:'#18412D',weight:4,opacity:.95,interactive:false}).addTo(nv.layer);
@@ -3353,7 +3414,7 @@ function nvTrackStop(){
     let tol=0.00002, pts=nvSimplify(t.pts,tol); while(pts.length>2000){ tol*=1.6; pts=nvSimplify(t.pts,tol); }
     const J={id:Date.now().toString(36),n:'Jejak '+d.getDate()+' '+BLN[d.getMonth()]+' '+pad(d.getHours())+'.'+pad(d.getMinutes()),t0:t.t0,t1:Date.now(),km:t.km,pts};
     if(!store.set('jejak',[J].concat(L0).slice(0,30))){ nvGpxUnduh(J); nv.msgT=Date.now(); nv.msg='Penyimpanan penuh: jejak ini tidak masuk daftar, tetapi diunduh sebagai berkas GPX. Hapus jejak lama untuk memberi ruang.'; } }
-  nv.track=null; nvWatch(false); if(!nv.route.length) nvWake(false); nvDraw(); nvHud(); nvCard();
+  nv.track=null; nvWatch(false); if(!nv.route.length&&!nv.jk) nvWake(false); nvDraw(); nvHud(); nvCard();
 }
 /* Douglas-Peucker sederhana (toleransi dalam derajat) */
 function nvSimplify(P,tol){
@@ -3401,8 +3462,9 @@ function nvCard(){
   }
   if(nv.msg) h+='<p class="nv-msg">'+esc(nv.msg)+'</p>';
   /* pulang & jejak */
-  h+='<div class="actions"><button type="button" data-act="nv-pulang">⚓ Pulang ke '+esc(dm?dm.n:'dermaga')+'</button><button type="button" data-act="nv-rec">'+(nv.track&&nv.track.on?'■ Berhenti merekam':'● Rekam jejak')+'</button><button type="button" data-act="nv-savepos">★ Simpan posisi saya</button></div>';
+  h+='<div class="actions"><button type="button" data-act="nv-pulang">⚓ Pulang ke '+esc(dm?dm.n:'dermaga')+'</button><button type="button" data-act="nv-rec">'+(nv.track&&nv.track.on?'■ Berhenti merekam':'● Rekam jejak')+'</button><button type="button" data-act="nv-savepos">★ Simpan posisi saya</button><button type="button" class="sos-b" data-act="sos">SOS</button></div>';
   if(dm&&dm.def) h+='<p class="xs muted">Dermaga diambil dari titik terpilih. Ketuk titik di peta atau tanda bintang lalu pilih “Jadikan dermaga” untuk menggantinya.</p>';
+  h+=jkKartu();
   /* titik tersimpan */
   if(S.length) h+='<div class="up-sub">Titik tersimpan ('+S.length+')</div><ul class="nv-list">'+S.map(s=>'<li><input class="nv-name" data-id="'+s.id+'" value="'+esc(s.n)+'" maxlength="40" aria-label="Nama titik"><span class="xs muted">'+(nv.pos?kmTxt(haversineKm(nv.pos.lat,nv.pos.lon,s.lat,s.lon)):s.lat.toFixed(3)+', '+s.lon.toFixed(3))+'</span><span class="nv-rb"><button type="button" data-act="nv-go" data-lat="'+s.lat+'" data-lon="'+s.lon+'" data-n="'+esc(s.n)+'" aria-label="Tuju '+esc(s.n)+'">➤</button>'+(nv.route.length?'<button type="button" data-act="nv-via" data-lat="'+s.lat+'" data-lon="'+s.lon+'" data-n="'+esc(s.n)+'" aria-label="Tambah '+esc(s.n)+' ke rute">+</button>':'')+'<button type="button" data-act="nv-del" data-id="'+s.id+'" aria-label="Hapus '+esc(s.n)+'">✕</button></span></li>').join('')+'</ul>';
   /* jejak tersimpan */
@@ -3451,6 +3513,215 @@ function nvInit(){ nvHudEl();
   if(pm.map&&!nv.popHook){ nv.popHook=1; pm.map.on('popupopen',e=>{ const h=document.getElementById('nv-hud'), pp=e.popup; if(!pp||!pp.options) return;
     const top=h&&!h.hidden?Math.max(12,h.getBoundingClientRect().bottom-pm.map.getContainer().getBoundingClientRect().top+8):12;
     pp.options.autoPan=true; pp.options.autoPanPaddingTopLeft=L.point(12,top); pp.options.autoPanPaddingBottomRight=L.point(12,12); if(top>12) pp.update(); }); } nvSavedDraw(); nvCard(); nvHud(); const t=store.get('jejakAktif'); if(t&&t.on&&!nv.track){ nv.track=t; nvWatch(true); } }
+
+/* ===== Keselamatan: tombol darurat (SOS), alarm jangkar, dan pemasangan ke layar utama ===== */
+/* ---------- SOS: siapkan pesan berisi posisi. Tidak pernah terkirim sendiri; pengguna yang menekan kirim di WhatsApp/SMS ---------- */
+const sos={watch:null,pos:null,err:'',tik:null};
+const sosSet=()=>Object.assign({perahu:'',orang:'',kontak:[{n:'',no:''},{n:'',no:''}]},store.get('darurat')||{});
+/* 0812.. / 62812.. / +62812.. -> 62812..; kosong bila bukan nomor telepon */
+function noWa(s){ let d=String(s||'').replace(/\D/g,''); if(d.startsWith('0')) d='62'+d.slice(1); else if(d.startsWith('8')) d='62'+d; return d.length>=9&&d.length<=15?d:''; }
+function dm(v,p,n){ const a=Math.abs(v); let d=Math.floor(a), m=(a-d)*60; if(+m.toFixed(3)>=60){ d++; m=0; } return d+'°'+pad(Math.floor(m))+','+String(Math.round((m%1)*1000)%1000).padStart(3,'0')+'\' '+(v<0?n:p); }
+function sosPos(){
+  const now=Date.now(), c=[sos.pos,nv.pos,st.gps&&isFinite(st.gps.lat)?st.gps:null].filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0))[0]; if(!c) return null;
+  return {lat:c.lat,lon:c.lon,acc:c.acc,t:c.t||null,umur:c.t?Math.max(0,now-c.t):null};
+}
+function sosTeks(P){
+  const S=sosSet(), L0=['DARURAT DI LAUT. Saya butuh pertolongan.'];
+  if(P){ const w=P.t?new Date(P.t):null, basi=P.umur==null||P.umur>180000;
+    L0.push((basi?'POSISI TERAKHIR (bukan posisi saat ini): ':'Posisi: ')+P.lat.toFixed(5)+', '+P.lon.toFixed(5));
+    L0.push(dm(P.lat,'LU','LS')+' '+dm(P.lon,'BT','BB')+(P.acc?' (akurasi ±'+Math.round(P.acc)+' m)':''));
+    L0.push(w?'Pukul '+pad(w.getHours())+'.'+pad(w.getMinutes())+', '+w.getDate()+' '+BLN[w.getMonth()]+' '+w.getFullYear():'Waktu posisi tidak diketahui');
+    L0.push('Peta: https://maps.google.com/?q='+P.lat.toFixed(6)+','+P.lon.toFixed(6)); }
+  else L0.push('Posisi GPS belum didapat.');
+  if(S.perahu) L0.push('Perahu: '+S.perahu); if(S.orang) L0.push('Jumlah orang: '+S.orang);
+  L0.push('Tolong hubungi Basarnas 115.'); return L0.join('\n');
+}
+function sosEl(){ let d=$('#sos-dlg'); if(!d){ d=document.createElement('dialog'); d.id='sos-dlg'; d.className='sos-dlg'; d.setAttribute('aria-labelledby','sos-h'); document.body.appendChild(d); d.addEventListener('close',sosTutup); } return d; }
+function sosRender(){
+  const d=sosEl(), P=sosPos(), S=sosSet(), T=encodeURIComponent(sosTeks(P)), basi=P&&(P.umur==null||P.umur>180000), K=S.kontak.map(k=>({n:k.n||k.no,no:noWa(k.no)})).filter(k=>k.no);
+  const pos=P?'<p class="sos-pos num">'+P.lat.toFixed(5)+', '+P.lon.toFixed(5)+'</p><p class="num">'+dm(P.lat,'LU','LS')+' · '+dm(P.lon,'BT','BB')+'</p><p class="xs '+(basi?'warn-t b':'muted')+'">'+(basi?'Ini posisi terakhir'+(P.umur!=null?', '+Math.round(P.umur/60000)+' menit lalu':' yang tersimpan, waktunya tidak diketahui')+'. GPS masih mencari posisi baru.':'Posisi GPS terkini'+(P.acc?', akurasi ±'+Math.round(P.acc)+' m':'')+'.')+'</p>'
+    :'<p class="sm">'+esc(sos.err||'Mencari posisi GPS…')+'</p>';
+  $('#sos-pos').innerHTML=pos+(P&&sos.err&&basi?'<p class="xs warn-t">'+esc(sos.err)+'</p>':'');
+  $('#sos-kirim').innerHTML=(K.length?K.map(k=>'<div class="sos-k"><b>'+esc(k.n)+'</b><a class="btn" target="_blank" rel="noopener" href="https://wa.me/'+k.no+'?text='+T+'">WhatsApp</a><a class="btn" href="sms:+'+k.no+'?body='+T+'">SMS</a><a class="btn" href="tel:+'+k.no+'">Telepon</a></div>').join(''):'')
+    +'<div class="actions"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text='+T+'">WhatsApp ke kontak lain</a><a class="btn" href="sms:?body='+T+'">SMS ke nomor lain</a><button type="button" data-act="sos-salin">Salin pesan</button></div>'
+    +(K.length?'':'<p class="xs muted">Isi kontak darurat di Pengaturan supaya tombol kirim langsung ke orang yang tepat.</p>');
+  return d;
+}
+function sosBuka(){
+  const d=sosEl(); sos.err='';
+  d.innerHTML='<div class="card-top"><h2 id="sos-h">Darurat</h2><button type="button" class="ico" data-act="sos-tutup" aria-label="Tutup">✕</button></div>'
+    +'<a class="btn sos-115" href="tel:115">Telepon Basarnas 115</a><div id="sos-pos" class="sos-box" role="status" aria-live="polite"></div>'
+    +'<p class="sm b">Kirim posisi</p><div id="sos-kirim"></div>'
+    +'<p class="xs muted" style="margin-top:10px">Pesan baru terkirim setelah Anda menekan kirim di WhatsApp atau SMS, dan perlu sinyal seluler. SMS sering tetap terkirim saat internet lemah. <b>Tanpa sinyal, tombol ini tidak bisa memanggil bantuan</b>: pakai radio VHF kanal 16, suar, atau peluit dan cermin.</p>';
+  if(navigator.geolocation&&sos.watch==null) sos.watch=navigator.geolocation.watchPosition(p=>{ sos.pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:p.timestamp||Date.now()}; st.gps={lat:sos.pos.lat,lon:sos.pos.lon,acc:sos.pos.acc,t:sos.pos.t}; store.set('gps',st.gps); sos.err=''; sosRender(); },
+    e=>{ sos.err=e.code===1?'Izin lokasi ditolak. Aktifkan izin lokasi untuk Samudra di pengaturan browser.':'Sinyal GPS belum didapat. Cari tempat dengan langit terbuka.'; sosRender(); },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  else if(!navigator.geolocation) sos.err='Perangkat ini tidak punya GPS.';
+  sosRender(); if(!d.open){ if(d.showModal) d.showModal(); else d.setAttribute('open',''); }
+  clearInterval(sos.tik); sos.tik=setInterval(()=>{ const a=document.activeElement; if(!(a&&a.closest&&a.closest('#sos-kirim'))) sosRender(); },15000);
+}
+function sosTutup(){ if(sos.watch!=null){ navigator.geolocation.clearWatch(sos.watch); sos.watch=null; } clearInterval(sos.tik); sos.tik=null; }
+async function sosSalin(b){ const t=sosTeks(sosPos()); try{ await navigator.clipboard.writeText(t); b.textContent='Tersalin'; }
+  catch(_){ const a=document.createElement('textarea'); a.value=t; a.readOnly=true; a.rows=7; a.className='sos-ta'; b.closest('.actions').after(a); a.select(); b.textContent='Salin manual di bawah'; } }
+function sosSetUI(){ const S=sosSet(), v={'dr-perahu':S.perahu,'dr-orang':S.orang,'dr-n0':S.kontak[0].n,'dr-t0':S.kontak[0].no,'dr-n1':S.kontak[1].n,'dr-t1':S.kontak[1].no}; for(const k in v){ const e=document.getElementById(k); if(e) e.value=v[k]||''; } }
+document.addEventListener('change',e=>{ if(!/^dr-/.test(e.target.id||'')) return; const g=i=>(document.getElementById(i)||{value:''}).value.trim(), S={perahu:g('dr-perahu').slice(0,60),orang:g('dr-orang').slice(0,3),kontak:[0,1].map(i=>({n:g('dr-n'+i).slice(0,40),no:g('dr-t'+i).slice(0,20)}))};
+  const ok=store.set('darurat',S), salah=S.kontak.filter(k=>k.no&&!noWa(k.no)), m=$('#dr-st'); m.className=salah.length||!ok?'nv-bad':'nv-ok'; m.textContent=!ok?PENUH:salah.length?'Nomor '+salah.map(k=>k.no).join(', ')+' tampaknya salah. Contoh: 081234567890.':'Tersimpan di HP ini.'; });
+
+/* ---------- Alarm jangkar ---------- */
+const JK_HILANG=90000;
+function jkPasang(r){
+  const P=nv.pos; r=Math.max(20,Math.min(500,Math.round(+r)||50)); jkSuara();
+  if(!P||Date.now()-P.t>60000){ nv.jkTunggu=r; nvWatch(true); nvCard(); jkBar(); return; }
+  if((P.acc||999)>Math.max(30,r)){ nv.jkTunggu=r; nvCard(); jkBar(); return; }
+  nv.jkTunggu=null; nv.jk={lat:P.lat,lon:P.lon,r,t0:Date.now(),d:0,maks:0,luar:0,alarm:null,diam:0}; const S=nvSet(); S.jangkar=r; store.set('navSet',S);
+  store.set('jangkar',nv.jk); nvWatch(true); nvWake(true); nvDraw(); nvCard(); jkBar();
+}
+function jkAngkat(){ nv.jk=null; nv.jkTunggu=null; store.set('jangkar',null); nvWatch(false); if(!nv.route.length&&!(nv.track&&nv.track.on)) nvWake(false); nvDraw(); nvCard(); jkBar(); }
+/* Dipanggil tiap posisi GPS baru */
+function jkFix(P){
+  if(nv.jkTunggu&&(P.acc||999)<=Math.max(30,nv.jkTunggu)){ jkPasang(nv.jkTunggu); return; }
+  const J=nv.jk; if(!J) return; const baru=!(P.t<=J.tPos); if(baru) J.tFix=Date.now(); J.tPos=P.t; J.acc=P.acc||0; J.d=haversineKm(J.lat,J.lon,P.lat,P.lon)*1000; 
+  if(J.alarm==='gps'&&baru) J.alarm=null;
+  /* dua posisi berturut-turut di luar radius, supaya satu loncatan GPS tidak membunyikan alarm */
+  if(J.d>J.r&&J.acc<=Math.max(50,J.r)){ J.luar++; J.maks=Math.max(J.maks,J.d); if(J.luar>=2&&J.alarm!=='geser'){ J.alarm='geser'; J.diam=0; } } else if(J.d<=J.r){ J.luar=0; J.maks=Math.max(J.maks,J.d); if(J.alarm==='geser'){ J.alarm=null; J.diam=0; } }
+  jkBar();
+}
+function jkSuara(){ try{ const A=window.AudioContext||window.webkitAudioContext; if(A){ nv.ac=nv.ac||new A(); if(nv.ac.state==='suspended') nv.ac.resume(); } }catch(_){} }
+function jkSirene(){
+  try{ if(navigator.vibrate) navigator.vibrate([500,150,500,150,500]); }catch(_){}
+  try{ const ac=nv.ac; if(!ac||ac.state!=='running') return; const o=ac.createOscillator(), g=ac.createGain(), t=ac.currentTime; o.type='square'; for(let k=0;k<4;k++) o.frequency.setValueAtTime(k%2?1320:880,t+k*0.35); g.gain.setValueAtTime(0.35,t); g.gain.setValueAtTime(0.0001,t+1.4); o.connect(g).connect(ac.destination); o.start(t); o.stop(t+1.45); nv.jkBunyi=(nv.jkBunyi||0)+1; }catch(_){}
+}
+function jkTik(){
+  const J=nv.jk; if(!J) return; const now=Date.now();
+  if(nv.jkLalu&&now-nv.jkLalu>60000) J.jeda=Math.round((now-nv.jkLalu)/60000); nv.jkLalu=now;
+  /* sebagian HP tidak mengirim posisi baru saat perahu diam: minta langsung sebelum menyimpulkan GPS hilang */
+  if(now-(J.tFix||J.t0)>30000&&!nv.jkMinta&&navigator.geolocation){ nv.jkMinta=true; setTimeout(()=>{ nv.jkMinta=false; },15000); if(nv.watch!=null){ navigator.geolocation.clearWatch(nv.watch); nv.watch=null; } nvWatch(true); }
+  if(!J.alarm&&now-(J.tFix||J.t0)>JK_HILANG){ J.alarm='gps'; J.diam=0; }
+  if(J.alarm&&now>(J.diam||0)) jkSirene(); jkBar();
+}
+setInterval(jkTik,3000);
+function jkBar(){
+  let el=$('#jk-bar'); const J=nv.jk, w=nv.jkTunggu; if(!J&&!w){ if(el) el.remove(); document.body.classList.remove('ada-jk'); return; }
+  const induk=(typeof fsNative==='function'&&fsNative())||document.body;
+  if(!el){ el=document.createElement('div'); el.id='jk-bar'; el.className='jk-bar'; } if(el.parentNode!==induk) induk.appendChild(el); document.body.classList.add('ada-jk');
+  const kelas='jk-bar'+(J&&J.alarm?' jk-alarm':''); if(el.className!==kelas){ el.className=kelas; el.setAttribute('role',J&&J.alarm?'alert':'status'); }
+  const bisu=nv.ac&&nv.ac.state==='running'?'':' <button type="button" data-act="jk-suara">Aktifkan bunyi</button>', diam=J&&J.alarm&&Date.now()<=(J.diam||0);
+  const t=!J?'<b>Alarm jangkar</b> menunggu GPS yang cukup akurat…':J.alarm==='geser'?'<b>⚠ Perahu bergeser '+Math.round(J.d)+' m</b> dari jangkar (batas '+J.r+' m)':J.alarm==='gps'?'<b>⚠ GPS hilang.</b> Posisi perahu tidak terpantau':'<b>Jangkar</b> · geser '+Math.round(J.d)+' m dari batas '+J.r+' m <span class="xs">GPS ±'+Math.round(J.acc||0)+' m</span>';
+  const h='<p>'+t+(J&&J.jeda?'<br><span class="xs">Alarm sempat tidak memantau ±'+J.jeda+' menit karena layar mati atau aplikasi ditutup.</span>':'')+'</p><div class="jk-b">'+bisu+(J&&J.alarm?'<button type="button" data-act="jk-diam"'+(diam?' disabled':'')+'>'+(diam?'Didiamkan':'Diamkan 5 menit')+'</button>':'')+'<button type="button" data-act="jk-angkat">'+(J?'Angkat jangkar':'Batal')+'</button></div>';
+  if(el.dataset.h!==h){ el.dataset.h=h; el.innerHTML=h; }
+}
+function jkKartu(){
+  const J=nv.jk; if(J||nv.jkTunggu) return '<div class="up-sub">Alarm jangkar</div><p class="sm">'+(J?'Aktif sejak '+pad(new Date(J.t0).getHours())+'.'+pad(new Date(J.t0).getMinutes())+', radius '+J.r+' m. Biarkan layar menyala dan Samudra tetap terbuka.':'Menunggu GPS yang cukup akurat…')+'</p><div class="actions"><button type="button" data-act="jk-angkat">'+(J?'Angkat jangkar':'Batal')+'</button></div>';
+  return '<div class="up-sub">Alarm jangkar</div><p class="sm">Berbunyi bila perahu bergeser melewati radius dari tempat jangkar diturunkan. Tekan saat jangkar sudah mencengkeram.</p><div class="jk-set"><label>Radius (m) <input type="number" id="jk-r" min="20" max="500" step="5" value="'+(nvSet().jangkar||50)+'" inputmode="numeric"></label><button type="button" data-act="jk-pasang">Pasang alarm</button></div><p class="xs muted">Radius sebaiknya sedikit lebih besar dari panjang tali jangkar. Alarm berhenti memantau bila layar mati atau Anda pindah aplikasi, jadi tetap harus ada yang berjaga. Isi daya HP.</p>';
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&nv.jk){ nvWake(true); jkTik(); } });
+document.addEventListener('fullscreenchange',jkBar);
+document.addEventListener('pointerdown',()=>{ if(nv.jk&&nv.ac&&nv.ac.state==='suspended') jkSuara(); },true);
+
+/* ---------- Pasang ke layar utama ---------- */
+const psg={ev:null};
+const psgSudah=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+function psgUI(msg){
+  const c=$('#pasang'); if(!c) return; c.hidden=IS_FILE; if(IS_FILE) return;
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  $('#pasang-isi').innerHTML=msg?'<p class="sm">'+msg+'</p>':psgSudah()?'<p class="nv-ok">✓ Samudra sudah dibuka sebagai aplikasi.</p>':psg.ev?'<p class="sm muted">Samudra muncul sebagai ikon dan terbuka penuh tanpa bilah alamat.</p><div class="actions"><button type="button" class="primary" data-act="pasang">Pasang di layar utama</button></div>'
+    :'<p class="sm">'+(ios?'Di Safari, ketuk tombol Bagikan lalu pilih <b>Tambah ke Layar Utama</b>.':'Di Chrome, ketuk menu <b>⋮</b> lalu pilih <b>Tambahkan ke layar utama</b> atau <b>Instal aplikasi</b>.')+'</p>';
+}
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); psg.ev=e; psgUI(); });
+window.addEventListener('appinstalled',()=>{ psg.ev=null; psgUI('✓ Samudra terpasang di layar utama.'); });
+async function psgPasang(){ const e=psg.ev; if(!e) return; e.prompt(); try{ await e.userChoice; }catch(_){} psg.ev=null; psgUI(); }
+
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act;
+  if(a==='sos') sosBuka(); else if(a==='sos-tutup') sosEl().close(); else if(a==='sos-salin') sosSalin(b);
+  else if(a==='jk-pasang') jkPasang(($('#jk-r')||{}).value); else if(a==='jk-angkat') jkAngkat(); else if(a==='jk-suara'){ jkSuara(); setTimeout(jkBar,200); }
+  else if(a==='jk-diam'&&nv.jk){ nv.jk.diam=Date.now()+300000; try{ navigator.vibrate&&navigator.vibrate(0); }catch(_){} jkBar(); }
+  else if(a==='pasang') psgPasang(); });
+sosSetUI(); psgUI();
+/* lanjutkan alarm bila halaman termuat ulang; bunyi baru aktif setelah layar disentuh */
+{ const J=store.get('jangkar'); if(J&&isFinite(J.lat)&&Date.now()-J.t0<86400000){ nv.jk=Object.assign(J,{alarm:null,luar:0,diam:0,tFix:Date.now()}); jkSuara(); nvWatch(true); nvWake(true); jkBar(); } }
+
+/* ===== Rencana: jam berangkat terbaik, bandingkan titik, statistik umpan dan jenis ikan ===== */
+const TAG=s=>'<span class="tag '+SAFE[s][1]+'">'+SAFE[s][0]+'</span>';
+/* ---------- Jam berangkat ---------- */
+const brSet=()=>Object.assign({km:10,lama:6,ke:''},store.get('berangkat')||{});
+const durTxt=h=>{ const m=Math.round(h*60); return m<60?m+' mnt':Math.floor(m/60)+' j'+(m%60?' '+(m%60)+' mnt':''); };
+function brHari(){ const D=(st.daily||[]).map(r=>r.day); return st.sel&&D.includes(st.sel)?st.sel:D.includes(st.day)?st.day:D[0]; }
+function brTujuan(){ const S=brSet(), t=S.ke&&nvSaved().find(x=>x.id===S.ke), d=nvDermaga(); return t&&d?{km:haversineKm(d.lat,d.lon,t.lat,t.lon),n:t.n}:{km:S.km,n:null}; }
+function brHasil(){
+  const S=brSet(), T=brTujuan(), v=nvSet().speed, day=brHari(); if(!day||!st.all) return '';
+  const now=Date.now()+(st.wx&&st.wx.utc_offset_seconds||0)*1000, R=berangkat(st.all,day,now,{jalan:T.km/v,lama:S.lama});
+  let h='<p class="sm"><b>'+esc(tglPanjang(day))+'</b> · '+(T.n?esc(T.n)+' ':'')+'±'+fx1(T.km,T.km<10?1:0)+' km, perjalanan '+durTxt(T.km/v)+' sekali jalan pada '+v+' km/jam</p>';
+  if(T.km/v>10) return h+'<p class="nv-bad">Perjalanan lebih dari 10 jam sekali jalan. Periksa jarak atau kecepatan perahu di Pengaturan.</p>';
+  if(!R.pilih.length) return h+(R.bahaya?'<p class="nv-bad"><b>Tidak ada jam berangkat yang disarankan.</b> Semua pilihan melewati jam berstatus Bahaya'+(R.kurang?' atau tanpa data lengkap':'')+'.</p>':'<p class="sm">Tidak ada pilihan yang bisa dihitung: data prakiraan tidak mencakup seluruh perjalanan, atau harinya sudah lewat.</p>');
+  h+='<ol class="br-l">'+R.pilih.map((x,i)=>'<li class="'+(i?'':'br-1')+'"><div class="br-j"><b class="num">'+jam(x.t)+'</b>'+TAG(x.safe)+'</div><p class="sm">Memancing '+jam(x.a)+'–'+jam(x.b)+' · tiba kembali '+jam(x.pulang)+(x.pulangHari?' (besok)':'')+'</p><p class="xs muted">Skor ikan rata-rata '+n1(x.skor)+', '+x.aktif+' jam aktif · angin maks '+n0(x.angin)+' kn · gelombang maks '+(x.gel==null?'tidak diketahui':n1(x.gel)+' m')+(x.hujan>=2?' · hujan maks '+n1(x.hujan)+' mm/jam':'')+'</p>'+(x.gelap.length?'<p class="xs br-g">Gelap saat '+x.gelap.join(' dan ')+'.</p>':'')+(x.petir?'<p class="sm warn-t b">⚠ Ada kemungkinan hujan petir selama melaut.</p>':'')+(x.why.length?'<p class="xs warn-t">Waspada: '+esc(x.why.join(', '))+'</p>':'')+'</li>').join('')+'</ol>';
+  return h+(R.bahaya?'<p class="xs warn-t">'+R.bahaya+' jam berangkat lain dilewati karena ada jam berstatus Bahaya.</p>':'')+'<p class="xs muted">Diurutkan dari keamanan, lalu skor ikan dan terang-gelapnya perjalanan. Cuaca dihitung di titik terpilih, bukan di sepanjang rute. Tetap cek peringatan BMKG sebelum berangkat.</p>';
+}
+function brHtml(){
+  const S=brSet(), T=nvSaved();
+  return '<details class="card br" id="br"'+(st.brBuka?' open':'')+'><summary>Jam berangkat terbaik</summary><div class="tk-form"><div class="tk-g br-in">'
+    +'<label>Tujuan<select id="br-ke"><option value="">Isi jarak sendiri</option>'+T.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===S.ke?' selected':'')+'>'+esc(t.n)+'</option>').join('')+'</select></label>'
+    +'<label>Jarak ke lokasi (km)<input type="number" id="br-km" min="0" max="300" step="1" inputmode="decimal" value="'+S.km+'"'+(S.ke&&T.some(t=>t.id===S.ke)?' disabled':'')+'></label>'
+    +'<label>Lama memancing (jam)<input type="number" id="br-lama" min="1" max="24" step="1" inputmode="numeric" value="'+S.lama+'"></label></div></div><div id="br-hasil" aria-live="polite">'+(st.brBuka?brHasil():'')+'</div></details>';
+}
+document.addEventListener('change',e=>{ const id=e.target.id; if(!/^br-/.test(id||'')) return; const S=brSet(), v=+e.target.value;
+  if(id==='br-ke'){ S.ke=e.target.value; const k=$('#br-km'); if(k) k.disabled=!!S.ke; } if(id==='br-km'&&v>=0&&v<=300) S.km=v; if(id==='br-lama'&&v>=1&&v<=24) S.lama=Math.round(v);
+  store.set('berangkat',S); if(id==='br-km') e.target.value=S.km; if(id==='br-lama') e.target.value=S.lama; $('#br-hasil').innerHTML=brHasil(); });
+
+/* ---------- Bandingkan titik mancing ---------- */
+const bd={cache:{},req:0};
+/* Titik tersimpan dipakai seperti titik mancing: koreksi pasut dan wilayah BMKG dari titik terdekat (≤ 40 km) */
+function bdSpot(id){ const s=SPOTS.find(x=>x.id===id); if(s) return s; const t=nvSaved().find(x=>'t:'+x.id===id); if(!t) return null;
+  const k=SPOTS.map(x=>[haversineKm(t.lat,t.lon,x.la,x.lo),x]).sort((a,b)=>a[0]-b[0])[0], d=k&&k[0]<=40?k[1]:{}; return {id,n:t.n,p:d.p||(k&&k[1].p)||'',la:t.lat,lo:t.lon,tc:d.tc,bm:d.bm,bmo:d.bmo}; }
+function bdPilih(){ const L0=(store.get('banding')||[]).filter(bdSpot).slice(0,4); if(L0.length||store.get('banding')) return L0; const s=st.spot; if(!s) return [];
+  return SPOTS.map(x=>[haversineKm(s.la,s.lo,x.la,x.lo),x.id]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]); }
+async function bdAmbil(sp){
+  const c=bd.cache[sp.id]; if(c&&Date.now()-c.t<3600000) return c;
+  const simpan=store.get('data:'+sp.id), xs=store.get('xt:'+sp.id)||{}, segar=simpan&&Date.now()-simpan.t<3600000;
+  const [pack,bm,chl]=await Promise.all([segar?simpan:ambilPack(sp).catch(()=>simpan||null), xs.bm&&Date.now()-xs.bm.t<1800000?xs.bm:fetchBmkg(sp).catch(()=>xs.bm||null),
+    xs.cm&&xs.cm.chl!=null&&Date.now()-xs.cm.t<86400000?xs.cm.chl:chlDekat(sp.la,sp.lo).then(d=>d&&d.v).catch(()=>null)]);
+  if(!pack) throw new Error('data tidak bisa diambil'); return bd.cache[sp.id]={t:pack.t,pack,bm,chl};
+}
+function bdBaris(sp,c){ const off=(c.pack.wx.utc_offset_seconds||0)*1000, all=buildRows(c.pack.wx,c.pack.mar,sp,Date.now(),true,{chl:c.chl}); if(c.bm) applyBmkg(all,c.bm,off); return dailyRows(all); }
+async function bdMuat(){
+  const id=++bd.req, box=$('#bd-hasil'); if(!box) return; const P=bdPilih(), day=brHari();
+  if(!P.length){ box.innerHTML='<p class="sm muted">Tambahkan minimal dua titik untuk dibandingkan.</p>'; return; }
+  box.innerHTML='<p class="sm muted" role="status">Mengambil data '+P.length+' titik…</p>';
+  const H=await Promise.all(P.map(async k=>{ const sp=bdSpot(k); try{ const c=await bdAmbil(sp), d=bdBaris(sp,c).find(x=>x.day===day); return {sp,d,c}; }catch(e){ return {sp,err:1}; } }));
+  if(id!==bd.req) return; const b2=$('#bd-hasil'); if(b2) b2.innerHTML=bdTabel(H,day);
+}
+function bdTabel(H,day){
+  const ada=H.filter(x=>x.d), rk={aman:0,waspada:1,bahaya:2}, dm0=nv.pos||(st.gps&&isFinite(st.gps.lat)?st.gps:null);
+  const boleh=ada.filter(x=>x.d.safe!=='bahaya').sort((a,b)=>rk[a.d.safe]-rk[b.d.safe]||b.d.score-a.d.score||b.d.activeHours-a.d.activeHours), top=boleh[0];
+  const urut=boleh.concat(ada.filter(x=>x.d.safe==='bahaya'),H.filter(x=>!x.d));
+  let h='<p class="sm"><b>'+esc(tglPanjang(day))+'</b></p>';
+  if(ada.length>1) h+=top?'<p class="nv-ok">Paling menjanjikan: '+esc(top.sp.n)+'</p>':'<p class="nv-bad">Semua titik berstatus Bahaya pada tanggal ini.</p>';
+  h+='<ul class="bd-l">'+urut.map(x=>{ const s=x.sp, d=x.d, km=dm0?haversineKm(dm0.lat,dm0.lon,s.la,s.lo):null, act='<button type="button" class="tk-del" data-act="bd-hapus" data-id="'+esc(s.id)+'" aria-label="Hapus '+esc(s.n)+' dari perbandingan">✕</button>';
+    if(!d) return '<li><div class="br-j"><b>'+esc(s.n)+'</b>'+act+'</div><p class="sm warn-t">'+(x.err?'Data tidak bisa diambil.':'Tidak ada data untuk tanggal ini.')+'</p></li>';
+    return '<li><div class="br-j"><b>'+esc(s.n)+'</b>'+act+'</div><div class="bd-s">'+TAG(d.safe)+'<span>Skor maks <b class="num">'+n1(d.score)+'</b></span><span><b class="num">'+d.activeHours+'</b> jam aktif</span></div>'
+      +'<dl class="bd-k"><div><dt>Gelombang</dt><dd>'+(d.wave==null?'–':n1(d.wave)+' m')+'</dd></div><div><dt>Angin</dt><dd>'+n0(d.wind)+' kn</dd></div><div><dt>Hujan</dt><dd>'+n1(d.rain)+' mm</dd></div><div><dt>Dari Anda</dt><dd>'+(km==null?'–':Math.round(km)+' km')+'</dd></div></dl>'
+      +'<p class="xs muted">'+(d.win.length?'Jam aktif '+d.win.map(w=>jam(w.start)+'–'+jam(w.end)).join(', '):'Tidak ada jam aktif')+(Date.now()-x.c.t>10800000?' · data tersimpan '+umur(x.c.t)+' lalu':'')+'</p></li>'; }).join('')+'</ul>';
+  return h+'<p class="xs muted">Diurutkan dari keamanan, lalu skor. Angka gelombang, angin, dan hujan adalah nilai sehari penuh. “Dari Anda” adalah jarak lurus, bukan jarak tempuh.</p>';
+}
+function bdHtml(){
+  const P=bdPilih(), prov={}; SPOTS.forEach(s=>(prov[s.p]=prov[s.p]||[]).push(s)); const o=(v,n)=>P.includes(v)?'':'<option value="'+esc(v)+'">'+esc(n)+'</option>', T=nvSaved();
+  return '<details class="card br" id="bd"'+(st.bdBuka?' open':'')+'><summary>Bandingkan titik mancing</summary>'+(P.length<4?'<div class="tk-form"><label>Tambah titik (paling banyak 4)<select id="bd-tambah"><option value="">Pilih titik…</option>'+(T.length?'<optgroup label="Titik tersimpan">'+T.map(t=>o('t:'+t.id,t.n)).join('')+'</optgroup>':'')+Object.keys(prov).map(p=>'<optgroup label="'+esc(p)+'">'+prov[p].map(s=>o(s.id,s.n)).join('')+'</optgroup>').join('')+'</select></label></div>':'<p class="xs muted">Sudah 4 titik. Hapus satu untuk menambah yang lain.</p>')+'<div id="bd-hasil" aria-live="polite"></div></details>';
+}
+function bdUbah(L0){ store.set('banding',L0); const el=$('#bd'); if(!el) return; el.outerHTML=bdHtml(); bdMuat(); }
+document.addEventListener('change',e=>{ if(e.target.id==='bd-tambah'&&e.target.value) bdUbah(bdPilih().concat(e.target.value).slice(0,4)); });
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-act="bd-hapus"]'); if(b) bdUbah(bdPilih().filter(x=>x!==b.dataset.id)); });
+/* status buka disimpan saat diketuk, supaya panel tidak tertutup sendiri ketika data baru tiba */
+document.addEventListener('click',e=>{ const s=e.target.closest('#br>summary,#bd>summary,#sk>summary'); if(!s) return; e.preventDefault(); const d=s.parentNode, k={br:'brBuka',bd:'bdBuka',sk:'skBuka'}[d.id]; st[k]=d.open=!d.open;
+  if(d.open&&d.id==='br') $('#br-hasil').innerHTML=brHasil(); if(d.open&&d.id==='bd') bdMuat(); });
+const rencanaHtml=()=>brHtml()+bdHtml();
+
+/* ---------- Statistik umpan dan jenis ikan ---------- */
+function skHtml(L0){
+  const S=tkStat(L0); if(!S) return ''; const mx=Math.max(...S.ikan.map(x=>x.ekor),1), mu=Math.max(...S.umpan.map(x=>x.ekor),1);
+  const CH={fajar:'fajar',senja:'senja',siang:'siang',malam:'malam'}, br=(x,m,anak)=>'<li><div class="sk-h"><b>'+esc(x.n)+'</b><span class="num">'+x.ekor+' ekor</span></div><span class="bar"><i style="width:'+Math.round(x.ekor/m*100)+'%"></i></span><p class="xs muted">'+[x.k+' catatan',x.kg?n1(x.kg)+' kg':'',anak,x.cahaya?'paling sering '+CH[x.cahaya]:'',x.pasut?'air '+x.pasut:'',x.dalam!=null?'umpan ±'+Math.round(x.dalam)+' m':''].filter(Boolean).map(esc).join(' · ')+'</p></li>';
+  return '<details class="sk" id="sk"'+(st.skBuka?' open':'')+'><summary>Statistik umpan &amp; jenis ikan</summary>'
+    +'<div class="up-sub">Umpan / teknik</div>'+(S.umpan.length?'<ul class="sk-l">'+S.umpan.slice(0,8).map(x=>br(x,mu,x.top?'terutama '+x.top:'')).join('')+'</ul>':'<p class="sm muted">Isi kolom umpan saat mencatat supaya bisa dibandingkan.</p>')+(S.kosong&&S.umpan.length?'<p class="xs muted">'+S.kosong+' catatan tanpa umpan tidak dihitung di sini.</p>':'')
+    +'<div class="up-sub">Jenis ikan</div><ul class="sk-l">'+S.ikan.slice(0,8).map(x=>br(x,mx,x.top?'umpan tersering '+x.top:'')).join('')+'</ul>'
+    +'<p class="xs muted">'+(S.n<10?'Baru '+S.n+' catatan, jadi polanya belum bisa dipegang. ':'')+'Hanya menghitung hasil yang dicatat. Umpan yang sering dipakai otomatis terlihat lebih banyak, dan hari tanpa hasil tidak ikut terhitung.</p></details>';
+}
 
 /* ---------- Kalender mancing: fase bulan sebulan (minggu mulai Senin) ----------
    Satu tanggal terpilih (st.sel, awalnya hari ini di zona titik mancing) dipakai bersama oleh
