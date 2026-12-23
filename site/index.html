@@ -2330,7 +2330,7 @@ async function fetchCm(lat,lon,day){
   let sst=val(res[1]); if(sst!=null&&sst>100) sst-=273.15;            /* OSTIA dalam kelvin */
   const cu=res[2], out={day,chl:val(res[0]),sst,cur:val(cu),cu:cu&&cu.component1Value,cv:cu&&cu.component2Value,wav:val(res[3]),mld:val(res[4]),prof:deps.map((d,i)=>({d,t:val(res[5+i])})).filter(x=>x.t!=null)};
   out.any=out.chl!=null||out.sst!=null||out.cur!=null||out.prof.length>0||out.wav!=null;
-  if(out.any) pm.cmCache.set(k,out); return out;
+  if(out.chl!=null&&out.prof.length) pm.cmCache.set(k,out); return out;   /* hasil sebagian tidak disimpan */
 }
 function cmHtml(o,cond,bmE,dep){
   const day=o&&o.day||pm.cmDay||0, tgl=day?' · '+($('#cm-day-o')?$('#cm-day-o').textContent:cmDate(day)):'';
@@ -2600,13 +2600,49 @@ async function fetchBmkg(sp){
   if(!P&&!PO&&!(w&&w.regions)) throw new Error('BMKG tidak menjawab');
   return {p:P,po:PO,warn:bmWarnFor(w,sp.bm),warnO:bmWarnFor(w,sp.bmo),warnOk:!!(w&&w.regions),t:Date.now()};
 }
-/* Titik pantai sering jatuh di sel darat model: coba titik laut sekitar (6 km) bila kosong */
+/* ---------- Klorofil dari ubin Copernicus ----------
+   Ubin digambar dengan palet abu-abu skala log 0,02-20 mg/m3, lalu tiap piksel diubah kembali menjadi nilai. Satu ubin memuat ribuan sel,
+   jadi tidak perlu bertanya titik per titik. Ketelitian sekitar 1% terhadap nilai aslinya. Daratan dan sel kosong transparan. */
+const CHL_ABU=(()=>{ const d="000101010110111111112111111111111110111111111111110111111111101111111110111111111011111111101111111111011111111111011111111111111011111111111111111111111111111111111111111111111111111211111111112111111112111111211111211112111121112111211121121121112112121", R=[0]; for(const c of d) R.push(R[R.length-1]+ +c); const inv=[]; for(let g=0;g<256;g++){ const a=R.indexOf(g), b=R.lastIndexOf(g); inv.push(a<0?null:0.02*Math.pow(1000,(a+b)/2/255)); }
+  for(let g=1;g<256;g++) if(inv[g]==null) inv[g]=inv[g-1]; return inv; })();
+const CHL_Z=7, CHL_SEL=1/24;
+async function chlUbin(x,y){
+  const q='service=WMTS&version=1.0.0&request=GetTile&layer='+cmEnc(CM.chl.layer)+'&style='+cmEnc('cmap:gray,range:0.02/20,logScale')+'&tilematrixset=EPSG%3A3857&tilematrix='+CHL_Z+'&tilerow='+y+'&tilecol='+x+'&format=image%2Fpng';
+  for(const u of (IS_FILE?[]:['/api/cmems?'+q]).concat(CM_BASE+'?'+q)){
+    const c=new AbortController(), t=setTimeout(()=>c.abort(),20000);
+    try{ const r=await fetch(u,{signal:c.signal}); if(!r.ok) continue;
+      const im=await createImageBitmap(await r.blob()), cv=document.createElement('canvas'); cv.width=im.width; cv.height=im.height;
+      const cx=cv.getContext('2d',{willReadFrequently:true}); cx.drawImage(im,0,0); return {w:im.width,h:im.height,d:cx.getImageData(0,0,im.width,im.height).data}; }catch(_){} finally{ clearTimeout(t); } }
+  return null;
+}
+/* Grid klorofil untuk kotak {s,n,w,e} pada sel asli 1/24 derajat; null bila tidak ada data */
+async function chlGrid(b){
+  const n=2**CHL_Z, X=lo=>(lo+180)/360*n, Y=la=>(1-Math.log(Math.tan(la*RAD)+1/Math.cos(la*RAD))/Math.PI)/2*n;
+  const ax=lo=>[Math.floor(lo[0]/CHL_SEL),Math.ceil(lo[1]/CHL_SEL)-1], pusat=(a,z)=>{ const o=[]; for(let k=a;k<=z;k++) o.push((k+0.5)*CHL_SEL); return o; };
+  const lat=pusat(...ax([b.s,b.n])), lon=pusat(...ax([b.w,b.e])), U=new Map();
+  for(const la of [lat[0],lat[lat.length-1]]) for(const lo of [lon[0],lon[lon.length-1]]) U.set(Math.floor(X(lo))+','+Math.floor(Y(la)),null);
+  await Promise.all([...U.keys()].map(async k=>{ U.set(k,await chlUbin(...k.split(',').map(Number))); }));
+  const z=new Float32Array(lat.length*lon.length).fill(NaN); let ada=0;
+  lat.forEach((la,i)=>lon.forEach((lo,j)=>{ const fx=X(lo), fy=Y(la), T=U.get(Math.floor(fx)+','+Math.floor(fy)); if(!T) return;
+    const o=(Math.floor(fy%1*T.h)*T.w+Math.floor(fx%1*T.w))*4; if(T.d[o+3]<255) return; z[i*lon.length+j]=CHL_ABU[T.d[o]]; ada++; }));
+  return ada?{lat,lon,ny:lat.length,nx:lon.length,z}:null;
+}
+/* Sel laut terdekat (paling jauh 25 km) yang berisi klorofil */
+async function chlDekat(la,lo){
+  const g=await chlGrid({s:la-0.25,n:la+0.25,w:lo-0.25,e:lo+0.25}); if(!g) return null; let best=null;
+  g.lat.forEach((a,i)=>g.lon.forEach((o,j)=>{ const v=g.z[i*g.nx+j]; if(!isFinite(v)) return; const km=haversineKm(la,lo,a,o); if(km<=25&&(!best||km<best.km)) best={v,la:a,lo:o,km}; }));
+  return best;
+}
+/* Titik pantai sering jatuh di sel darat model: isi yang kosong dari sel laut terdekat, lalu dari titik lebih ke laut */
 async function fetchCmSpot(la,lo){
-  let o=await fetchCm(la,lo,0).catch(()=>null);
-  if(o&&o.chl!=null&&o.prof.length) return o;
-  for(const km of [6,12]) for(let k=0;k<8;k++){ const a=k*Math.PI/4, pla=la+km/111*Math.cos(a), plo=lo+km/(111*Math.cos(la*RAD))*Math.sin(a);
-    const t=await cmGet(cmQuery(CM.chl,pla,plo)); if(t&&t.value!=null){ const o2=await fetchCm(pla,plo,0).catch(()=>null); if(o2&&o2.any){ o2.off=km; return o2; } } }
-  return o;
+  const o=await fetchCm(la,lo,0).catch(()=>null), r=Object.assign({day:0,chl:null,sst:null,cur:null,wav:null,mld:null,prof:[]},o), utuh=()=>r.chl!=null&&r.prof.length;
+  if(utuh()) return r;
+  const isi=(v,km)=>{ if(!v) return; for(const k of ['chl','sst','cur','cu','cv','wav','mld']) if(r[k]==null&&v[k]!=null){ r[k]=v[k]; r.off=Math.max(r.off||0,km); } if(!r.prof.length&&v.prof&&v.prof.length){ r.prof=v.prof; r.off=Math.max(r.off||0,km); } };
+  const d=await chlDekat(la,lo).catch(()=>null); if(d) isi({chl:d.v},Math.round(d.km));
+  if(!utuh()&&d&&d.km>1) for(const f of [1,2.5]){ const pla=la+(d.la-la)*f, plo=lo+(d.lo-lo)*f; isi(await fetchCm(pla,plo,0).catch(()=>null),Math.round(d.km*f)); if(utuh()) break; }
+  if(!r.prof.length) for(let k=0;k<8;k++){ const a=k*Math.PI/4, pla=la+12/111*Math.cos(a), plo=lo+12/(111*Math.cos(la*RAD))*Math.sin(a);
+    const t=await cmGet(cmQuery(CM.tem,pla,plo,CM_EL[10],cmTime(CM.tem,0))); if(t&&t.value!=null){ isi(await fetchCm(pla,plo,0).catch(()=>null),12); break; } }
+  r.any=r.chl!=null||r.sst!=null||r.cur!=null||r.prof.length>0||r.wav!=null; return r;
 }
 async function loadExtras(sp,force){
   if(!sp) return; const key='xt:'+sp.id, c=store.get(key)||{};
@@ -2616,7 +2652,8 @@ async function loadExtras(sp,force){
   /* peringatan BMKG tampil begitu tiba, tidak menunggu Copernicus */
   const tampil=()=>{ store.set(key,{bm,cm}); if(!st.spot||st.spot.id!==sp.id) return; st.xt={spot:sp.id,bm,cm}; if(st.pack&&st.pack.spot===sp.id&&!st.tkForm) apply(st.pack); else bmUpdate(); };
   if(force||!fresh(bm,1800000)) jobs.push(fetchBmkg(sp).then(v=>{ bm=bmGabung(bm,v); tampil(); }).catch(()=>{}));
-  if(force||!fresh(cm,3*3600000)) jobs.push(fetchCmSpot(la,lo).then(v=>{ if(v&&v.any){ cm=Object.assign({},v,{t:Date.now()}); } }).catch(()=>{}));
+  /* hasil yang belum lengkap dicoba lagi setelah 15 menit; klorofil lama (≤ 3 hari) tetap dipakai bila yang baru gagal */
+  if(force||!fresh(cm,cm&&cm.chl!=null&&cm.prof&&cm.prof.length?3*3600000:900000)) jobs.push(fetchCmSpot(la,lo).then(v=>{ if(v&&v.any){ const kini=Date.now(), lama=cm&&cm.chl!=null?(cm.tc||cm.t):0; v.tc=kini; if(v.chl==null&&kini-lama<3*86400000){ v.chl=cm.chl; v.tc=lama; } cm=Object.assign({},v,{t:kini}); } }).catch(()=>{}));
   if(!jobs.length&&st.xt&&st.xt.spot===sp.id) return;
   await Promise.all(jobs);
   store.set(key,{bm,cm});
@@ -2744,7 +2781,7 @@ function umpanHtml(cm,ctx){
 /* Ringkasan Copernicus untuk kartu Aktivitas */
 function cmSpotHtml(){
   const X=xtNow(), cm=X&&X.cm; if(!cm) return '<p class="xs muted">Klorofil dan profil suhu Copernicus belum tersedia'+(navigator.onLine===false?' (tanpa sinyal)':'')+'.</p>';
-  let h='<p class="sm">Klorofil <b>'+fx1(cm.chl,2)+' mg/m³</b> <span class="muted">'+(cm.chl!=null?chlTxt(cm.chl):'')+'</span>'+(cm.sst!=null?' · suhu satelit <b>'+fx1(cm.sst)+' °C</b>':'')+'</p>';
+  let h='<p class="sm">Klorofil '+(cm.chl!=null?'<b>'+fx1(cm.chl,2)+' mg/m³</b> <span class="muted">'+chlTxt(cm.chl)+(cm.tc&&Date.now()-cm.tc>6*3600000?', tersimpan '+umur(cm.tc)+' lalu':'')+'</span>':'<span class="muted">belum tersedia</span>')+(cm.sst!=null?' · suhu satelit <b>'+fx1(cm.sst)+' °C</b>':'')+'</p>';
   if(cm.off) h+='<p class="xs muted">Nilai Copernicus diambil ±'+cm.off+' km dari titik (sel terdekat yang berisi data laut).</p>';
   const sp=st.spot, sla=sp&&(sp.sla!=null?sp.sla:sp.la), slo=sp&&(sp.slo!=null?sp.slo:sp.lo);
   return h+umpanHtml(cm,{dep:sp?spotDepth(sla,slo):null})+(cm.t&&Date.now()-cm.t>6*3600000?'<p class="xs muted">Data tersimpan '+umur(cm.t)+' lalu.</p>':'');
@@ -2753,7 +2790,7 @@ function cmSpotHtml(){
 /* ---------- Zona potensi ikan ---------- */
 const zn={layer:null,marks:null,req:0,key:'',data:null};
 function zonaLegend(){
-  return '<div class="zl"><span class="zl-bar" aria-hidden="true"></span><span class="zl-t"><b>Zona potensi ikan</b>: makin merah makin berpotensi. Gabungan front suhu (MUR NOAA/JPL), front dan kadar klorofil (VIIRS NOAA-20, 8 hari terakhir), tepi paparan dan tubir (BATNAS/ETOPO), serta arus (Open-Meteo). Ketuk tanda Z1–Z3 untuk alasannya.</span></div>'
+  return '<div class="zl"><span class="zl-bar" aria-hidden="true"></span><span class="zl-t"><b>Zona potensi ikan</b>: makin merah makin berpotensi. Gabungan front suhu (MUR NOAA/JPL), front dan kadar klorofil (Copernicus harian, cadangan VIIRS NOAA-20), tepi paparan dan tubir (BATNAS/ETOPO), serta arus (Open-Meteo). Ketuk tanda Z1–Z3 untuk alasannya.</span></div>'
     +'<p id="zona-st" class="xs muted" role="status"></p>';
 }
 function zonaSt(t,warn){ const e=$('#zona-st'); if(e){ e.textContent=t; e.classList.toggle('warn-t',!!warn); } }
@@ -2777,6 +2814,7 @@ async function zonaGet(v,b,k){
   for(const u of tries){ try{ const j=await getJson(u); const r=erddapRows(j); if(r&&r.length){ const times=j.table.rows.map(x=>x[0]); return {g:rowsGrid(r),t0:times[0],t1:times[times.length-1],src:j.sumber||(v==='sst'?'MUR':'VIIRS')}; } }catch(_){} }
   return null;
 }
+async function zonaChl(b,k){ const g=await chlGrid(b).catch(()=>null); return g&&g.nx>2&&g.ny>2?{g,src:'Copernicus'}:zonaGet('chl',b,k); }
 async function zonaCur(b){
   const P=[]; for(let i=0;i<6;i++) for(let j=0;j<6;j++) P.push([b.s+(b.n-b.s)*(i+0.5)/6,b.w+(b.e-b.w)*(j+0.5)/6]);
   try{ const r=await getJson('https://marine-api.open-meteo.com/v1/marine?latitude='+P.map(p=>p[0].toFixed(3)).join(',')+'&longitude='+P.map(p=>p[1].toFixed(3)).join(',')+'&current=ocean_current_velocity');
@@ -2827,13 +2865,13 @@ async function zonaLoad(){
   if(zn.key===key&&zn.layer) return;
   const id=++zn.req; zonaSt('Menghitung zona potensi ikan (suhu, klorofil, kedalaman, arus)…');
   const span=Math.max(b.n-b.s,b.e-b.w), kS=Math.max(1,Math.ceil(span/0.01/70)), kC=Math.max(1,Math.ceil(span/0.0375/40));
-  const [S,C,cur]=await Promise.all([zonaGet('sst',b,kS),zonaGet('chl',b,kC),zonaCur(b)]);
+  const [S,C,cur]=await Promise.all([zonaGet('sst',b,kS),zonaChl(b,kC),zonaCur(b)]);
   if(id!==zn.req||pm.cm!=='zpi') return;
   if(!S||S.g.nx<3||S.g.ny<3){ zonaSt('Data suhu permukaan tidak bisa diambil. Zona perlu sinyal internet; coba lagi atau geser peta.',true); return; }
   const R=zonaScore(S.g,C,pm.grid,cur);
   zonaDraw(S.g,R,b); zn.key=key;
   const tg=t=>t?tglPendek(t.slice(0,10)):'–';
-  zonaSt('Suhu: '+S.src+' '+tg(S.t1)+(C?' · klorofil: VIIRS '+tg(C.t0)+'–'+tg(C.t1):' · klorofil tidak tersedia')+(pm.grid?'':' · kedalaman belum dimuat')+(cur?'':' · arus tidak tersedia')+'. Perkiraan peluang, bukan jaminan ada ikan.');
+  zonaSt('Suhu: '+S.src+' '+tg(S.t1)+(C?' · klorofil: '+(C.t0?C.src+' '+tg(C.t0)+'–'+tg(C.t1):C.src+' harian terbaru'):' · klorofil tidak tersedia')+(pm.grid?'':' · kedalaman belum dimuat')+(cur?'':' · arus tidak tersedia')+'. Perkiraan peluang, bukan jaminan ada ikan.');
 }
 function zonaDraw(g,R,b){
   zonaClear(); if(!pm.map) return;
@@ -2848,7 +2886,7 @@ function zonaDraw(g,R,b){
       const o=(y*W+x)*4; im.data[o]=c[0]; im.data[o+1]=c[1]; im.data[o+2]=c[2]; im.data[o+3]=Math.round(c[3]*255); } }
   cx.putImageData(im,0,0);
   const hy=(g.lat[1]-g.lat[0])/2, hx=(g.lon[1]-g.lon[0])/2;
-  zn.layer=L.imageOverlay(cv.toDataURL('image/png'),[[g.lat[0]-hy,g.lon[0]-hx],[g.lat[g.ny-1]+hy,g.lon[g.nx-1]+hx]],{pane:'zona',opacity:1,interactive:false,className:'zona-fill',attribution:'Zona: NOAA'}).addTo(pm.map);
+  zn.layer=L.imageOverlay(cv.toDataURL('image/png'),[[g.lat[0]-hy,g.lon[0]-hx],[g.lat[g.ny-1]+hy,g.lon[g.nx-1]+hx]],{pane:'zona',opacity:1,interactive:false,className:'zona-fill',attribution:'Zona: NOAA, Copernicus Marine'}).addTo(pm.map);
   /* tiga puncak terkuat, berjarak minimal 8 km */
   const peaks=[]; for(let i=1;i<g.ny-1;i++) for(let j=1;j<g.nx-1;j++){ const v=z[i*g.nx+j]; if(!(v>=0.55)) continue; let top=true; for(let a=-1;a<=1&&top;a++) for(let c=-1;c<=1;c++){ if((a||c)&&z[(i+a)*g.nx+j+c]>v){ top=false; break; } } if(top) peaks.push({i,j,v}); }
   peaks.sort((p,q)=>q.v-p.v); const pick=[];

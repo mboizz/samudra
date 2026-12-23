@@ -1,0 +1,30 @@
+/* Klorofil dari ubin Copernicus: titik pantai kosong, permintaan nilai gagal, ubin gagal, dan zona tanpa NOAA. node -r ./tests/geser.js tests/e2e_chl.js http://localhost:8777/ */
+const {chromium}=require('playwright'), fs=require('fs'), zlib=require('zlib'), U=process.argv[2], F=n=>fs.readFileSync('tests/fixtures/'+n,'utf8'), ABU=JSON.parse(F('abu.json'));
+let gagal=0; const cek=(n,ok,x)=>{ if(!ok) gagal++; console.log((ok?'LOLOS ':'GAGAL ')+n+(ok&&!process.env.V?'':' | '+x)); };
+const nilai=(la,lo)=>0.15*Math.pow(10,(la+9)*0.8), sel=v=>(Math.floor(v*24)+0.5)/24, darat=la=>sel(la)>-8.46;
+const crc=b=>{ let c=~0; for(const x of b){ c^=x; for(let k=0;k<8;k++) c=c&1?(c>>>1)^0xEDB88320:c>>>1; } return ~c>>>0; };
+const chunk=(t,d)=>{ const b=Buffer.concat([Buffer.from(t),d]), l=Buffer.alloc(4), c=Buffer.alloc(4); l.writeUInt32BE(d.length); c.writeUInt32BE(crc(b)); return Buffer.concat([l,b,c]); };
+function ubin(z,x,y){ const n=2**z, raw=Buffer.alloc(256*(256*4+1)); for(let j=0;j<256;j++){ const la=Math.atan(Math.sinh(Math.PI*(1-2*(y+(j+0.5)/256)/n)))*180/Math.PI; for(let i=0;i<256;i++){ const lo=(x+(i+0.5)/256)/n*360-180, o=j*1025+1+i*4; if(darat(la)) continue;
+   const g=ABU[Math.max(0,Math.min(255,Math.round(255*Math.log(nilai(sel(la),sel(lo))/0.02)/Math.log(1000))))]; raw[o]=raw[o+1]=raw[o+2]=g; raw[o+3]=255; } }
+  const h=Buffer.alloc(13); h.writeUInt32BE(256,0); h.writeUInt32BE(256,4); h[8]=8; h[9]=6; return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',h),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]); }
+(async()=>{ const b=await chromium.launch();
+ const buka=async()=>{ const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',geolocation:{latitude:-8.43,longitude:112.68},permissions:['geolocation']}), m={gfi:1,ubin:1,noaaChl:0,nGfi:0,nUbin:0};
+  const J=(r,x)=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:x});
+  await c.route(u=>!u.href.startsWith(U),r=>r.abort());
+  await c.route(/open-meteo\.com/,r=>{ const u=r.request().url(); if(u.includes('air-quality')||u.includes('forecast_days=16')) return r.abort(); if(u.includes('current=ocean_current_velocity')) return r.abort(); return J(r,u.includes('past_days=92')?F('sea108.json'):F(u.includes('marine')?'mar.json':'wx.json')); });
+  await c.route(/\/api\/|wmts\.marine|noaacwN20/,r=>{ const u=new URL(r.request().url()), q=u.searchParams, rq=(q.get('request')||q.get('REQUEST')||'').toLowerCase();
+   if(rq==='gettile'){ if(!q.get('style').includes('cmap:gray')) return r.abort(); m.nUbin++; return m.ubin?r.fulfill({contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:ubin(+q.get('tilematrix'),+q.get('tilecol'),+q.get('tilerow'))}):r.abort(); }
+   if(rq==='getfeatureinfo'){ m.nGfi++; if(!m.gfi) return r.abort(); const n=2**8, la=Math.atan(Math.sinh(Math.PI*(1-2*(+q.get('tilerow')+(+q.get('j')+0.5)/256)/n)))*180/Math.PI, L=q.get('layer'); return J(r,JSON.stringify({features:[{properties:{value:darat(la)?null:L.includes('CHL')?nilai(sel(la)):L.includes('thetao')?28:L.includes('analysed')?302:1}}]})); }
+   if(u.href.includes('/api/zona')&&q.get('v')==='sst'){ const rows=[]; for(let a=+q.get('s');a<=+q.get('n');a+=0.01*q.get('k')) for(let o=+q.get('w');o<=+q.get('e');o+=0.01*q.get('k')) rows.push(['2026-12-22T09:00:00Z',+a.toFixed(4),+o.toFixed(4),darat(a)?null:29+Math.sin(a*40)]); return J(r,JSON.stringify({sumber:'MUR',table:{columnNames:['time','latitude','longitude','analysed_sst'],rows}})); }
+   if(/v=chl|noaacw/.test(u.href)) m.noaaChl++; return r.abort(); });
+  const p=await c.newPage(); p.errs=[]; p.on('pageerror',e=>p.errs.push(e.message)); return {c,p,m}; };
+ const T=async(p,ms)=>{ await p.click('#tab-ikan'); await p.waitForTimeout(ms||2500); return p.evaluate(()=>document.querySelector('#data').innerText.replace(/\s+/g,' ')); }, xt=p=>p.evaluate(()=>JSON.parse(localStorage['samudra2:xt:s00']||'{}').cm);
+ const harap=nilai(sel(-8.479));
+ { const {c,p,m}=await buka(); await p.goto(U); const t=await T(p,3500), x=await xt(p); cek('titik pantai kosong: klorofil dari sel laut terdekat',x&&Math.abs(x.chl/harap-1)<0.03&&/Klorofil 0,\d\d mg/.test(t),JSON.stringify(x)+harap); cek('jarak sel dicantumkan',x&&x.off>=3&&x.off<=16&&/±\d+ km dari titik/.test(t),x&&x.off); cek('profil suhu ikut terisi',x&&x.prof.length>=4,x&&x.prof.length); cek('permintaan nilai tidak lagi beruntun',m.nGfi<=60,m.nGfi);
+   if(process.env.FOTO) await p.screenshot({path:process.env.FOTO+'/chl.png'});
+   /* ubin dan nilai gagal: klorofil lama dipakai */
+   await p.evaluate(()=>{ const k='samudra2:xt:s00', x=JSON.parse(localStorage[k]); x.cm.t-=10*36e5; x.cm.tc-=10*36e5; localStorage[k]=JSON.stringify(x); }); m.ubin=0; m.gfi=0; await p.goto(U); const t2=await T(p,3500), x2=await xt(p); cek('semua gagal: nilai lama tetap tampil dengan umur',x2&&x2.chl===x.chl&&/Klorofil 0,\d\d mg/.test(t2)&&/tersimpan 10 jam lalu/.test(t2),t2.slice(0,300)); cek('tanpa galat skrip',!p.errs.length,p.errs); await c.close(); }
+ { const {c,p,m}=await buka(); m.gfi=0; await p.goto(U); const t=await T(p,4000), x=await xt(p); cek('permintaan nilai gagal: klorofil tetap ada dari ubin',x&&Math.abs(x.chl/harap-1)<0.03&&/Klorofil 0,\d\d mg/.test(t),JSON.stringify(x)); await c.close(); }
+ { const {c,p,m}=await buka(); m.gfi=0; m.ubin=0; await p.goto(U); const t=await T(p,4000); cek('tanpa data sama sekali: tidak menampilkan "— mg/m³"',!/— mg/.test(t),t.slice(0,300)); await c.close(); }
+ { const {c,p,m}=await buka(); await p.goto(U); await p.waitForTimeout(1500); await p.click('#tab-peta'); await p.waitForTimeout(2500); await p.selectOption('#cm-sel','zpi'); await p.waitForTimeout(4000); let s=await p.evaluate(()=>(document.querySelector('#zona-st')||{}).textContent); cek('zona memakai klorofil Copernicus, NOAA tidak dipanggil',/klorofil: Copernicus/.test(s)&&m.noaaChl===0,s+m.noaaChl); if(process.env.FOTO) await p.screenshot({path:process.env.FOTO+'/zona.png'}); cek('tanpa galat skrip (zona)',!p.errs.length,p.errs); await c.close(); }
+ await b.close(); process.exit(gagal?1:0); })();

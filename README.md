@@ -85,7 +85,8 @@ node tests/e2e_nav.js file://$PWD/samudra-offline-jatim.html  # navigasi dengan 
 - MET Norway Locationforecast 2.0 (cadangan cuaca saat Open-Meteo tidak menjawab), CC BY 4.0
 - BMKG Maritim, API data terbuka FISP (prakiraan perairan dan peringatan gelombang tinggi)
 - Copernicus Marine Service (klorofil OC L4, suhu OSTIA, model fisika dan gelombang global), lewat WMTS publik
-- NOAA/JPL MUR SST dan NOAA VIIRS NOAA-20 klorofil lewat ERDDAP CoastWatch (zona potensi ikan)
+- NOAA/JPL MUR SST lewat ERDDAP CoastWatch (zona potensi ikan)
+- Klorofil: Copernicus Marine harian 4 km, nilai dibaca dari ubin berpalet abu-abu (titik mancing dan zona potensi ikan); NOAA VIIRS NOAA-20 hanya cadangan zona
 - BIG, Batimetri Nasional (BATNAS) v1.5 (kontur offline Jawa Timur)
 - NOAA NCEI ETOPO 2022 15" lewat ERDDAP CoastWatch (kontur), cadangan NOAA NCEI DEM Global Mosaic
 - NOAA Coral Reef Watch CoralTemp 5 km lewat ERDDAP PacIOOS (cadangan suhu untuk zona potensi ikan)

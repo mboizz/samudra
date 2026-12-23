@@ -196,7 +196,7 @@ async function fetchCm(lat,lon,day){
   let sst=val(res[1]); if(sst!=null&&sst>100) sst-=273.15;            /* OSTIA dalam kelvin */
   const cu=res[2], out={day,chl:val(res[0]),sst,cur:val(cu),cu:cu&&cu.component1Value,cv:cu&&cu.component2Value,wav:val(res[3]),mld:val(res[4]),prof:deps.map((d,i)=>({d,t:val(res[5+i])})).filter(x=>x.t!=null)};
   out.any=out.chl!=null||out.sst!=null||out.cur!=null||out.prof.length>0||out.wav!=null;
-  if(out.any) pm.cmCache.set(k,out); return out;
+  if(out.chl!=null&&out.prof.length) pm.cmCache.set(k,out); return out;   /* hasil sebagian tidak disimpan */
 }
 function cmHtml(o,cond,bmE,dep){
   const day=o&&o.day||pm.cmDay||0, tgl=day?' · '+($('#cm-day-o')?$('#cm-day-o').textContent:cmDate(day)):'';
