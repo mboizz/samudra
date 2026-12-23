@@ -70,6 +70,7 @@ const SCORE_MAX=10, AKTIF_MIN=6, SANGAT_MIN=8;
 /* Klorofil mg/m3: <0,1 air miskin plankton (-0,5); 0,2-5 subur (+0,5); di luar itu netral (sangat tinggi biasanya air keruh dekat muara) */
 function chlPt(c){ if(c==null||!isFinite(c)) return 0; return c<0.1?-0.5:c>=0.2&&c<=5?0.5:0; }
 
+const GEL_KOSONG='data gelombang belum ada';
 /* wx, mar: jawaban Open-Meteo (timezone=auto, past_days=1). Mengembalikan baris per jam mulai jam ini. */
 function buildRows(wx,mar,spot,nowMs,fromDayStart,xt){
   const chl=xt&&xt.chl!=null&&isFinite(xt.chl)?+xt.chl:null;
@@ -122,7 +123,7 @@ function buildRows(wx,mar,spot,nowMs,fromDayStart,xt){
     r.wind=W('wind_speed_10m')[i]; r.wdir=W('wind_direction_10m')[i]; r.gust=W('wind_gusts_10m')[i];
     r.wave=g('wave_height',i); r.wper=g('wave_period',i); r.cur=g('ocean_current_velocity',i);
     r.rain=W('precipitation')[i]; r.rainP=W('precipitation_probability')[i]; r.cloud=W('cloud_cover')[i]; r.code=W('weather_code')[i];
-    r.ptSurf=(r.wave==null||r.wave<1.25)&&r.wind!=null&&r.wind>=2&&r.wind<=12?0.5:0;
+    r.ptSurf=r.wave!=null&&r.wave<1.25&&r.wind!=null&&r.wind>=2&&r.wind<=12?0.5:0;
     r.ptRain=(r.rain!=null&&r.rain>=2)||(r.code!=null&&r.code>=80)?-1:0;
     /* Klorofil (Copernicus, rata-rata harian): air subur = banyak plankton dan ikan kecil */
     r.chl=chl; r.ptChl=chlPt(chl);
@@ -136,6 +137,8 @@ function buildRows(wx,mar,spot,nowMs,fromDayStart,xt){
     else if(r.wave!=null&&r.wave>=1.25){ if(r.wind!=null&&r.wind>15){lv='bahaya';why.push('gelombang + angin');} else {if(lv==='aman')lv='waspada';why.push('gelombang '+r.wave.toFixed(1).replace('.',',')+' m');} }
     if(r.wind!=null&&r.wind>15&&!(r.wave!=null&&r.wave>=1.25)){if(lv==='aman')lv='waspada';why.push('angin kencang');}
     if(r.gust!=null&&r.gust>=25){if(lv==='aman')lv='waspada';why.push('hembusan kencang');}
+    /* tanpa data gelombang tidak boleh disebut aman */
+    r.noWave=r.wave==null&&lv==='aman'; if(r.noWave){ lv='waspada'; why.push(GEL_KOSONG); }
     r.safe=lv; r.safeWhy=why;
     rows.push(r);
   }
@@ -190,7 +193,7 @@ function bmLevel(e){
 function applyBmkg(rows,bm,off){
   if(!bm||!rows) return rows; const rank={aman:0,waspada:1,bahaya:2};
   rows.forEach(r=>{ const u=r.t-off+1800000, e=bmAt(bm.p&&bm.p.fc,u), L=bmLevel(e);
-    r.bm=e; if((r.wave==null||r.waveBm)&&e&&e.wave!=null){ r.wave=e.wave; r.waveBm=true; }   /* model laut kosong: pakai gelombang BMKG */
+    r.bm=e; if((r.wave==null||r.waveBm)&&e&&e.wave!=null){ r.wave=e.wave; r.waveBm=true; if(r.noWave){ r.noWave=false; r.safe='aman'; r.safeWhy=r.safeWhy.filter(x=>x!==GEL_KOSONG); } }   /* model laut kosong: pakai gelombang BMKG */
     let lv=e?L.lv:null, why=L.why.slice();
     const w=bm.warn; if(w&&u>=w.from&&u<w.to){ if(lv==null||rank[w.lv]>rank[lv]) lv=w.lv; why.unshift('peringatan gelombang '+w.label.toLowerCase()); }
     r.bmLv=lv; if(lv&&rank[lv]>rank[r.safe]){ r.safe=lv; }

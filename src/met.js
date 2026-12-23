@@ -37,6 +37,8 @@ function metOM(j,la,lo,jam,nowMs){
   while(N.length%24&&N.length>24) N.pop();
   const kol=f=>N.map(o=>{ const v=f(o); return v==null||!isFinite(v)?null:bul(v); }), time=N.map(o=>iso(o.t+off)), hari=[...new Set(time.map(s=>s.slice(0,10)))];
   const sun=hari.map(d=>matahari(d,la,lo)), terbit=sun.map(s=>iso(s[0]+off)), benam=sun.map(s=>iso(s[1]+off)), siang=t=>sun.some(s=>t>=s[0]&&t<s[1])?1:0;
+  /* Aktivitas: 7 hari saja, sama dengan rentang data laut */
+  const h7=a=>a.slice(0,168), d7=a=>a.slice(0,7);
   const wx={sumber:'met',utc_offset_seconds:jam*3600,hourly:{time,temperature_2m:kol(o=>o.T),pressure_msl:kol(o=>o.p),wind_speed_10m:kol(o=>o.w*1.943844),wind_direction_10m:kol(o=>o.d),wind_gusts_10m:kol(o=>o.g==null?null:o.g*1.943844),cloud_cover:kol(o=>o.c),precipitation:kol(o=>o.r),precipitation_probability:kol(o=>o.pr),weather_code:kol(o=>o.k)},daily:{time:hari,sunrise:terbit,sunset:benam}};
   /* menu Cuaca: km/jam, 24 jam mulai jam ini, ringkasan harian */
   const i0=Math.max(0,N.findIndex(o=>o.t+H>nowMs&&o.T!=null)), J=N.slice(i0,i0+24), c=J[0]||{}, kmj=v=>v==null?null:bul(v*3.6);
@@ -46,6 +48,7 @@ function metOM(j,la,lo,jam,nowMs){
     current:{time:iso((c.t||nowMs)+off),temperature_2m:c.T,apparent_temperature:terasa,relative_humidity_2m:c.h,weather_code:c.k,is_day:siang(nowMs),wind_speed_10m:kmj(c.w),wind_direction_10m:c.d,wind_gusts_10m:kmj(c.g),pressure_msl:c.p,cloud_cover:c.c,precipitation:c.r,uv_index:c.uv,fog:c.fg},
     hourly:{time:J.map(o=>iso(o.t+off)),temperature_2m:J.map(o=>o.T),precipitation_probability:J.map(o=>o.pr==null?null:o.pr),precipitation:J.map(o=>o.r),weather_code:J.map(o=>o.k),relative_humidity_2m:J.map(o=>o.h),wind_speed_10m:J.map(o=>kmj(o.w)),uv_index:J.map(o=>o.uv),is_day:J.map(o=>siang(o.t))},
     daily:{time:hari,weather_code:per.map(L=>mx(L,'k')),temperature_2m_max:per.map(L=>mx(L,'T')),temperature_2m_min:per.map(L=>mn(L,'T')),precipitation_probability_max:per.map(L=>mx(L,'pr')),precipitation_sum:per.map(L=>{ const v=L.map(o=>o.r).filter(x=>x!=null); return v.length?bul(v.reduce((a,b)=>a+b,0)):null; }),wind_speed_10m_max:per.map(L=>kmj(mx(L,'w'))),uv_index_max:per.map(L=>mx(L,'uv')),sunrise:terbit,sunset:benam}};
+  for(const q in wx.hourly) wx.hourly[q]=h7(wx.hourly[q]); for(const q in wx.daily) wx.daily[q]=d7(wx.daily[q]);
   return {wx,cuaca};
 }
 if(typeof module!=='undefined') module.exports=Object.assign(module.exports||{},{metOM,matahari,zonaJam,metKode});
