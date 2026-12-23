@@ -39,7 +39,8 @@ assets/     ikon aplikasi
 tools/      build.py, build_site.py
 tests/      uji logika (node) dan uji ujung-ke-ujung (Playwright), data uji di tests/fixtures
 samudra.html  hasil build satu berkas (bisa dibuka langsung di browser)
-site/       hasil build siap deploy Netlify
+site/       hasil build siap deploy (Netlify atau Cloudflare Pages)
+functions/  pembungkus fungsi /api untuk Cloudflare Pages (memakai src/*.edge.js yang sama)
 ```
 
 ## Build
@@ -49,11 +50,26 @@ python3 tools/build.py        # -> samudra.html
 python3 tools/build_site.py   # -> site/ (index.html, sw.js, _headers dengan CSP, edge functions)
 ```
 
+## Pasang di Cloudflare Pages
+
+Hubungkan repo ini lewat Workers & Pages > Create application > Pages > Import an existing Git repository, lalu isi:
+
+| Pengaturan | Nilai |
+|---|---|
+| Production branch | `main` |
+| Framework preset | None |
+| Build command | kosongkan |
+| Build output directory | `site` |
+| Root directory | kosongkan (akar repo, supaya folder `functions/` terbaca) |
+
+Folder `site/` ikut di-commit, jadi jalankan `tools/build.py` dan `tools/build_site.py` sebelum push. Coba di komputer: `npx wrangler pages dev site`.
+
 Uji, dijalankan dari akar repo:
 
 ```
 node tests/tide_test.js
 node tests/kt_test.js
+node tests/functions_test.mjs    # fungsi /api versi Cloudflare Pages
 node -r ./tests/geser.js tests/e2e_all.js   # perlu Playwright; geser.js menggeser tanggal data uji ke hari ini
 node -r ./tests/geser.js tests/e2e_audit.js http://localhost:8777/   # temuan audit: BMKG, rute tanpa data, penyimpanan penuh, cadangan (situs lokal)
 node tests/e2e_kontur.js file://$PWD/samudra.html
