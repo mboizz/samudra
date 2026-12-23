@@ -2,7 +2,7 @@
 
 Aplikasi web satu berkas untuk memancing di laut Indonesia: pasang surut 30 hari, perkiraan aktivitas ikan per jam, cuaca, dan peta kontur bawah laut. Lokasi dipilih otomatis dari GPS ke titik mancing terdekat (dari Malang Raya: Pantai Sendang Biru), atau dipilih di menu Pengaturan.
 
-Situs: https://samudra-laut.netlify.app
+Situs: https://samudra-laut.pages.dev (Cloudflare Pages, terpasang otomatis dari branch `main`)
 
 ## Menu
 
@@ -86,7 +86,8 @@ node tests/e2e_nav.js file://$PWD/samudra-offline-jatim.html  # navigasi dengan 
 - Copernicus Marine Service (klorofil OC L4, suhu OSTIA, model fisika dan gelombang global), lewat WMTS publik
 - NOAA/JPL MUR SST dan NOAA VIIRS NOAA-20 klorofil lewat ERDDAP CoastWatch (zona potensi ikan)
 - BIG, Batimetri Nasional (BATNAS) v1.5 (kontur offline Jawa Timur)
-- NOAA NCEI ETOPO 2022 15" lewat ERDDAP CoastWatch (kontur)
+- NOAA NCEI ETOPO 2022 15" lewat ERDDAP CoastWatch (kontur), cadangan NOAA NCEI DEM Global Mosaic
+- NOAA Coral Reef Watch CoralTemp 5 km lewat ERDDAP PacIOOS (cadangan suhu untuk zona potensi ikan)
 - GEBCO Compilation Group, GEBCO Grid (peta dasar batimetri)
 - Open Topo Data, GEBCO 2020 (kedalaman cadangan)
 - IOC Sea Level Station Monitoring Facility (validasi koreksi waktu pasut)

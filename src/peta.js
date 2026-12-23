@@ -111,7 +111,7 @@ async function tapDepth(ll){
   const show=()=>{ if(id===pm.depthReq) pop.setContent(head+dep+cond+nvTapActs(lat,lon)+'</div>'); };
   const pop=L.popup({maxWidth:260,autoPanPadding:[12,12]}).setLatLng(ll).setContent(head+dep+'</div>').openOn(pm.map);
   const gv=pm.grid?ktSample(pm.grid,lat,lon):null;
-  if(gv!=null){ v=gv; const bat=pm.grid.local&&pm.grid.bLon&&lon<=pm.grid.bLon; dep=depthHtml(gv)+'<br><span class="muted">'+(bat?'BATNAS (BIG), sel ±180 m':'ETOPO 2022, sel ±450 m')+'</span>'; }
+  if(gv!=null){ v=gv; const bat=pm.grid.local&&pm.grid.bLon&&lon<=pm.grid.bLon; dep=depthHtml(gv)+'<br><span class="muted">'+(bat?'BATNAS (BIG), sel ±180 m':pm.grid.src?pm.grid.src+', sel ±450 m':'ETOPO 2022, sel ±450 m')+'</span>'; }
   else{
     const key='dep:'+lat.toFixed(3)+','+lon.toFixed(3), c=store.get(key);
     v=c!=null?c:null;
@@ -343,7 +343,7 @@ async function fetchGrid(s,n,w,e,st){
   const q='z[('+s.toFixed(3)+'):'+st+':('+n.toFixed(3)+')][('+w.toFixed(3)+'):'+st+':('+e.toFixed(3)+')]';
   const tries=[];
   const isFile=location.protocol==='file:';
-  if(!isFile) tries.push(()=>getText('/api/kontur?s='+s.toFixed(3)+'&n='+n.toFixed(3)+'&w='+w.toFixed(3)+'&e='+e.toFixed(3)+'&st='+st).then(ktParseAsc));
+  if(!isFile) tries.push(()=>getText('/api/kontur?s='+s.toFixed(3)+'&n='+n.toFixed(3)+'&w='+w.toFixed(3)+'&e='+e.toFixed(3)+'&st='+st).then(x=>{ const g=ktParseAsc(x); if(x.startsWith('NCEI_')) g.src='NOAA NCEI DEM'; return g; }));
   tries.push(()=>getText(KT_ERDDAP+'.asc?'+encodeURIComponent(q)).then(ktParseAsc));
   if(isFile) tries.push(()=>jsonp(KT_ERDDAP+'.json?'+encodeURIComponent(q)).then(ktParseJson));
   let last;
@@ -376,7 +376,7 @@ function drawKontur(){
   const r=ktRender(g,up,pm.style), cv=document.createElement('canvas'); cv.width=r.W; cv.height=r.H;
   const cx=cv.getContext('2d'), im=cx.createImageData(r.W,r.H); im.data.set(r.data); cx.putImageData(im,0,0);
   const hy=(g.lat[1]-g.lat[0])/2, hx=(g.lon[1]-g.lon[0])/2;
-  L.imageOverlay(cv.toDataURL('image/png'),[[g.lat[0]-hy,g.lon[0]-hx],[g.lat[g.ny-1]+hy,g.lon[g.nx-1]+hx]],{opacity:1,interactive:false,className:'kt-fill',attribution:g.local?'Kontur: BATNAS (BIG), ETOPO 2022 (NOAA NCEI)':'Kontur: NOAA NCEI ETOPO 2022'}).addTo(pm.fill);
+  L.imageOverlay(cv.toDataURL('image/png'),[[g.lat[0]-hy,g.lon[0]-hx],[g.lat[g.ny-1]+hy,g.lon[g.nx-1]+hx]],{opacity:1,interactive:false,className:'kt-fill',attribution:g.local?'Kontur: BATNAS (BIG), ETOPO 2022 (NOAA NCEI)':g.src?'Kontur: '+g.src+' Global Mosaic':'Kontur: NOAA NCEI ETOPO 2022'}).addTo(pm.fill);
   const stt=ktStats(g), lv=pita?ktLevelsDense(stt.maxDepth):ktLevels(stt.maxDepth), lines=[];
   if(!stt.sea){ ktStatus('Area ini daratan, tidak ada kontur laut.'); pm.lines=[]; drawLabels(); return; }
   lv.forEach(d=>{
@@ -388,7 +388,7 @@ function drawKontur(){
   ktIsolines(g,0).forEach(l=>L.polyline(ktSmooth(l,2),{color:pita?'#1E2A33':'#18412D',weight:pita?1.4:2.4,opacity:1,interactive:false,renderer:pm.canvasR}).addTo(pm.lineL));
   pm.lines=lines; drawLabels();
   const res=Math.round((g.lat[1]-g.lat[0])*111320);
-  ktStatus((g.local?'Kontur offline Jawa Timur (BATNAS) · ':'Kontur ETOPO 2022 · ')+lv.length+' tingkat ('+lv[0]+'–'+lv[lv.length-1].toLocaleString('id-ID')+' m) · terdalam di layar ±'+Math.round(stt.maxDepth).toLocaleString('id-ID')+' m · jarak grid ±'+res+' m');
+  ktStatus((g.local?'Kontur offline Jawa Timur (BATNAS) · ':'Kontur '+(g.src||'ETOPO 2022')+' · ')+lv.length+' tingkat ('+lv[0]+'–'+lv[lv.length-1].toLocaleString('id-ID')+' m) · terdalam di layar ±'+Math.round(stt.maxDepth).toLocaleString('id-ID')+' m · jarak grid ±'+res+' m');
 }
 function drawLabels(){
   if(!pm.map||!pm.labL) return; pm.labL.clearLayers(); if(!pm.lines) return;

@@ -28,7 +28,9 @@ async function loadExtras(sp,force){
   const fresh=(o,ms)=>o&&o.t&&Date.now()-o.t<ms;
   const la=sp.sla!=null?sp.sla:sp.la, lo=sp.slo!=null?sp.slo:sp.lo;
   let bm=c.bm||null, cm=c.cm||null; const jobs=[];
-  if(force||!fresh(bm,1800000)) jobs.push(fetchBmkg(sp).then(v=>{ bm=bmGabung(bm,v); }).catch(()=>{}));
+  /* peringatan BMKG tampil begitu tiba, tidak menunggu Copernicus */
+  const tampil=()=>{ store.set(key,{bm,cm}); if(!st.spot||st.spot.id!==sp.id) return; st.xt={spot:sp.id,bm,cm}; if(st.pack&&st.pack.spot===sp.id&&!st.tkForm) apply(st.pack); else bmUpdate(); };
+  if(force||!fresh(bm,1800000)) jobs.push(fetchBmkg(sp).then(v=>{ bm=bmGabung(bm,v); tampil(); }).catch(()=>{}));
   if(force||!fresh(cm,3*3600000)) jobs.push(fetchCmSpot(la,lo).then(v=>{ if(v&&v.any){ cm=Object.assign({},v,{t:Date.now()}); } }).catch(()=>{}));
   if(!jobs.length&&st.xt&&st.xt.spot===sp.id) return;
   await Promise.all(jobs);
@@ -46,7 +48,7 @@ const BM_ULANG='<div class="actions"><button data-act="bm-retry">Perbarui BMKG</
 function bmCardHtml(){
   const sp=st.spot; if(!sp) return '';
   const X=xtNow(), B=X&&X.bm, link='<a href="'+BMKG_WEB+'" target="_blank" rel="noopener">maritim.bmkg.go.id</a>';
-  if(!B) return '<section class="card bm"><div class="bm-h"><h2>Peringatan resmi BMKG</h2></div><p class="sm muted">'+(IS_FILE?'Versi berkas tidak bisa mengambil data BMKG (server BMKG hanya melayani lewat situs). Buka samudra-laut.netlify.app atau cek langsung di ':'Data BMKG belum tersedia. Cek langsung di ')+link+'.</p>'+(IS_FILE?'':BM_ULANG)+'</section>';
+  if(!B) return '<section class="card bm"><div class="bm-h"><h2>Peringatan resmi BMKG</h2></div><p class="sm muted">'+(IS_FILE?'Versi berkas tidak bisa mengambil data BMKG (server BMKG hanya melayani lewat situs). Buka samudra-laut.pages.dev atau cek langsung di ':'Data BMKG belum tersedia. Cek langsung di ')+link+'.</p>'+(IS_FILE?'':BM_ULANG)+'</section>';
   const now=Date.now(), P=B.p, e=P?bmAt(P.fc,now):null, L=bmLevel(e), w=B.warn&&now<B.warn.to?B.warn:null;
   let lv=e?L.lv:'aman'; if(w&&now>=w.from&&RANK[w.lv]>RANK[lv]) lv=w.lv;
   /* peringatan yang mulai dalam 24 jam ikut menaikkan status, dengan keterangan jam mulainya */
@@ -187,7 +189,7 @@ async function zonaGet(v,b,k){
   const direct=v==='sst'?'https://coastwatch.pfeg.noaa.gov/erddap/griddap/jplMURSST41.json?'+E('analysed_sst[(last)][('+b.s.toFixed(3)+'):'+k+':('+b.n.toFixed(3)+')][('+b.w.toFixed(3)+'):'+k+':('+b.e.toFixed(3)+')]')
     :'https://coastwatch.noaa.gov/erddap/griddap/noaacwN20VIIRSchlaDaily.json?'+E('chlor_a[('+t0+'):1:(last)][(0.0)][('+b.s.toFixed(3)+'):'+k+':('+b.n.toFixed(3)+')][('+b.w.toFixed(3)+'):'+k+':('+b.e.toFixed(3)+')]');
   const tries=IS_FILE?[direct]:['/api/zona?'+qs,direct];
-  for(const u of tries){ try{ const j=await getJson(u); const r=erddapRows(j); if(r&&r.length){ const times=j.table.rows.map(x=>x[0]); return {g:rowsGrid(r),t0:times[0],t1:times[times.length-1]}; } }catch(_){} }
+  for(const u of tries){ try{ const j=await getJson(u); const r=erddapRows(j); if(r&&r.length){ const times=j.table.rows.map(x=>x[0]); return {g:rowsGrid(r),t0:times[0],t1:times[times.length-1],src:j.sumber||(v==='sst'?'MUR':'VIIRS')}; } }catch(_){} }
   return null;
 }
 async function zonaCur(b){
@@ -246,7 +248,7 @@ async function zonaLoad(){
   const R=zonaScore(S.g,C,pm.grid,cur);
   zonaDraw(S.g,R,b); zn.key=key;
   const tg=t=>t?tglPendek(t.slice(0,10)):'–';
-  zonaSt('Suhu: MUR '+tg(S.t1)+(C?' · klorofil: VIIRS '+tg(C.t0)+'–'+tg(C.t1):' · klorofil tidak tersedia (tertutup awan)')+(pm.grid?'':' · kedalaman belum dimuat')+(cur?'':' · arus tidak tersedia')+'. Perkiraan peluang, bukan jaminan ada ikan.');
+  zonaSt('Suhu: '+S.src+' '+tg(S.t1)+(C?' · klorofil: VIIRS '+tg(C.t0)+'–'+tg(C.t1):' · klorofil tidak tersedia')+(pm.grid?'':' · kedalaman belum dimuat')+(cur?'':' · arus tidak tersedia')+'. Perkiraan peluang, bukan jaminan ada ikan.');
 }
 function zonaDraw(g,R,b){
   zonaClear(); if(!pm.map) return;

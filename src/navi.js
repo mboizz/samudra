@@ -335,7 +335,7 @@ function nvCard(){
       const unk=nvUnk(c);
       if(unk) h+='<p class="nv-warn2"><b>⚠ '+(c.unkKm>=c.km*0.95||c.km-c.unkKm<0.7?'Rute ini belum bisa dicek':'Sebagian rute belum bisa dicek')+'.</b> Tidak ada data kedalaman untuk ±'+kmTxt(c.unkKm)+' dari '+kmTxt(c.km)+'. Bisa ada daratan atau karang di bagian itu. Geser peta ke sepanjang rute, lalu tekan Cek ulang rute.</p>';
       if(!unk&&!c.land&&!c.shoal) h+='<p class="nv-ok">✓ Garis rute aman dari daratan dan perairan dangkal'+(isFinite(c.min)?'; kedalaman terdangkal ±'+Math.round(c.min).toLocaleString('id-ID')+' m':'')+'.</p>';
-      h+='<p class="xs muted">Cek tiap ±100 m dengan data kedalaman BATNAS/ETOPO (sel ±180–450 m). Karang kecil dan bagan bisa tidak terlihat.</p>';
+      h+='<p class="xs muted">Cek tiap ±100 m dengan data kedalaman BATNAS/ETOPO (sel ±180–450 m). Karang kecil dan bagan bisa tidak terlihat.'+(pm.grid&&pm.grid.src?' <b>Saat ini memakai data cadangan NCEI: tepi pantai bisa terbaca lebih dalam dari sebenarnya.</b>':'')+'</p>';
     } else h+='<p class="xs muted">Cek rute dijalankan setelah posisi GPS didapat.</p>';
     if(X&&X.bm&&X.bm.warn&&Date.now()<X.bm.warn.to) h+='<p class="nv-warn2">⚠ Peringatan BMKG: gelombang '+esc(X.bm.warn.label.toLowerCase())+' ('+X.bm.warn.range+') di '+esc(X.bm.p?X.bm.p.name:'perairan ini')+'. Cek menu Cuaca.</p>';
     h+='<div class="actions"><button type="button" data-act="nv-cek">Cek ulang rute</button><button type="button" data-act="nv-stop">Hentikan navigasi</button></div>';

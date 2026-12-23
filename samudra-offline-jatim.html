@@ -2167,7 +2167,7 @@ async function tapDepth(ll){
   const show=()=>{ if(id===pm.depthReq) pop.setContent(head+dep+cond+nvTapActs(lat,lon)+'</div>'); };
   const pop=L.popup({maxWidth:260,autoPanPadding:[12,12]}).setLatLng(ll).setContent(head+dep+'</div>').openOn(pm.map);
   const gv=pm.grid?ktSample(pm.grid,lat,lon):null;
-  if(gv!=null){ v=gv; const bat=pm.grid.local&&pm.grid.bLon&&lon<=pm.grid.bLon; dep=depthHtml(gv)+'<br><span class="muted">'+(bat?'BATNAS (BIG), sel ±180 m':'ETOPO 2022, sel ±450 m')+'</span>'; }
+  if(gv!=null){ v=gv; const bat=pm.grid.local&&pm.grid.bLon&&lon<=pm.grid.bLon; dep=depthHtml(gv)+'<br><span class="muted">'+(bat?'BATNAS (BIG), sel ±180 m':pm.grid.src?pm.grid.src+', sel ±450 m':'ETOPO 2022, sel ±450 m')+'</span>'; }
   else{
     const key='dep:'+lat.toFixed(3)+','+lon.toFixed(3), c=store.get(key);
     v=c!=null?c:null;
@@ -2399,7 +2399,7 @@ async function fetchGrid(s,n,w,e,st){
   const q='z[('+s.toFixed(3)+'):'+st+':('+n.toFixed(3)+')][('+w.toFixed(3)+'):'+st+':('+e.toFixed(3)+')]';
   const tries=[];
   const isFile=location.protocol==='file:';
-  if(!isFile) tries.push(()=>getText('/api/kontur?s='+s.toFixed(3)+'&n='+n.toFixed(3)+'&w='+w.toFixed(3)+'&e='+e.toFixed(3)+'&st='+st).then(ktParseAsc));
+  if(!isFile) tries.push(()=>getText('/api/kontur?s='+s.toFixed(3)+'&n='+n.toFixed(3)+'&w='+w.toFixed(3)+'&e='+e.toFixed(3)+'&st='+st).then(x=>{ const g=ktParseAsc(x); if(x.startsWith('NCEI_')) g.src='NOAA NCEI DEM'; return g; }));
   tries.push(()=>getText(KT_ERDDAP+'.asc?'+encodeURIComponent(q)).then(ktParseAsc));
   if(isFile) tries.push(()=>jsonp(KT_ERDDAP+'.json?'+encodeURIComponent(q)).then(ktParseJson));
   let last;
@@ -2432,7 +2432,7 @@ function drawKontur(){
   const r=ktRender(g,up,pm.style), cv=document.createElement('canvas'); cv.width=r.W; cv.height=r.H;
   const cx=cv.getContext('2d'), im=cx.createImageData(r.W,r.H); im.data.set(r.data); cx.putImageData(im,0,0);
   const hy=(g.lat[1]-g.lat[0])/2, hx=(g.lon[1]-g.lon[0])/2;
-  L.imageOverlay(cv.toDataURL('image/png'),[[g.lat[0]-hy,g.lon[0]-hx],[g.lat[g.ny-1]+hy,g.lon[g.nx-1]+hx]],{opacity:1,interactive:false,className:'kt-fill',attribution:g.local?'Kontur: BATNAS (BIG), ETOPO 2022 (NOAA NCEI)':'Kontur: NOAA NCEI ETOPO 2022'}).addTo(pm.fill);
+  L.imageOverlay(cv.toDataURL('image/png'),[[g.lat[0]-hy,g.lon[0]-hx],[g.lat[g.ny-1]+hy,g.lon[g.nx-1]+hx]],{opacity:1,interactive:false,className:'kt-fill',attribution:g.local?'Kontur: BATNAS (BIG), ETOPO 2022 (NOAA NCEI)':g.src?'Kontur: '+g.src+' Global Mosaic':'Kontur: NOAA NCEI ETOPO 2022'}).addTo(pm.fill);
   const stt=ktStats(g), lv=pita?ktLevelsDense(stt.maxDepth):ktLevels(stt.maxDepth), lines=[];
   if(!stt.sea){ ktStatus('Area ini daratan, tidak ada kontur laut.'); pm.lines=[]; drawLabels(); return; }
   lv.forEach(d=>{
@@ -2444,7 +2444,7 @@ function drawKontur(){
   ktIsolines(g,0).forEach(l=>L.polyline(ktSmooth(l,2),{color:pita?'#1E2A33':'#18412D',weight:pita?1.4:2.4,opacity:1,interactive:false,renderer:pm.canvasR}).addTo(pm.lineL));
   pm.lines=lines; drawLabels();
   const res=Math.round((g.lat[1]-g.lat[0])*111320);
-  ktStatus((g.local?'Kontur offline Jawa Timur (BATNAS) · ':'Kontur ETOPO 2022 · ')+lv.length+' tingkat ('+lv[0]+'–'+lv[lv.length-1].toLocaleString('id-ID')+' m) · terdalam di layar ±'+Math.round(stt.maxDepth).toLocaleString('id-ID')+' m · jarak grid ±'+res+' m');
+  ktStatus((g.local?'Kontur offline Jawa Timur (BATNAS) · ':'Kontur '+(g.src||'ETOPO 2022')+' · ')+lv.length+' tingkat ('+lv[0]+'–'+lv[lv.length-1].toLocaleString('id-ID')+' m) · terdalam di layar ±'+Math.round(stt.maxDepth).toLocaleString('id-ID')+' m · jarak grid ±'+res+' m');
 }
 function drawLabels(){
   if(!pm.map||!pm.labL) return; pm.labL.clearLayers(); if(!pm.lines) return;
@@ -2535,7 +2535,9 @@ async function loadExtras(sp,force){
   const fresh=(o,ms)=>o&&o.t&&Date.now()-o.t<ms;
   const la=sp.sla!=null?sp.sla:sp.la, lo=sp.slo!=null?sp.slo:sp.lo;
   let bm=c.bm||null, cm=c.cm||null; const jobs=[];
-  if(force||!fresh(bm,1800000)) jobs.push(fetchBmkg(sp).then(v=>{ bm=bmGabung(bm,v); }).catch(()=>{}));
+  /* peringatan BMKG tampil begitu tiba, tidak menunggu Copernicus */
+  const tampil=()=>{ store.set(key,{bm,cm}); if(!st.spot||st.spot.id!==sp.id) return; st.xt={spot:sp.id,bm,cm}; if(st.pack&&st.pack.spot===sp.id&&!st.tkForm) apply(st.pack); else bmUpdate(); };
+  if(force||!fresh(bm,1800000)) jobs.push(fetchBmkg(sp).then(v=>{ bm=bmGabung(bm,v); tampil(); }).catch(()=>{}));
   if(force||!fresh(cm,3*3600000)) jobs.push(fetchCmSpot(la,lo).then(v=>{ if(v&&v.any){ cm=Object.assign({},v,{t:Date.now()}); } }).catch(()=>{}));
   if(!jobs.length&&st.xt&&st.xt.spot===sp.id) return;
   await Promise.all(jobs);
@@ -2553,7 +2555,7 @@ const BM_ULANG='<div class="actions"><button data-act="bm-retry">Perbarui BMKG</
 function bmCardHtml(){
   const sp=st.spot; if(!sp) return '';
   const X=xtNow(), B=X&&X.bm, link='<a href="'+BMKG_WEB+'" target="_blank" rel="noopener">maritim.bmkg.go.id</a>';
-  if(!B) return '<section class="card bm"><div class="bm-h"><h2>Peringatan resmi BMKG</h2></div><p class="sm muted">'+(IS_FILE?'Versi berkas tidak bisa mengambil data BMKG (server BMKG hanya melayani lewat situs). Buka samudra-laut.netlify.app atau cek langsung di ':'Data BMKG belum tersedia. Cek langsung di ')+link+'.</p>'+(IS_FILE?'':BM_ULANG)+'</section>';
+  if(!B) return '<section class="card bm"><div class="bm-h"><h2>Peringatan resmi BMKG</h2></div><p class="sm muted">'+(IS_FILE?'Versi berkas tidak bisa mengambil data BMKG (server BMKG hanya melayani lewat situs). Buka samudra-laut.pages.dev atau cek langsung di ':'Data BMKG belum tersedia. Cek langsung di ')+link+'.</p>'+(IS_FILE?'':BM_ULANG)+'</section>';
   const now=Date.now(), P=B.p, e=P?bmAt(P.fc,now):null, L=bmLevel(e), w=B.warn&&now<B.warn.to?B.warn:null;
   let lv=e?L.lv:'aman'; if(w&&now>=w.from&&RANK[w.lv]>RANK[lv]) lv=w.lv;
   /* peringatan yang mulai dalam 24 jam ikut menaikkan status, dengan keterangan jam mulainya */
@@ -2694,7 +2696,7 @@ async function zonaGet(v,b,k){
   const direct=v==='sst'?'https://coastwatch.pfeg.noaa.gov/erddap/griddap/jplMURSST41.json?'+E('analysed_sst[(last)][('+b.s.toFixed(3)+'):'+k+':('+b.n.toFixed(3)+')][('+b.w.toFixed(3)+'):'+k+':('+b.e.toFixed(3)+')]')
     :'https://coastwatch.noaa.gov/erddap/griddap/noaacwN20VIIRSchlaDaily.json?'+E('chlor_a[('+t0+'):1:(last)][(0.0)][('+b.s.toFixed(3)+'):'+k+':('+b.n.toFixed(3)+')][('+b.w.toFixed(3)+'):'+k+':('+b.e.toFixed(3)+')]');
   const tries=IS_FILE?[direct]:['/api/zona?'+qs,direct];
-  for(const u of tries){ try{ const j=await getJson(u); const r=erddapRows(j); if(r&&r.length){ const times=j.table.rows.map(x=>x[0]); return {g:rowsGrid(r),t0:times[0],t1:times[times.length-1]}; } }catch(_){} }
+  for(const u of tries){ try{ const j=await getJson(u); const r=erddapRows(j); if(r&&r.length){ const times=j.table.rows.map(x=>x[0]); return {g:rowsGrid(r),t0:times[0],t1:times[times.length-1],src:j.sumber||(v==='sst'?'MUR':'VIIRS')}; } }catch(_){} }
   return null;
 }
 async function zonaCur(b){
@@ -2753,7 +2755,7 @@ async function zonaLoad(){
   const R=zonaScore(S.g,C,pm.grid,cur);
   zonaDraw(S.g,R,b); zn.key=key;
   const tg=t=>t?tglPendek(t.slice(0,10)):'–';
-  zonaSt('Suhu: MUR '+tg(S.t1)+(C?' · klorofil: VIIRS '+tg(C.t0)+'–'+tg(C.t1):' · klorofil tidak tersedia (tertutup awan)')+(pm.grid?'':' · kedalaman belum dimuat')+(cur?'':' · arus tidak tersedia')+'. Perkiraan peluang, bukan jaminan ada ikan.');
+  zonaSt('Suhu: '+S.src+' '+tg(S.t1)+(C?' · klorofil: VIIRS '+tg(C.t0)+'–'+tg(C.t1):' · klorofil tidak tersedia')+(pm.grid?'':' · kedalaman belum dimuat')+(cur?'':' · arus tidak tersedia')+'. Perkiraan peluang, bukan jaminan ada ikan.');
 }
 function zonaDraw(g,R,b){
   zonaClear(); if(!pm.map) return;
@@ -3276,7 +3278,7 @@ function nvCard(){
       const unk=nvUnk(c);
       if(unk) h+='<p class="nv-warn2"><b>⚠ '+(c.unkKm>=c.km*0.95||c.km-c.unkKm<0.7?'Rute ini belum bisa dicek':'Sebagian rute belum bisa dicek')+'.</b> Tidak ada data kedalaman untuk ±'+kmTxt(c.unkKm)+' dari '+kmTxt(c.km)+'. Bisa ada daratan atau karang di bagian itu. Geser peta ke sepanjang rute, lalu tekan Cek ulang rute.</p>';
       if(!unk&&!c.land&&!c.shoal) h+='<p class="nv-ok">✓ Garis rute aman dari daratan dan perairan dangkal'+(isFinite(c.min)?'; kedalaman terdangkal ±'+Math.round(c.min).toLocaleString('id-ID')+' m':'')+'.</p>';
-      h+='<p class="xs muted">Cek tiap ±100 m dengan data kedalaman BATNAS/ETOPO (sel ±180–450 m). Karang kecil dan bagan bisa tidak terlihat.</p>';
+      h+='<p class="xs muted">Cek tiap ±100 m dengan data kedalaman BATNAS/ETOPO (sel ±180–450 m). Karang kecil dan bagan bisa tidak terlihat.'+(pm.grid&&pm.grid.src?' <b>Saat ini memakai data cadangan NCEI: tepi pantai bisa terbaca lebih dalam dari sebenarnya.</b>':'')+'</p>';
     } else h+='<p class="xs muted">Cek rute dijalankan setelah posisi GPS didapat.</p>';
     if(X&&X.bm&&X.bm.warn&&Date.now()<X.bm.warn.to) h+='<p class="nv-warn2">⚠ Peringatan BMKG: gelombang '+esc(X.bm.warn.label.toLowerCase())+' ('+X.bm.warn.range+') di '+esc(X.bm.p?X.bm.p.name:'perairan ini')+'. Cek menu Cuaca.</p>';
     h+='<div class="actions"><button type="button" data-act="nv-cek">Cek ulang rute</button><button type="button" data-act="nv-stop">Hentikan navigasi</button></div>';
