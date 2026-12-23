@@ -12,8 +12,8 @@ async function fetchBmkg(sp){
   const g=q=>getJson('/api/bmkg?'+q).catch(()=>null);
   const [w,p,po]=await Promise.all([g('f=warn'),sp.bm?g('f=p&c='+encodeURIComponent(sp.bm)):null,sp.bmo?g('f=p&c='+encodeURIComponent(sp.bmo)):null]);
   const P=bmParse(p), PO=bmParse(po);
-  if(!P&&!PO&&!w) throw new Error('BMKG tidak menjawab');
-  return {p:P,po:PO,warn:bmWarnFor(w,sp.bm),warnO:bmWarnFor(w,sp.bmo),warnOk:!!w,t:Date.now()};
+  if(!P&&!PO&&!(w&&w.regions)) throw new Error('BMKG tidak menjawab');
+  return {p:P,po:PO,warn:bmWarnFor(w,sp.bm),warnO:bmWarnFor(w,sp.bmo),warnOk:!!(w&&w.regions),t:Date.now()};
 }
 /* Titik pantai sering jatuh di sel darat model: coba titik laut sekitar (6 km) bila kosong */
 async function fetchCmSpot(la,lo){
@@ -28,34 +28,38 @@ async function loadExtras(sp,force){
   const fresh=(o,ms)=>o&&o.t&&Date.now()-o.t<ms;
   const la=sp.sla!=null?sp.sla:sp.la, lo=sp.slo!=null?sp.slo:sp.lo;
   let bm=c.bm||null, cm=c.cm||null; const jobs=[];
-  if(force||!fresh(bm,1800000)) jobs.push(fetchBmkg(sp).then(v=>{ bm=v; }).catch(()=>{}));
+  if(force||!fresh(bm,1800000)) jobs.push(fetchBmkg(sp).then(v=>{ bm=bmGabung(bm,v); }).catch(()=>{}));
   if(force||!fresh(cm,3*3600000)) jobs.push(fetchCmSpot(la,lo).then(v=>{ if(v&&v.any){ cm=Object.assign({},v,{t:Date.now()}); } }).catch(()=>{}));
   if(!jobs.length&&st.xt&&st.xt.spot===sp.id) return;
   await Promise.all(jobs);
   store.set(key,{bm,cm});
   if(!st.spot||st.spot.id!==sp.id) return;
   st.xt={spot:sp.id,bm,cm};
-  if(st.pack) apply(st.pack); else bmUpdate();
+  if(st.pack&&st.pack.spot===sp.id) apply(st.pack); else bmUpdate();
 }
 function xtNow(){ const sp=st.spot; if(!sp) return null; if(st.xt&&st.xt.spot===sp.id) return st.xt; const c=store.get('xt:'+sp.id); if(c){ st.xt={spot:sp.id,bm:c.bm||null,cm:c.cm||null}; return st.xt; } return null; }
 /* Prakiraan BMKG di titik peta: pakai perairan titik terpilih bila titik ketuk dalam 40 km */
 function bmNear(lat,lon){ const X=xtNow(), sp=st.spot; if(!X||!X.bm||!sp) return null; if(haversineKm(lat,lon,sp.la,sp.lo)>40) return null; return bmAt(X.bm.p&&X.bm.p.fc,Date.now()); }
 
 /* ---------- Kartu peringatan resmi BMKG ---------- */
+const BM_ULANG='<div class="actions"><button data-act="bm-retry">Perbarui BMKG</button></div>';
 function bmCardHtml(){
   const sp=st.spot; if(!sp) return '';
   const X=xtNow(), B=X&&X.bm, link='<a href="'+BMKG_WEB+'" target="_blank" rel="noopener">maritim.bmkg.go.id</a>';
-  if(!B) return '<section class="card bm"><div class="bm-h"><h2>Peringatan resmi BMKG</h2></div><p class="sm muted">'+(IS_FILE?'Versi berkas tidak bisa mengambil data BMKG (server BMKG hanya melayani lewat situs). Buka samudra-laut.netlify.app atau cek langsung di ':'Data BMKG belum tersedia. Cek langsung di ')+link+'.</p></section>';
+  if(!B) return '<section class="card bm"><div class="bm-h"><h2>Peringatan resmi BMKG</h2></div><p class="sm muted">'+(IS_FILE?'Versi berkas tidak bisa mengambil data BMKG (server BMKG hanya melayani lewat situs). Buka samudra-laut.netlify.app atau cek langsung di ':'Data BMKG belum tersedia. Cek langsung di ')+link+'.</p>'+(IS_FILE?'':BM_ULANG)+'</section>';
   const now=Date.now(), P=B.p, e=P?bmAt(P.fc,now):null, L=bmLevel(e), w=B.warn&&now<B.warn.to?B.warn:null;
   let lv=e?L.lv:'aman'; if(w&&now>=w.from&&RANK[w.lv]>RANK[lv]) lv=w.lv;
   /* peringatan yang mulai dalam 24 jam ikut menaikkan status, dengan keterangan jam mulainya */
   const soon=w&&now<w.from&&w.from-now<=24*3600000;
   if(soon&&RANK[w.lv]>RANK[lv]) lv=w.lv;
-  const s=SAFE[lv], tag=soon&&lv===w.lv?s[0]+' mulai '+fmtTz(w.from,w.tz).replace(/^\S+ \d+ \S+ /,'').replace(/ \S+$/,''):(e||w?s[0]:'Belum ada data');
-  let h='<section class="card bm bm-'+lv+'"><div class="bm-h"><h2>Peringatan resmi BMKG</h2><span class="tag '+(e||w?s[1]:'')+'">'+esc(tag)+'</span></div>';
+  /* tanpa peringatan aktif dan status peringatan basi: jangan tampil hijau */
+  const basi=!w&&bmBasi(B,now); if(basi&&lv==='aman') lv='waspada';
+  const s=SAFE[lv], tag=basi&&(!e||L.lv==='aman')?'Perlu dicek ulang':soon&&lv===w.lv?s[0]+' mulai '+fmtTz(w.from,w.tz).replace(/^\S+ \d+ \S+ /,'').replace(/ \S+$/,''):(e||w?s[0]:'Belum ada data');
+  let h='<section class="card bm bm-'+lv+'"><div class="bm-h"><h2>Peringatan resmi BMKG</h2><span class="tag '+(e||w||basi?s[1]:'')+'">'+esc(tag)+'</span></div>';
   h+='<p class="sm muted">'+esc(P?P.name:sp.bm)+' · titik '+esc(sp.n)+'</p>';
   if(w) h+='<p class="bm-w"><b>Peringatan gelombang '+esc(w.label.toLowerCase())+' ('+w.range+')</b> berlaku '+esc(fmtTz(w.from,w.tz))+' – '+esc(fmtTz(w.to,w.tz))+'.</p>';
-  else if(B.warnOk) h+='<p class="sm">Tidak ada peringatan gelombang tinggi untuk perairan ini dalam 3 hari.</p>';
+  else if(basi) h+='<p class="nv-warn2"><b>'+(B.warnOk?'Status peringatan sudah '+umur(B.tw||B.t)+' tidak diperbarui.':'Status peringatan belum berhasil diambil.')+'</b> Bisa saja ada peringatan baru. Perbarui saat ada sinyal sebelum melaut.</p>'+BM_ULANG;
+  else h+='<p class="sm">Tidak ada peringatan gelombang tinggi untuk perairan ini dalam 3 hari.</p>';
   if(e&&now<e.t) h+='<p class="xs muted">Rilis BMKG terbaru mulai '+esc(fmtTz(e.t,'WIB'))+'; angka di bawah untuk jam itu.</p>';
   if(!e) h+='<p class="sm muted">Prakiraan BMKG untuk jam ini belum tersedia.</p>';
   if(e) h+='<p class="sm">'+(now<e.t?'Pukul '+esc(fmtTz(e.t,'WIB').replace(/^\S+ \d+ \S+ /,'')):'Sekarang')+': gelombang <b>'+n1(e.wave)+' m</b>'+(e.cat?' ('+esc(e.cat)+')':'')+' · angin <b>'+n0(e.wind)+' knot</b>'+(e.windFrom?' dari '+esc(e.windFrom):'')+(e.gust!=null?', hembusan '+n0(e.gust):'')+(e.cur!=null?' · arus '+n1(e.cur)+' knot'+(e.curTo?' ke '+esc(e.curTo):''):'')+(e.weather?' · '+esc(e.weather):'')+'</p>';
@@ -63,7 +67,7 @@ function bmCardHtml(){
   if(eo||wo) h+='<p class="sm muted">Lepas pantai ('+esc(B.po?B.po.name:sp.bmo)+'): '+(eo?'gelombang '+n1(eo.wave)+' m'+(eo.cat?' ('+esc(eo.cat)+')':'')+', angin '+n0(eo.wind)+' knot':'')+(wo?(eo?' · ':'')+'<b>peringatan '+esc(wo.label.toLowerCase())+'</b>':'')+'</p>';
   const r0=st.rows&&st.rows[0];
   h+=waveCheckHtml([{n:'Open-Meteo',v:r0&&r0.wave},{n:'BMKG',v:e&&e.wave},{n:'Copernicus',v:X.cm&&X.cm.wav}],0,w&&(now>=w.from||soon)?w.range:null);
-  h+='<p class="xs muted">Sumber: BMKG Maritim'+(P&&P.issued?', terbit '+esc(fmtTz(P.issued,'WIB')):'')+(Date.now()-B.t>3*3600000?' · data tersimpan '+umur(B.t)+' lalu':'')+'. Status keamanan di Samudra memakai penilaian yang lebih ketat antara model dan BMKG. '+link+'</p></section>';
+  h+='<p class="xs muted">Sumber: BMKG Maritim'+(P&&P.issued?', terbit '+esc(fmtTz(P.issued,'WIB')):'')+((B.tp||B.t)&&now-(B.tp||B.t)>3*3600000?' · prakiraan diambil '+umur(B.tp||B.t)+' lalu':'')+(w&&now-(B.tw||B.t)>3*3600000?' · peringatan diambil '+umur(B.tw||B.t)+' lalu':'')+'. Status keamanan di Samudra memakai penilaian yang lebih ketat antara model dan BMKG. '+link+'</p></section>';
   return h;
 }
 function bmUpdate(){ const c=$('#cuaca-bm'); if(c) c.innerHTML=bmCardHtml(); }
@@ -311,6 +315,7 @@ async function siapMelaut(){
       await Promise.all([run(),run(),run(),run()]);
     } else say('3/4 Ubin peta dilewati'+(IS_FILE?' (versi berkas: kontur BATNAS Jawa Timur sudah tertanam).':' (service worker belum aktif; muat ulang halaman sekali lalu coba lagi).'));
     store.set('siap:'+sp.id,{t:Date.now(),tiles:n});
+    { const X=xtNow(); if(!IS_FILE&&bmBasi(X&&X.bm,Date.now())) say('<span class="warn-t"><b>Peringatan BMKG gagal diperbarui.</b> Cek langsung di '+BMKG_WEB.replace('https://','')+' sebelum berangkat.</span>'); }
     say('4/4 Selesai. '+siapInfo()+' Data tetap bisa dibuka tanpa sinyal; prakiraan berlaku sampai 7 hari, peringatan BMKG perlu diperbarui saat ada sinyal.');
   }catch(e){ say('<span class="warn-t">Gagal: '+esc(e.message||e)+'</span>'); }
   document.querySelectorAll('[data-act=siap]').forEach(b=>b.disabled=false);
@@ -370,7 +375,8 @@ function tkSave(f){
   const ll=loc==='gps'&&st.gps?[st.gps.lat,st.gps.lon]:loc==='tap'&&pm.lastTap?[pm.lastTap.lat,pm.lastTap.lng]:sp?[sp.la,sp.lo]:[null,null];
   const t=v('t'); if(!t||!v('ikan')) return;
   const L0=tkAll(); L0.push({id:Date.now().toString(36),t:Date.parse(t+':00Z'),tl:t.replace('T',' '),spot:sp&&sp.id,lokasi:loc==='gps'?'GPS':loc==='tap'?'titik peta':sp&&sp.n,lat:ll[0],lon:ll[1],ikan:v('ikan'),jml:+v('jml')||1,kg:v('kg')?+v('kg'):null,dalam:v('dalam')?+v('dalam'):null,umpan:v('umpan'),cat:v('cat'),snap:tkSnap(t)});
-  store.set('tangkapan',L0); st.tkForm=false; renderData(); const e=$('#tk'); if(e&&e.scrollIntoView) e.scrollIntoView({block:'start'});
+  if(!store.set('tangkapan',L0)){ let m=f.querySelector('.tk-gagal'); if(!m){ m=document.createElement('p'); m.className='tk-gagal nv-bad'; m.setAttribute('role','alert'); f.appendChild(m); } m.textContent=PENUH; return; }
+  st.tkForm=false; renderData(); const e=$('#tk'); if(e&&e.scrollIntoView) e.scrollIntoView({block:'start'});
 }
 function tkDel(id){ if(!window.confirm('Hapus catatan ini?')) return; store.set('tangkapan',tkAll().filter(x=>x.id!==id)); renderData(); const e=$('#tk'); if(e&&e.scrollIntoView) e.scrollIntoView({block:'start'}); }
 function tkCsv(){
@@ -379,4 +385,49 @@ function tkCsv(){
   const rows=tkAll().sort((a,b)=>a.t-b.t).map(x=>{ const s=x.snap||{}; return [x.tl,x.lokasi,x.lat,x.lon,x.ikan,x.jml,x.kg,x.dalam,x.umpan,x.cat,s.score!=null?s.score.toFixed(1):'',s.tide,s.sol,s.light,s.phase,s.sst!=null?s.sst.toFixed(1):'',s.chl!=null?s.chl.toFixed(2):'',s.wave!=null?s.wave.toFixed(1):''].map(q).join(','); });
   const blob=new Blob(['\ufeff'+head.join(',')+'\n'+rows.join('\n')],{type:'text/csv;charset=utf-8'}), a=document.createElement('a');
   a.href=URL.createObjectURL(blob); a.download='catatan-tangkapan.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- Cadangkan dan pulihkan data buatan pengguna (satu berkas JSON) ---------- */
+function cadangSt(t,bad){ const e=$('#cadang-st'); if(e){ e.textContent=t; e.className=bad?'nv-bad':'nv-ok'; } }
+function cadangUnduh(){
+  const d={tangkapan:tkAll(),titik:nvSaved(),jejak:store.get('jejak')||[],dermaga:store.get('dermaga'),navSet:store.get('navSet')};
+  if(!d.tangkapan.length&&!d.titik.length&&!d.jejak.length&&!d.dermaga){ cadangSt('Belum ada catatan, titik, atau jejak untuk dicadangkan.',true); return; }
+  const blob=new Blob([JSON.stringify({app:'samudra',versi:1,dibuat:new Date().toISOString(),data:d})],{type:'application/json'}), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='samudra-cadangan-'+tkLocal().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove();
+  cadangSt('Berkas cadangan dibuat: '+d.tangkapan.length+' catatan, '+d.titik.length+' titik, '+d.jejak.length+' jejak.');
+}
+/* Isi berkas dianggap tidak tepercaya: tiap kolom diperiksa jenis dan panjangnya sebelum dipakai */
+const cdNum=(v,a,b)=>{ if(v==null||v==='') return null; v=+v; return isFinite(v)&&v>=a&&v<=b?v:null; };
+const cdStr=(v,n)=>v==null?'':String(v).slice(0,n);
+const cdId=v=>/^[a-z0-9]{1,24}$/i.test(String(v))?String(v):null;
+const cdLL=o=>{ const la=cdNum(o.lat,-90,90), lo=cdNum(o.lon,-180,180); return la==null||lo==null?null:{lat:la,lon:lo}; };
+const cdArr=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object').slice(0,5000):[];
+function cadangBersih(d){
+  const T=8.64e15, o={tangkapan:[],titik:[],jejak:[],dermaga:null,navSet:null};
+  cdArr(d.tangkapan).forEach(x=>{ const id=cdId(x.id), t=cdNum(x.t,0,T), ikan=cdStr(x.ikan,40); if(!id||t==null||!ikan) return; const ll=cdLL(x)||{lat:null,lon:null}, s=x.snap&&typeof x.snap==='object'?x.snap:null;
+    o.tangkapan.push({id,t,tl:cdStr(x.tl,20),spot:x.spot?cdStr(x.spot,10):null,lokasi:cdStr(x.lokasi,80),lat:ll.lat,lon:ll.lon,ikan,jml:cdNum(x.jml,1,999)||1,kg:cdNum(x.kg,0,9999),dalam:cdNum(x.dalam,0,2000),umpan:cdStr(x.umpan,60),cat:cdStr(x.cat,140),
+      snap:s&&cdNum(s.score,0,10)!=null?{score:+s.score,tide:s.tide==null?null:cdStr(s.tide,10),ptTide:cdNum(s.ptTide,-9,9),sol:s.sol==null?null:cdStr(s.sol,10),light:s.light==null?null:cdStr(s.light,12),ptPhase:cdNum(s.ptPhase,-9,9),phase:s.phase==null?null:cdStr(s.phase,40),sst:cdNum(s.sst,-5,50),chl:cdNum(s.chl,0,1000),wave:cdNum(s.wave,0,40),hour:cdStr(s.hour,5)}:null}); });
+  cdArr(d.titik).forEach(x=>{ const id=cdId(x.id), ll=cdLL(x); if(id&&ll) o.titik.push({id,n:cdStr(x.n,40)||'Titik',lat:ll.lat,lon:ll.lon,t:cdNum(x.t,0,T)||0}); });
+  cdArr(d.jejak).slice(0,30).forEach(x=>{ const id=cdId(x.id), t0=cdNum(x.t0,0,T), t1=cdNum(x.t1,0,T); if(!id||t0==null||t1==null||!Array.isArray(x.pts)) return;
+    const pts=x.pts.slice(0,4000).map(p=>Array.isArray(p)?[cdNum(p[0],-90,90),cdNum(p[1],-180,180),cdNum(p[2],0,T)||0]:[null]).filter(p=>p[0]!=null&&p[1]!=null);
+    if(pts.length>=2) o.jejak.push({id,n:cdStr(x.n,60)||'Jejak',t0,t1,km:cdNum(x.km,0,1e5)||0,pts}); });
+  if(d.dermaga&&typeof d.dermaga==='object'){ const ll=cdLL(d.dermaga); if(ll) o.dermaga={lat:ll.lat,lon:ll.lon,n:cdStr(d.dermaga.n,60)||'Dermaga saya'}; }
+  if(d.navSet&&typeof d.navSet==='object'){ const v=cdNum(d.navSet.speed,2,120), r=cdNum(d.navSet.radius,20,2000); if(v&&r) o.navSet={speed:v,radius:r,suara:d.navSet.suara!==false}; }
+  return o;
+}
+/* Digabung, bukan menimpa: catatan yang sudah ada di HP tetap dipakai, yang belum ada ditambahkan */
+async function cadangPulih(file){
+  let j; try{ if(file.size>12e6) throw 0; j=JSON.parse(await file.text()); }catch(_){ cadangSt('Berkas tidak bisa dibaca. Pilih berkas samudra-cadangan-….json.',true); return; }
+  if(!j||j.app!=='samudra'||!j.data||typeof j.data!=='object'){ cadangSt('Ini bukan berkas cadangan Samudra.',true); return; }
+  const N=cadangBersih(j.data), old={}, add={};
+  for(const k of ['tangkapan','titik','jejak']){ old[k]=store.get(k)||[]; const ada=new Set(old[k].map(x=>x.id)); add[k]=N[k].filter(x=>!ada.has(x.id)&&ada.add(x.id)); }
+  if(add.jejak.length+old.jejak.length>30) add.jejak=add.jejak.slice(0,Math.max(0,30-old.jejak.length));
+  const done=[]; let ok=true;
+  for(const k of ['tangkapan','titik','jejak']){ if(!add[k].length) continue; const L0=old[k].concat(add[k]); if(k==='jejak') L0.sort((a,b)=>b.t0-a.t0); if(store.set(k,L0)) done.push(k); else { ok=false; break; } }
+  if(!ok){ done.forEach(k=>store.set(k,old[k])); cadangSt(PENUH+' Tidak ada yang diubah.',true); return; }
+  if(N.dermaga&&!store.get('dermaga')) store.set('dermaga',N.dermaga);
+  if(N.navSet&&!store.get('navSet')) store.set('navSet',N.navSet);
+  const n=add.tangkapan.length+add.titik.length+add.jejak.length;
+  cadangSt(n?'Dipulihkan: '+add.tangkapan.length+' catatan, '+add.titik.length+' titik, '+add.jejak.length+' jejak.':'Semua isi cadangan sudah ada di HP ini.');
+  renderData(); nvSetUI(); nvSavedDraw(); nvCard();
 }

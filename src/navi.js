@@ -98,24 +98,26 @@ function nvDepthAt(la,lo){
 }
 function nvScan(A,B){
   const km=haversineKm(A.lat,A.lon,B.lat,B.lon), n=Math.max(2,Math.min(600,Math.ceil(km*10)));
-  const out={km,n,land:0,shoal:0,unk:0,min:null,runs:[]}; let cur=null;
+  const out={km,n,land:0,shoal:0,unk:0,unkMid:0,min:null,runs:[]}; let cur=null;
   for(let k=0;k<=n;k++){ const f=k/n, P=nvMid(A,B,f), z=nvDepthAt(P.lat,P.lon);
     let t=null; if(z==null) out.unk++; else if(z>=0){ t='darat'; out.land++; } else if(-z<5){ t='dangkal'; out.shoal++; }
     if(z!=null&&z<0) out.min=out.min==null?-z:Math.min(out.min,-z);
     /* abaikan ujung rute (dermaga/pantai) sejauh 300 m */
-    const edge=f*km<0.3||(1-f)*km<0.3; if(edge) t=null;
+    const edge=f*km<0.3||(1-f)*km<0.3; if(edge) t=null; else if(z==null) out.unkMid++;
     if(t&&cur&&cur.t===t) cur.b=P; else { if(cur) out.runs.push(cur); cur=t?{t,a:P,b:P}:null; } }
   if(cur) out.runs.push(cur);
-  out.landKm=out.land*km/n; out.shoalKm=out.shoal*km/n; out.unkFrac=out.unk/(n+1);
+  out.landKm=out.land*km/n; out.shoalKm=out.shoal*km/n; out.unkFrac=out.unk/(n+1); out.unkKm=out.unkMid*km/n;
   return out;
 }
+/* Bagian tanpa data kedalaman lebih dari 200 m: rute tidak boleh disebut aman */
+const nvUnk=c=>c.unkKm>0.2;
 function nvCheck(){
   if(!nv.route.length) return;
   const start=nv.pos?{lat:nv.pos.lat,lon:nv.pos.lon}:nv.legStart; if(!start){ nv.check=null; return; }
   nv.checkPos=start;
   const pts=[start].concat(nv.route.slice(nv.i)), legs=[];
   for(let k=0;k<pts.length-1;k++) legs.push(nvScan(pts[k],pts[k+1]));
-  nv.check={legs,land:legs.some(l=>l.landKm>0.1),shoal:legs.some(l=>l.shoalKm>0.05),unk:legs.reduce((a,l)=>a+l.unkFrac,0)/legs.length,min:legs.map(l=>l.min).filter(x=>x!=null).reduce((a,b)=>Math.min(a,b),Infinity)};
+  nv.check={legs,land:legs.some(l=>l.landKm>0.1),shoal:legs.some(l=>l.shoalKm>0.05),km:legs.reduce((a,l)=>a+l.km,0),unkKm:legs.reduce((a,l)=>a+l.unkKm,0),min:legs.map(l=>l.min).filter(x=>x!=null).reduce((a,b)=>Math.min(a,b),Infinity)};
   nv.hazard=legs.flatMap(l=>l.runs);
   nvDraw(); nvCard();
 }
@@ -157,7 +159,7 @@ function nvDetour(){
   const k=c.legs.findIndex(l=>l.landKm>0.1||l.shoalKm>0.2); if(k<0) return false;
   const W=nvPath(pts[k],pts[k+1]);
   if(!W){ nv.msgT=Date.now(); nv.msg='Jalur aman otomatis tidak ditemukan (data kedalaman kurang atau tujuan terkurung daratan). Tambah titik singgah sendiri dengan mengetuk peta.'; nvCard(); return false; }
-  if(!W.length){ nv.msgT=Date.now(); nv.msg='Garis lurus sudah aman setelah dicek ulang.'; nv.check=null; nvCheck(); return true; }
+  if(!W.length){ nv.msgT=Date.now(); nv.check=null; nvCheck(); nv.msg=nv.check&&nvUnk(nv.check)?'Tidak ditemukan daratan di bagian yang ada datanya, tetapi sebagian rute belum bisa dicek.':'Garis lurus sudah aman setelah dicek ulang.'; nvCard(); return true; }
   nv.route.splice(nv.i+k,0,...W.map((w,n)=>({lat:w.lat,lon:w.lon,n:'Titik belok '+(n+1),auto:1})));
   nv.msgT=Date.now(); nv.msg='Ditambahkan '+W.length+' titik belok memutari daratan/perairan dangkal.';
   nv.check=null; nvCheck(); nvDraw(true); nvHud(); return true;
@@ -226,7 +228,7 @@ function nvHud(){
       if((P.acc||0)>30) line.push('<span class="nv-xte">GPS ±'+Math.round(P.acc)+' m</span>');
       h+='<p class="nv-line">'+line.join(' · ')+'</p>';
       if(nv.msg&&Date.now()-(nv.msgT||0)<8000) h+='<p class="nv-msg">'+esc(nv.msg)+'</p>';
-      if(nv.check&&nv.check.land) h+='<p class="nv-warn">⚠ Melewati daratan: lihat kartu Navigasi</p>'; else if(nv.check&&nv.check.shoal) h+='<p class="nv-warn">⚠ Melewati perairan dangkal (&lt;5 m)</p>';
+      if(nv.check&&nv.check.land) h+='<p class="nv-warn">⚠ Melewati daratan: lihat kartu Navigasi</p>'; else if(nv.check&&nv.check.shoal) h+='<p class="nv-warn">⚠ Melewati perairan dangkal (&lt;5 m)</p>'; else if(nv.check&&nvUnk(nv.check)) h+='<p class="nv-warn">⚠ Rute belum bisa dicek: data kedalaman tidak ada</p>';
     }
   }
   if(rec){ const t=nv.track; h+='<p class="nv-rec"><span class="nv-recdot" aria-hidden="true"></span>Merekam jejak · '+kmTxt(t.km)+' · '+Math.round((Date.now()-t.t0)/60000)+' mnt'+(T?'':' <button type="button" data-act="nv-rec">Berhenti</button>')+'</p>'; }
@@ -266,12 +268,13 @@ async function nvCompassToggle(){
 }
 
 /* ---------- Titik tersimpan dan dermaga ---------- */
+const nvPenuh=()=>{ nv.msgT=Date.now(); nv.msg=PENUH; };
 const nvSaved=()=>store.get('titik')||[];
-function nvSave(lat,lon,n){ const L0=nvSaved(); const k=L0.length+1; L0.push({id:Date.now().toString(36),n:n||('Titik '+k),lat:+lat,lon:+lon,t:Date.now()}); store.set('titik',L0); nvSavedDraw(); nvCard(); }
+function nvSave(lat,lon,n){ const L0=nvSaved(); const k=L0.length+1; L0.push({id:Date.now().toString(36),n:n||('Titik '+k),lat:+lat,lon:+lon,t:Date.now()}); if(!store.set('titik',L0)) nvPenuh(); nvSavedDraw(); nvCard(); }
 function nvDel(id){ store.set('titik',nvSaved().filter(x=>x.id!==id)); nvSavedDraw(); nvCard(); if(pm.map) pm.map.closePopup(); }
-function nvRename(id,n){ const L0=nvSaved(); const s=L0.find(x=>x.id===id); if(s&&n.trim()){ s.n=n.trim().slice(0,40); store.set('titik',L0); nvSavedDraw(); } }
+function nvRename(id,n){ const L0=nvSaved(); const s=L0.find(x=>x.id===id); if(s&&n.trim()){ s.n=n.trim().slice(0,40); if(!store.set('titik',L0)){ nvPenuh(); nvCard(); } nvSavedDraw(); } }
 function nvDermaga(){ const d=store.get('dermaga'); if(d) return d; const sp=st.spot; return sp?{lat:sp.la,lon:sp.lo,n:'Dermaga '+sp.n,def:1}:null; }
-function nvSetDermaga(lat,lon,n){ store.set('dermaga',{lat:+lat,lon:+lon,n:n&&!/^Titik /.test(n)?n:'Dermaga saya'}); nvSavedDraw(); nvCard(); if(pm.map) pm.map.closePopup(); }
+function nvSetDermaga(lat,lon,n){ if(!store.set('dermaga',{lat:+lat,lon:+lon,n:n&&!/^Titik /.test(n)?n:'Dermaga saya'})) nvPenuh(); nvSavedDraw(); nvCard(); if(pm.map) pm.map.closePopup(); }
 
 /* ---------- Rekam jejak ---------- */
 function nvTrackToggle(){
@@ -285,11 +288,13 @@ function nvTrackAdd(P){
   t.pts.push([+P.lat.toFixed(6),+P.lon.toFixed(6),P.t]); if(t.pts.length%5===0) store.set('jejakAktif',t);
 }
 function nvTrackStop(){
-  const t=nv.track; if(!t) return; t.on=false;
+  const t=nv.track; if(!t) return; t.on=false; store.set('jejakAktif',null);
   if(t.pts.length>=2){ const L0=store.get('jejak')||[]; const d=new Date(t.t0);
-    L0.unshift({id:Date.now().toString(36),n:'Jejak '+d.getDate()+' '+BLN[d.getMonth()]+' '+pad(d.getHours())+'.'+pad(d.getMinutes()),t0:t.t0,t1:Date.now(),km:t.km,pts:nvSimplify(t.pts,0.00002).slice(0,4000)});
-    store.set('jejak',L0.slice(0,30)); }
-  store.set('jejakAktif',null); nv.track=null; nvWatch(false); if(!nv.route.length) nvWake(false); nvDraw(); nvHud(); nvCard();
+    /* ringkas sampai paling banyak 2.000 titik tanpa memotong ujung jejak */
+    let tol=0.00002, pts=nvSimplify(t.pts,tol); while(pts.length>2000){ tol*=1.6; pts=nvSimplify(t.pts,tol); }
+    const J={id:Date.now().toString(36),n:'Jejak '+d.getDate()+' '+BLN[d.getMonth()]+' '+pad(d.getHours())+'.'+pad(d.getMinutes()),t0:t.t0,t1:Date.now(),km:t.km,pts};
+    if(!store.set('jejak',[J].concat(L0).slice(0,30))){ nvGpxUnduh(J); nv.msgT=Date.now(); nv.msg='Penyimpanan penuh: jejak ini tidak masuk daftar, tetapi diunduh sebagai berkas GPX. Hapus jejak lama untuk memberi ruang.'; } }
+  nv.track=null; nvWatch(false); if(!nv.route.length) nvWake(false); nvDraw(); nvHud(); nvCard();
 }
 /* Douglas-Peucker sederhana (toleransi dalam derajat) */
 function nvSimplify(P,tol){
@@ -308,8 +313,8 @@ function nvTrackRoute(id,rev){
   nv.route=W; nv.i=0; nv.legStart=nv.pos?{lat:nv.pos.lat,lon:nv.pos.lon}:null; nv.arrived=false; nv.check=null;
   nvWatch(true); nvWake(true); if(nv.pos) nvCheck(); nvDraw(true); nvHud(); nvCard();
 }
-function nvGpx(id){
-  const J=(store.get('jejak')||[]).find(x=>x.id===id); if(!J) return;
+function nvGpx(id){ const J=(store.get('jejak')||[]).find(x=>x.id===id); if(J) nvGpxUnduh(J); }
+function nvGpxUnduh(J){
   const x='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Samudra" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>'+esc(J.n)+'</name><trkseg>'
     +J.pts.map(p=>'<trkpt lat="'+p[0]+'" lon="'+p[1]+'">'+(p[2]?'<time>'+new Date(p[2]).toISOString()+'</time>':'')+'</trkpt>').join('')+'</trkseg></trk></gpx>';
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([x],{type:'application/gpx+xml'})); a.download=J.n.replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')+'.gpx'; document.body.appendChild(a); a.click(); a.remove();
@@ -327,8 +332,9 @@ function nvCard(){
     if(c){ const legs=c.legs;
       if(c.land) h+='<p class="nv-bad">⚠ Rute melewati <b>daratan</b> sepanjang ±'+kmTxt(legs.reduce((a,l)=>a+l.landKm,0))+' (garis merah di peta).</p><div class="actions"><button type="button" data-act="nv-belok">Cari titik belok otomatis</button></div>';
       if(c.shoal) h+='<p class="nv-warn2">⚠ Melewati perairan <b>dangkal (&lt;5 m)</b> sepanjang ±'+kmTxt(legs.reduce((a,l)=>a+l.shoalKm,0))+' (garis kuning). Waspadai karang dan ombak pecah.</p>'+(c.land?'':'<div class="actions"><button type="button" data-act="nv-belok">Cari jalur lebih dalam</button></div>');
-      if(!c.land&&!c.shoal) h+='<p class="nv-ok">✓ Garis rute aman dari daratan dan perairan dangkal'+(isFinite(c.min)?'; kedalaman terdangkal ±'+Math.round(c.min).toLocaleString('id-ID')+' m':'')+'.</p>';
-      if(c.unk>0.3) h+='<p class="xs muted">Data kedalaman tidak tersedia untuk '+Math.round(c.unk*100)+'% rute (di luar cakupan BATNAS Jawa Timur atau area peta yang belum dimuat). Geser peta ke sepanjang rute lalu cek ulang.</p>';
+      const unk=nvUnk(c);
+      if(unk) h+='<p class="nv-warn2"><b>⚠ '+(c.unkKm>=c.km*0.95||c.km-c.unkKm<0.7?'Rute ini belum bisa dicek':'Sebagian rute belum bisa dicek')+'.</b> Tidak ada data kedalaman untuk ±'+kmTxt(c.unkKm)+' dari '+kmTxt(c.km)+'. Bisa ada daratan atau karang di bagian itu. Geser peta ke sepanjang rute, lalu tekan Cek ulang rute.</p>';
+      if(!unk&&!c.land&&!c.shoal) h+='<p class="nv-ok">✓ Garis rute aman dari daratan dan perairan dangkal'+(isFinite(c.min)?'; kedalaman terdangkal ±'+Math.round(c.min).toLocaleString('id-ID')+' m':'')+'.</p>';
       h+='<p class="xs muted">Cek tiap ±100 m dengan data kedalaman BATNAS/ETOPO (sel ±180–450 m). Karang kecil dan bagan bisa tidak terlihat.</p>';
     } else h+='<p class="xs muted">Cek rute dijalankan setelah posisi GPS didapat.</p>';
     if(X&&X.bm&&X.bm.warn&&Date.now()<X.bm.warn.to) h+='<p class="nv-warn2">⚠ Peringatan BMKG: gelombang '+esc(X.bm.warn.label.toLowerCase())+' ('+X.bm.warn.range+') di '+esc(X.bm.p?X.bm.p.name:'perairan ini')+'. Cek menu Cuaca.</p>';

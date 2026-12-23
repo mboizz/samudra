@@ -12,7 +12,16 @@ const n1=v=>v==null?'–':(Math.round(v*10)/10).toFixed(1).replace('.',',');
 const n0=v=>v==null?'–':String(Math.round(v));
 const KOMPAS=['U','TL','T','TG','S','BD','B','BL'];
 const arah=d=>d==null?'':KOMPAS[Math.round(((d%360)+360)%360/45)%8];
-const store={get(k){try{return JSON.parse(localStorage.getItem('samudra2:'+k));}catch(e){return null;}},set(k,v){try{localStorage.setItem('samudra2:'+k,JSON.stringify(v));}catch(e){}}};
+const store={get(k){try{return JSON.parse(localStorage.getItem('samudra2:'+k));}catch(e){return null;}},
+  /* true bila benar-benar tersimpan. Saat penuh, buang dulu cache prakiraan titik lain (bisa diambil ulang); data buatan pengguna tidak pernah dibuang. */
+  set(k,v){ const put=()=>{ try{ localStorage.setItem('samudra2:'+k,JSON.stringify(v)); return true; }catch(e){ return false; } };
+    if(put()) return true; storeSisih(); return put(); }};
+function storeSisih(){
+  const sp=st.spot, id=sp?sp.id:'', cu=sp?'cuaca:'+sp.la.toFixed(3)+','+sp.lo.toFixed(3):'';
+  try{ Object.keys(localStorage).forEach(K=>{ if(!K.startsWith('samudra2:')) return; const k=K.slice(9);
+    if(/^dep:/.test(k)||(/^(data|xt|pasut):/.test(k)&&k.split(':')[1]!==id)||(/^cuaca:/.test(k)&&k!==cu)) localStorage.removeItem(K); }); }catch(e){}
+}
+const PENUH='Penyimpanan HP untuk Samudra penuh, jadi data ini belum tersimpan. Hapus jejak lama di menu Peta, lalu coba lagi.';
 
 const st={gps:null,gpsErr:null,spot:null,auto:null,manual:false,rows:null,all:null,daily:null,view:'hari',wx:null,day:null,onlyActive:false,loading:false,error:null,fetched:null,seaNote:null};
 
@@ -89,7 +98,8 @@ async function load(force){
     if(!st.spot||st.spot.id!==sp.id) return;
     st.loading=false;
     st.error=navigator.onLine===false?'Tidak ada sambungan internet.':'Gagal mengambil data prakiraan ('+(e.name==='AbortError'?'waktu habis':e.message)+').';
-    if(cached){ apply(cached); st.error+=' Menampilkan data tersimpan.'; loadExtras(sp); }
+    if(cached){ apply(cached); st.error+=' Menampilkan data tersimpan.'; }
+    loadExtras(sp);   /* peringatan BMKG tetap diambil walau prakiraan model gagal */
     renderData();
   }
 }
@@ -386,7 +396,10 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]'); if(!b) return;
   if(b.dataset.act==='harian'){ st.view='hari'; renderData(); return; }
   if(b.dataset.act==='retry') load(true);
-  if(b.dataset.act==='wx-retry') loadCuaca(true);
+  if(b.dataset.act==='wx-retry'){ loadCuaca(true); if(st.spot) loadExtras(st.spot,true); }
+  if(b.dataset.act==='bm-retry'&&st.spot){ b.disabled=true; loadExtras(st.spot,true); }
+  if(b.dataset.act==='cadang') cadangUnduh();
+  if(b.dataset.act==='pulih') $('#pulih-file').click();
   if(b.dataset.act==='ps-retry') loadPasut(true);
   if(b.dataset.act==='peta-profil'&&pm.map) profToggle();
   if(b.dataset.act==='peta-gaya') setGaya(b.dataset.gaya);
@@ -407,6 +420,7 @@ document.addEventListener('change',e=>{
   if(e.target.id==='only-act'){ st.onlyActive=e.target.checked; renderData(); }
   if(e.target.id==='spot-sel'){ const s=SPOTS.find(x=>x.id===e.target.value); if(s) chooseSpot(s); }
   if(e.target.id==='cm-sel') setCm(e.target.value);
+  if(e.target.id==='pulih-file'){ const f=e.target.files&&e.target.files[0]; e.target.value=''; if(f) cadangPulih(f); }
 });
 document.addEventListener('toggle',e=>{ if(e.target&&e.target.id==='ch-more'){ st.fxOpen=e.target.open; if(e.target.open) charts.forEach(c=>{ try{ c.resize(); }catch(_){} }); } },true);
 document.addEventListener('input',e=>{ if(e.target.id==='cm-day') setCmDay(e.target.value); });

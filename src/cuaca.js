@@ -45,9 +45,9 @@ function renderCuaca(){
   let h='';
   if(!p){ box.innerHTML=h+'<div class="card empty"><p>Pilih titik mancing di menu Pengaturan.</p><div class="actions" style="justify-content:center"><button data-go="seting">Buka Pengaturan</button></div></div>'; return; }
   if(cw.error) h+='<div class="card alert" role="alert"><p class="sm">'+esc(cw.error)+'</p><button data-act="wx-retry">Coba lagi</button></div>';
+  h+='<div id="cuaca-bm">'+bmCardHtml()+'</div>';
   if(!cw.data){ box.innerHTML=h+(cw.loading?'<div class="card empty" role="status"><p>Mengambil data cuaca…</p></div>':''); return; }
   const d=cw.data, c=d.current, w=wmo(c.weather_code,c.is_day);
-  h+='<div id="cuaca-bm">'+bmCardHtml()+'</div>';
   /* Tanggal terpilih di Kalender mancing */
   { const D0=d.daily, sel=cw.sel||st.sel, i=sel?D0.time.indexOf(sel):-1;
     if(sel&&i>0){ const x=wmo(D0.weather_code[i],1);

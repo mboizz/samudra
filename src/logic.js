@@ -162,6 +162,18 @@ function bmWarnFor(w,code){
   return null;
 }
 /* Entri prakiraan yang berlaku pada u (UTC ms). Rilis BMKG baru mulai 00 UTC (07.00 WIB): sebelum itu pakai entri pertama bila jaraknya ≤ 3 jam. */
+/* Gabungkan hasil ambil BMKG baru dengan yang tersimpan: bagian yang gagal diambil tidak menghapus bagian lama.
+   tw = kapan peringatan terakhir berhasil diambil, tp = kapan prakiraan terakhir berhasil diambil, t = yang tertua (penentu ambil ulang). */
+function bmGabung(old,nw){
+  const o=old||{}, r=Object.assign({},nw);
+  if(nw.warnOk){ r.tw=nw.t; } else { r.warn=o.warn||null; r.warnO=o.warnO||null; r.warnOk=!!o.warnOk; r.tw=o.warnOk?(o.tw||o.t||0):0; }
+  if(nw.p){ r.tp=nw.t; } else { r.p=o.p||null; r.tp=o.p?(o.tp||o.t||0):0; }
+  if(!nw.po) r.po=o.po||null;
+  r.t=Math.min(r.tw,r.tp); return r;
+}
+/* Status "tidak ada peringatan" hanya dipercaya bila diambil dalam 6 jam terakhir */
+const BM_BASI=6*3600000;
+function bmBasi(b,now){ return !b||!b.warnOk||now-(b.tw||b.t||0)>BM_BASI; }
 function bmAt(fc,u){ if(!fc||!fc.length) return null;
   if(u<fc[0].t) return fc[0].t-u<=3*3600000?fc[0]:null;
   for(let i=0;i<fc.length;i++){ const nx=fc[i+1]?fc[i+1].t:fc[i].t+3*3600000; if(u>=fc[i].t&&u<nx) return fc[i]; }
@@ -215,4 +227,4 @@ function dailyRows(all){
       safe:worst.safe,safeWhy:reasons};
   });
 }
-if(typeof module!=='undefined') module.exports={chlPt,bmParse,bmWarnFor,bmAt,bmLevel,applyBmkg,dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal,AKTIF_MIN};
+if(typeof module!=='undefined') module.exports={bmGabung,bmBasi,chlPt,bmParse,bmWarnFor,bmAt,bmLevel,applyBmkg,dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal,AKTIF_MIN};

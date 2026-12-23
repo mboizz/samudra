@@ -366,6 +366,7 @@ function jsonp(u){
 }
 function useGrid(g,box,key){
   pm.grid=g; pm.gridBox=box; pm.gridKey=key; drawKontur();
+  if(nv.route.length&&nv.check&&nvUnk(nv.check)) nvCheck();   /* data kedalaman baru termuat: cek ulang rute */
 }
 function drawKontur(){
   const g=pm.grid; if(!g||!pm.map) return;

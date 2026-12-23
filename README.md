@@ -12,7 +12,7 @@ Situs: https://samudra-laut.netlify.app
 | Aktivitas | Skor 0–10 per jam dan per hari dari arus pasut, solunar, fase bulan, fajar/senja, tekanan udara, suhu air, angin/ombak, hujan, dan klorofil satelit (Copernicus). Grafik skor tampil di atas, sembilan grafik faktor dilipat di "Rincian faktor". Baris "Kondisi" menjelaskan alasannya (✓ pendukung, ✗ penghambat, ♦ mirip pola tangkapan Anda); grafik faktor diberi tanda ★ ☆ ✕. Status keamanan memakai penilaian yang lebih ketat antara model dan prakiraan BMKG. Saran kedalaman umpan dari profil suhu dan termoklin. Catatan tangkapan disimpan di perangkat, lengkap dengan kondisi saat itu dan ringkasan pola. |
 | Cuaca | Kartu peringatan resmi BMKG (perairan titik terpilih dan lepas pantai, cek silang gelombang), kondisi sekarang (angin, hembusan, hujan, UV), 24 jam, prakiraan tanggal yang dipilih di Kalender mancing (hingga 16 hari), dan kualitas udara satu baris. |
 | Peta | Kontur kedalaman (isobath) dan relief dasar laut, ketuk titik laut untuk kedalaman dan kondisi air (Open-Meteo + Copernicus: klorofil, suhu per kedalaman, arus, gelombang, kedalaman umpan, cek silang gelombang antarsumber). Lapisan data laut Copernicus dengan penggeser tanggal (prakiraan 10 hari untuk arus, suhu, gelombang). Zona potensi ikan: gabungan front suhu, front dan kadar klorofil, tepi paparan/tubir, dan arus, dengan tanda Z1–Z3. Profil kedalaman A→B. Tombol layar penuh dengan panel bawah berisi pilihan data laut, gaya, legenda, dan kondisi air. Navigasi: tuju titik dari posisi GPS (arah, kompas magnetik WMM-2025, jarak km, perkiraan tiba, penyimpangan, alarm tiba, layar tetap menyala), cek daratan/perairan dangkal sepanjang rute dengan titik belok otomatis (A* di grid BATNAS), titik tersimpan, pulang ke dermaga, titik singgah, mode kompas, rekam jejak + GPX. |
-| Pengaturan | Pilih titik mancing atau pakai GPS. "Siapkan untuk melaut": simpan prakiraan, BMKG, Copernicus, dan ubin peta di sekitar titik agar terbuka tanpa sinyal. |
+| Pengaturan | Pilih titik mancing atau pakai GPS. "Siapkan untuk melaut": simpan prakiraan, BMKG, Copernicus, dan ubin peta di sekitar titik agar terbuka tanpa sinyal. "Cadangan data": unduh dan pulihkan catatan tangkapan, titik, dan jejak lewat satu berkas JSON. |
 
 ## Peta offline Jawa Timur
 
@@ -54,7 +54,8 @@ Uji, dijalankan dari akar repo:
 ```
 node tests/tide_test.js
 node tests/kt_test.js
-node tests/e2e_all.js            # perlu Playwright
+node -r ./tests/geser.js tests/e2e_all.js   # perlu Playwright; geser.js menggeser tanggal data uji ke hari ini
+node -r ./tests/geser.js tests/e2e_audit.js http://localhost:8777/   # temuan audit: BMKG, rute tanpa data, penyimpanan penuh, cadangan (situs lokal)
 node tests/e2e_kontur.js file://$PWD/samudra.html
 node tests/e2e_laut.js http://localhost:8777/   # BMKG, klorofil, umpan, zona, catatan tangkapan (situs lokal)
 node tests/e2e_siap.js http://localhost:8777/   # simpan ubin offline lewat service worker

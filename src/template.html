@@ -287,6 +287,13 @@ tr.is-sel .c-dt{box-shadow:inset 4px 0 0 var(--spruce)}.sel-line{margin-top:8px;
   <div class="actions"><button data-act="siap" class="primary">Siapkan untuk melaut</button></div>
   <div class="siap-st" aria-live="polite"></div>
 </section>
+<section class="card" aria-labelledby="cadang-h">
+  <h2 id="cadang-h">Cadangan data</h2>
+  <p class="sm muted">Catatan tangkapan, titik, dan jejak hanya ada di HP ini. Berkas cadangan memuat koordinat titik Anda.</p>
+  <div class="actions"><button data-act="cadang">Cadangkan data</button><button data-act="pulih">Pulihkan data</button></div>
+  <input type="file" id="pulih-file" accept=".json,application/json" hidden aria-label="Pilih berkas cadangan">
+  <p id="cadang-st" role="status" aria-live="polite"></p>
+</section>
 </div>
 
 
