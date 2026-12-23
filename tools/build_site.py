@@ -34,5 +34,5 @@ open(d+'/netlify.toml','w').write('[build]\n  publish = "."\n  edge_functions = 
 os.makedirs(d+'/netlify/edge-functions',exist_ok=True)
 open(d+'/netlify/edge-functions/kedalaman.js','w').write(open('src/kedalaman.edge.js').read())
 open(d+'/netlify/edge-functions/kontur.js','w').write(open('src/kontur.edge.js').read())
-for fn in ['cmems','bmkg','zona']: open(d+'/netlify/edge-functions/'+fn+'.js','w').write(open('src/'+fn+'.edge.js').read())
+for fn in ['cmems','bmkg','zona','cuaca']: open(d+'/netlify/edge-functions/'+fn+'.js','w').write(open('src/'+fn+'.edge.js').read())
 print('site',ver,len(html),'skrip inline',len(scripts))

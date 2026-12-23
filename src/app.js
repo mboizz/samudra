@@ -65,11 +65,20 @@ function renderLoc(){
 }
 
 /* ---------- Data ---------- */
-async function getJson(url){
-  const c=new AbortController(), to=setTimeout(()=>c.abort(),25000);
+async function getJson(url,ms){
+  const c=new AbortController(), to=setTimeout(()=>c.abort(),ms||25000);
   try{ const r=await fetch(url,{signal:c.signal}); if(!r.ok) throw new Error('HTTP '+r.status); return await r.json(); }
   finally{ clearTimeout(to); }
 }
+/* Cadangan cuaca MET Norway lewat situs: dipakai Aktivitas dan Cuaca, satu permintaan untuk keduanya */
+const metMem={k:null,t:0,p:null};
+function getMet(sp){
+  if(IS_FILE) return Promise.reject(new Error('cadangan hanya ada di versi situs'));
+  const k=sp.la.toFixed(3)+','+sp.lo.toFixed(3);
+  if(metMem.k!==k||Date.now()-metMem.t>1200000){ metMem.k=k; metMem.t=Date.now(); metMem.p=getJson('/api/cuaca?lat='+sp.la.toFixed(3)+'&lon='+sp.lo.toFixed(3),15000); metMem.p.catch(()=>{ if(metMem.k===k) metMem.k=null; }); }
+  return metMem.p.then(j=>metOM(j,sp.la,sp.lo,zonaJam(sp),Date.now()));
+}
+const MET_KET='<p class="xs muted" style="margin:8px 0">Open-Meteo sedang tidak menjawab. Cuaca memakai <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.id" target="_blank" rel="noopener">CC BY 4.0</a>, diolah ke per jam). Hembusan angin tidak tersedia, jadi periksa juga peringatan BMKG.</p>';
 const hasData=m=>!!(m&&m.hourly&&(m.hourly.sea_level_height_msl||[]).some(v=>v!=null)&&(m.hourly.wave_height||[]).some(v=>v!=null));
 const MH='&hourly=wave_height,wave_period,sea_level_height_msl,sea_surface_temperature,ocean_current_velocity';
 async function marineAt(la,lo){ return getJson('https://marine-api.open-meteo.com/v1/marine?latitude='+la.toFixed(4)+'&longitude='+lo.toFixed(4)+'&timezone=auto&past_days=1&forecast_days=7'+MH); }
@@ -89,7 +98,7 @@ async function load(force){
   try{
     const la=sp.sla!=null?sp.sla:sp.la, lo=sp.slo!=null?sp.slo:sp.lo;
     const wxUrl='https://api.open-meteo.com/v1/forecast?latitude='+sp.la.toFixed(4)+'&longitude='+sp.lo.toFixed(4)+'&timezone=auto&past_days=1&forecast_days=7&wind_speed_unit=kn&hourly=temperature_2m,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation,precipitation_probability,weather_code&daily=sunrise,sunset';
-    let [wx,mar]=await Promise.all([getJson(wxUrl),marineAt(la,lo).catch(()=>null)]);
+    let [wx,mar]=await Promise.all([getJson(wxUrl,IS_FILE?25000:9000).catch(e=>getMet(sp).then(m=>m.wx,()=>{ throw e; })),marineAt(la,lo).catch(()=>null)]);
     let seaNote=sp.sla!=null?'Data laut diambil dari perairan di depan titik ini.':null;
     if(!hasData(mar)){ const s=await nearestSea(la,lo).catch(()=>null); if(s){ mar=await marineAt(s.la,s.lo).catch(()=>null); seaNote='Titik ini tidak punya data laut; dipakai sel laut sekitar '+s.km+' km dari titik.'; } }
     const pack={t:Date.now(),spot:sp.id,wx,mar,seaNote};
@@ -240,6 +249,10 @@ function dayRowHtml(d){
    +'<td><span class="tag '+s[1]+'">'+s[0]+'</span>'+(d.safeWhy.length?'<br><span class="xs muted">'+esc(d.safeWhy.join(', '))+'</span>':'')+'</td></tr>'+kdTr(kdDay(d),d.aktif,15,d.day);
 }
 function openDay(day){ st.view='jam'; st.day=day; pilihTanggal(day,'ikan'); renderData(); const el=$('#data'); if(el&&el.scrollIntoView) el.scrollIntoView({block:'start'}); }
+/* Keterangan bila data bukan dari sumber utama atau pasang surut tidak ada */
+function aktKet(){
+  return (st.wx&&st.wx.sumber==='met'?MET_KET:'')+(st.noMar?'<p class="sm warn-t">Data pasang surut dan gelombang model tidak tersedia, jadi skor bisa lebih rendah dari seharusnya.</p>':'');
+}
 function renderData(){
   const box=$('#data');
   if(!st.spot){ box.innerHTML='<div class="card empty"><p>Pilih titik mancing atau izinkan GPS untuk menampilkan data.</p></div>'; return; }
@@ -249,7 +262,7 @@ function renderData(){
   if(!st.rows){ box.innerHTML=h; return; }
   const days=st.daily.map(r=>r.day);
   if(st.view==='hari'){
-    h+='<section class="card"><h2>Harian · '+days.length+' hari</h2><p class="sm muted">'+esc(st.spot.n)+'</p>'+(st.sel&&days.includes(st.sel)?'<p class="sm sel-line">Tanggal terpilih: <b>'+esc(tglPanjang(st.sel))+'</b> <button data-open="'+st.sel+'">Lihat per jam</button></p>':(st.sel?'<p class="sm sel-line muted">Tanggal terpilih ('+esc(tglPanjang(st.sel))+') di luar rentang data Aktivitas.</p>':''))+cmSpotHtml()+KD_LEGEND+'</section>';
+    h+='<section class="card"><h2>Harian · '+days.length+' hari</h2><p class="sm muted">'+esc(st.spot.n)+'</p>'+(st.sel&&days.includes(st.sel)?'<p class="sm sel-line">Tanggal terpilih: <b>'+esc(tglPanjang(st.sel))+'</b> <button data-open="'+st.sel+'">Lihat per jam</button></p>':(st.sel?'<p class="sm sel-line muted">Tanggal terpilih ('+esc(tglPanjang(st.sel))+') di luar rentang data Aktivitas.</p>':''))+aktKet()+cmSpotHtml()+KD_LEGEND+'</section>';
     h+=chartsHtml(st.daily,true);
     h+=FX_LEGEND+'<div class="tbl-wrap" tabindex="0" role="region" aria-label="Tabel faktor aktivitas ikan per hari"><table><thead><tr><th scope="col" class="c-dt">Tanggal</th><th scope="col">Aktif?</th><th scope="col">Skor maks</th><th scope="col">Jendela aktif</th><th scope="col">Pasang surut</th><th scope="col">Laju maks</th><th scope="col">Bulan · mayor</th><th scope="col">Matahari terbit/terbenam</th><th scope="col">Tekanan rata-rata</th><th scope="col">Suhu air rata-rata</th><th scope="col">Klorofil</th><th scope="col">Angin maks</th><th scope="col">Gelombang maks</th><th scope="col">Hujan · awan</th><th scope="col">Keamanan</th></tr></thead><tbody>'
       +st.daily.map(dayRowHtml).join('')+'</tbody></table></div>';
@@ -265,7 +278,7 @@ function renderData(){
   { const ph=dayRows[0]&&dayRows[0].phase; if(ph) h+='<p class="sm muted">Fase bulan: '+esc(ph.name)+' ('+Math.round(ph.illum*100)+'% terang)'+'</p>'; }
   h+=win.length?'<p class="sm" style="margin-top:8px">Jendela ikan aktif:</p><ul class="win">'+win.map(w=>'<li><span class="num b">'+jam(w.start)+'–'+jam(w.end)+'</span> <span class="xs muted">skor tertinggi '+n1(w.best)+'</span></li>').join('')+'</ul>'
      :'<p class="sm" style="margin-top:8px">Tidak ada jam aktif.</p>';
-  h+=cmSpotHtml()+KD_LEGEND+'</section>';
+  h+=aktKet()+cmSpotHtml()+KD_LEGEND+'</section>';
   /* Saringan */
   h+='<div class="chips" role="group" aria-label="Pilih tanggal">'+days.map(d=>'<button data-day="'+d+'" aria-pressed="'+(st.day===d)+'">'+esc(tglPendek(d))+'</button>').join('')+'</div>';
   h+='<label class="chk"><input type="checkbox" id="only-act"'+(st.onlyActive?' checked':'')+'> Tampilkan jam aktif saja</label>';

@@ -190,7 +190,8 @@ function bmLevel(e){
 function applyBmkg(rows,bm,off){
   if(!bm||!rows) return rows; const rank={aman:0,waspada:1,bahaya:2};
   rows.forEach(r=>{ const u=r.t-off+1800000, e=bmAt(bm.p&&bm.p.fc,u), L=bmLevel(e);
-    r.bm=e; let lv=e?L.lv:null, why=L.why.slice();
+    r.bm=e; if((r.wave==null||r.waveBm)&&e&&e.wave!=null){ r.wave=e.wave; r.waveBm=true; }   /* model laut kosong: pakai gelombang BMKG */
+    let lv=e?L.lv:null, why=L.why.slice();
     const w=bm.warn; if(w&&u>=w.from&&u<w.to){ if(lv==null||rank[w.lv]>rank[lv]) lv=w.lv; why.unshift('peringatan gelombang '+w.label.toLowerCase()); }
     r.bmLv=lv; if(lv&&rank[lv]>rank[r.safe]){ r.safe=lv; }
     if(lv&&lv!=='aman') r.safeWhy=r.safeWhy.concat(why.map(x=>'BMKG: '+x)).filter((x,i,a)=>a.indexOf(x)===i);

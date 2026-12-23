@@ -68,7 +68,7 @@ function bmCardHtml(){
   const eo=B.po?bmAt(B.po.fc,now):null, wo=B.warnO&&now<B.warnO.to?B.warnO:null;
   if(eo||wo) h+='<p class="sm muted">Lepas pantai ('+esc(B.po?B.po.name:sp.bmo)+'): '+(eo?'gelombang '+n1(eo.wave)+' m'+(eo.cat?' ('+esc(eo.cat)+')':'')+', angin '+n0(eo.wind)+' knot':'')+(wo?(eo?' · ':'')+'<b>peringatan '+esc(wo.label.toLowerCase())+'</b>':'')+'</p>';
   const r0=st.rows&&st.rows[0];
-  h+=waveCheckHtml([{n:'Open-Meteo',v:r0&&r0.wave},{n:'BMKG',v:e&&e.wave},{n:'Copernicus',v:X.cm&&X.cm.wav}],0,w&&(now>=w.from||soon)?w.range:null);
+  h+=waveCheckHtml([{n:'Open-Meteo',v:r0&&!r0.waveBm?r0.wave:null},{n:'BMKG',v:e&&e.wave},{n:'Copernicus',v:X.cm&&X.cm.wav}],0,w&&(now>=w.from||soon)?w.range:null);
   h+='<p class="xs muted">Sumber: BMKG Maritim'+(P&&P.issued?', terbit '+esc(fmtTz(P.issued,'WIB')):'')+((B.tp||B.t)&&now-(B.tp||B.t)>3*3600000?' · prakiraan diambil '+umur(B.tp||B.t)+' lalu':'')+(w&&now-(B.tw||B.t)>3*3600000?' · peringatan diambil '+umur(B.tw||B.t)+' lalu':'')+'. Status keamanan di Samudra memakai penilaian yang lebih ketat antara model dan BMKG. '+link+'</p></section>';
   return h;
 }

@@ -24,7 +24,7 @@ async function loadCuaca(force){
       getJson('https://api.open-meteo.com/v1/forecast?'+q+'&forecast_days=16&forecast_hours=24'
         +'&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,cloud_cover,precipitation,uv_index,visibility'
         +'&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,relative_humidity_2m,wind_speed_10m,uv_index,is_day'
-        +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset'),
+        +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,uv_index_max,sunrise,sunset',IS_FILE?25000:9000).catch(e=>getMet({la:p.la,lo:p.lo,p:st.spot&&st.spot.p}).then(m=>m.cuaca,()=>{ throw e; })),
       getJson('https://air-quality-api.open-meteo.com/v1/air-quality?'+q+'&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide,sulphur_dioxide,carbon_monoxide').catch(()=>null)
     ]);
     store.set(key,{t:Date.now(),d,a});
@@ -48,12 +48,13 @@ function renderCuaca(){
   h+='<div id="cuaca-bm">'+bmCardHtml()+'</div>';
   if(!cw.data){ box.innerHTML=h+(cw.loading?'<div class="card empty" role="status"><p>Mengambil data cuaca…</p></div>':''); return; }
   const d=cw.data, c=d.current, w=wmo(c.weather_code,c.is_day);
+  if(d.sumber==='met') h+=MET_KET;
   /* Tanggal terpilih di Kalender mancing */
   { const D0=d.daily, sel=cw.sel||st.sel, i=sel?D0.time.indexOf(sel):-1;
     if(sel&&i>0){ const x=wmo(D0.weather_code[i],1);
       h+='<section class="card wx-sel" aria-labelledby="wx-sel-h"><h2 id="wx-sel-h">Prakiraan '+esc(tglPanjang(sel))+'</h2>'
         +'<div class="now-main"><span class="now-ic" aria-hidden="true">'+x.i+'</span><div><p class="now-t num">'+n0(D0.temperature_2m_min[i])+'° / '+n0(D0.temperature_2m_max[i])+'°C</p><p class="b">'+esc(x.t)+'</p></div></div>'
-        +'<dl class="kv"><div><dt>Peluang hujan</dt><dd class="num">'+n0(D0.precipitation_probability_max[i])+'%</dd></div><div><dt>Curah hujan</dt><dd class="num">'+n1(D0.precipitation_sum[i])+' mm</dd></div>'
+        +'<dl class="kv"><div><dt>Peluang hujan</dt><dd class="num">'+(D0.precipitation_probability_max[i]==null?'–':n0(D0.precipitation_probability_max[i])+'%')+'</dd></div><div><dt>Curah hujan</dt><dd class="num">'+n1(D0.precipitation_sum[i])+' mm</dd></div>'
         +'<div><dt>Angin maks</dt><dd class="num">'+n0(D0.wind_speed_10m_max[i])+' km/j</dd></div><div><dt>UV maks</dt><dd class="num">'+n1(D0.uv_index_max[i])+' <span class="xs muted">'+UVK(D0.uv_index_max[i])+'</span></dd></div>'
         +'<div><dt>Matahari terbit</dt><dd class="num">'+D0.sunrise[i].slice(11,16).replace(':','.')+'</dd></div><div><dt>Terbenam</dt><dd class="num">'+D0.sunset[i].slice(11,16).replace(':','.')+'</dd></div></dl>'
         +'<p class="xs muted" style="margin-top:8px">Dipilih dari Kalender mancing. Kondisi sekarang dan 24 jam di bawah tetap untuk saat ini.</p></section>'; }
@@ -66,11 +67,12 @@ function renderCuaca(){
     +'<div><dt>Hembusan</dt><dd class="num">'+n0(c.wind_gusts_10m)+' km/j</dd></div>'
     +'<div><dt>Hujan</dt><dd class="num">'+n1(c.precipitation)+' mm</dd></div>'
     +'<div><dt>UV</dt><dd class="num">'+n1(c.uv_index)+' <span class="xs muted">'+UVK(c.uv_index)+'</span></dd></div>'
+    +(c.fog!=null?'<div><dt>Kabut</dt><dd class="num">'+n0(c.fog)+'%</dd></div>':'')
     +'</dl></section>';
   /* 24 jam */
   const H=d.hourly;
   h+='<section class="card"><h2>24 jam</h2><div class="hstrip" role="list">'+H.time.map((t,i)=>{const x=wmo(H.weather_code[i],H.is_day[i]);
-      return '<div class="hcell" role="listitem"><span class="xs muted num">'+t.slice(11,16)+'</span><span class="hic" aria-hidden="true">'+x.i+'</span><span class="num b">'+n0(H.temperature_2m[i])+'°</span><span class="xs num rain">'+n0(H.precipitation_probability[i])+'%</span><span class="sr">'+esc(x.t)+'</span></div>';}).join('')+'</div>'
+      return '<div class="hcell" role="listitem"><span class="xs muted num">'+t.slice(11,16)+'</span><span class="hic" aria-hidden="true">'+x.i+'</span><span class="num b">'+n0(H.temperature_2m[i])+'°</span><span class="xs num rain">'+(H.precipitation_probability[i]!=null?n0(H.precipitation_probability[i])+'%':H.precipitation[i]!=null?n1(H.precipitation[i])+' mm':'–')+'</span><span class="sr">'+esc(x.t)+'</span></div>';}).join('')+'</div>'
     +'</section>';
   /* Kualitas udara */
   if(cw.aq&&cw.aq.current){ const a=cw.aq.current, k=AQI(a.us_aqi);

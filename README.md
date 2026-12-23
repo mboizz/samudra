@@ -33,7 +33,7 @@ Menu Pasang surut, Aktivitas, dan Cuaca tetap memerlukan internet untuk data pra
 
 ```
 src/        kode sumber (template.html, app.js, logic.js, tides.js, kontur.js, kalender.js, ...)
-            src/*.edge.js = Netlify Edge Functions (/api/kontur, /api/kedalaman, /api/cmems, /api/bmkg, /api/zona)
+            src/*.edge.js = Netlify Edge Functions (/api/kontur, /api/kedalaman, /api/cmems, /api/bmkg, /api/zona, /api/cuaca)
 vendor/     Chart.js dan Leaflet (diinline saat build)
 assets/     ikon aplikasi
 tools/      build.py, build_site.py
@@ -82,6 +82,7 @@ node tests/e2e_nav.js file://$PWD/samudra-offline-jatim.html  # navigasi dengan 
 ## Sumber data
 
 - Open-Meteo (cuaca, laut, kualitas udara), CC BY 4.0
+- MET Norway Locationforecast 2.0 (cadangan cuaca saat Open-Meteo tidak menjawab), CC BY 4.0
 - BMKG Maritim, API data terbuka FISP (prakiraan perairan dan peringatan gelombang tinggi)
 - Copernicus Marine Service (klorofil OC L4, suhu OSTIA, model fisika dan gelombang global), lewat WMTS publik
 - NOAA/JPL MUR SST dan NOAA VIIRS NOAA-20 klorofil lewat ERDDAP CoastWatch (zona potensi ikan)
