@@ -209,7 +209,7 @@ function nvHudEl(){
 }
 function nvHud(){
   const el=nvHudEl(); if(!el) return;
-  const T=nvLeg(), P=nv.pos, rec=nv.track&&nv.track.on;
+  const T=nvLeg(), P=nv.pos, rec=nv.track&&nv.track.on; { const x=$('#peta-box'); if(x&&x.classList.contains('nav-on')!==!!T){ x.classList.toggle('nav-on',!!T); if(pm.map) pm.map.invalidateSize(); } }
   if(!T&&!rec){ el.hidden=true; el.innerHTML=''; return; }
   el.hidden=false; let h='';
   if(T){
@@ -360,7 +360,7 @@ document.addEventListener('click',e=>{
   const d=b.dataset, act=d.act;
   if(act==='nv-go') nvGo(d.lat,d.lon,d.n);
   else if(act==='nv-via'){ nvGo(d.lat,d.lon,d.n,true); }
-  else if(act==='nv-save'){ nvSave(d.lat,d.lon,d.n||null); if(pm.map) pm.map.closePopup(); }
+  else if(act==='nv-save'){ nvSave(d.lat,d.lon,d.n||null); if(pm.map) pm.map.closePopup(); const s=$('#tp-st'); if(s&&b.id==='tp-save') s.textContent='Titik tersimpan. Lihat daftarnya di kartu Navigasi di bawah.'; }
   else if(act==='nv-del') nvDel(d.id);
   else if(act==='nv-dm') nvSetDermaga(d.lat,d.lon,d.n);
   else if(act==='nv-stop') nvStop();

@@ -15,6 +15,6 @@ const F=JSON.parse(require('fs').readFileSync(__dirname+'/fixtures/wx.json','utf
 F.daily.time.forEach((x,i)=>{ const [a,b]=matahari(x,F.latitude,F.longitude); mk=Math.max(mk,Math.abs(a+o-Date.parse(F.daily.sunrise[i]+'Z')),Math.abs(b+o-Date.parse(F.daily.sunset[i]+'Z'))); }); console.log('selisih matahari maks',(mk/6e4).toFixed(1),'menit'); A.ok(mk<3*6e4);
 S.forEach(x=>{ x.data.instant.details.apparent_air_temperature=31; x.data.instant.details.fog_area_fraction=40; }); const c2=metOM({properties:{timeseries:S}},-8.4314,112.6865,7,now).cuaca.current; A.equal(c2.apparent_temperature,31); A.equal(c2.fog,40); A.equal(cuaca.current.fog,null);
 /* tanpa data gelombang tidak disebut aman; gelombang BMKG mengisi */
-const L=require('../src/logic.js'), sp={la:-8.43,lo:112.69}, R=L.buildRows(wx,null,sp,now,true,{}), ada=R.filter(r=>r.wind!=null); A.ok(ada.length>100&&ada.every(r=>r.safe!=='aman')); A.ok(ada.some(r=>r.safeWhy.includes('data gelombang belum ada'))); A.ok(R.every(r=>r.ptSurf===0));
+const L=require('../src/logic.js'), sp={la:-8.43,lo:112.69}, R=L.buildRows(wx,null,sp,now,true,{}), ada=R.filter(r=>r.wind!=null); A.ok(ada.length>100&&ada.every(r=>r.safe!=='aman')); A.ok(ada.some(r=>r.safeWhy.includes('data gelombang belum ada'))); 
 L.applyBmkg(R,{p:{fc:[{t:now,wave:0.8,wind:5}]},warnOk:true},252e5); const isi=R.filter(r=>r.waveBm&&r.code<80); A.ok(isi.length>0&&isi.every(r=>r.safe==='aman'&&!r.safeWhy.length));
 console.log('LOLOS met');

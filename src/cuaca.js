@@ -9,7 +9,7 @@ const UVK=u=>u==null?'':u<3?'rendah':u<6?'sedang':u<8?'tinggi':u<11?'sangat ting
 const AQI=a=>a==null?['–','off']:a<=50?['Baik','ok']:a<=100?['Sedang','warn']:a<=150?['Tidak sehat bagi kelompok sensitif','warn']:a<=200?['Tidak sehat','bad']:a<=300?['Sangat tidak sehat','bad']:['Berbahaya','bad'];
 const cw={src:null,data:null,aq:null,loading:false,error:null,key:null};
 function wxPoint(){
-  /* Lokasi cuaca = titik di menu Pengaturan, sama dengan menu Pasang surut dan Aktivitas */
+  /* Lokasi cuaca = titik di menu Pengaturan, sama dengan menu lainnya */
   if(st.spot) return {la:st.spot.la,lo:st.spot.lo,nama:st.spot.n,src:'spot',id:st.spot.id};
   return null;
 }
@@ -42,14 +42,14 @@ function renderCuaca(){
   const box=$('#cuaca'); if(!box) return;
   wxCharts.forEach(c=>c.destroy()); wxCharts=[];
   const p=wxPoint();
-  let h='';
-  if(!p){ box.innerHTML=h+'<div class="card empty"><p>Pilih titik mancing di menu Pengaturan.</p><div class="actions" style="justify-content:center"><button data-go="seting">Buka Pengaturan</button></div></div>'; return; }
+  let h=kembali('BMKG dan cuaca');
+  if(!p){ box.innerHTML=h+'<div class="card empty"><p>Pilih titik mancing dulu.</p><div class="actions" style="justify-content:center"><button data-go="seting">Pilih titik</button></div></div>'; return; }
   if(cw.error) h+='<div class="card alert" role="alert"><p class="sm">'+esc(cw.error)+'</p><button data-act="wx-retry">Coba lagi</button></div>';
   h+='<div id="cuaca-bm">'+bmCardHtml()+'</div>';
   if(!cw.data){ box.innerHTML=h+(cw.loading?'<div class="card empty" role="status"><p>Mengambil data cuaca…</p></div>':''); return; }
   const d=cw.data, c=d.current, w=wmo(c.weather_code,c.is_day);
   if(d.sumber==='met') h+=MET_KET;
-  /* Tanggal terpilih di Kalender mancing */
+  /* Tanggal terpilih di Kalender */
   { const D0=d.daily, sel=cw.sel||st.sel, i=sel?D0.time.indexOf(sel):-1;
     if(sel&&i>0){ const x=wmo(D0.weather_code[i],1);
       h+='<section class="card wx-sel" aria-labelledby="wx-sel-h"><h2 id="wx-sel-h">Prakiraan '+esc(tglPanjang(sel))+'</h2>'
@@ -57,7 +57,7 @@ function renderCuaca(){
         +'<dl class="kv"><div><dt>Peluang hujan</dt><dd class="num">'+(D0.precipitation_probability_max[i]==null?'–':n0(D0.precipitation_probability_max[i])+'%')+'</dd></div><div><dt>Curah hujan</dt><dd class="num">'+n1(D0.precipitation_sum[i])+' mm</dd></div>'
         +'<div><dt>Angin maks</dt><dd class="num">'+n0(D0.wind_speed_10m_max[i])+' km/j</dd></div><div><dt>UV maks</dt><dd class="num">'+n1(D0.uv_index_max[i])+' <span class="xs muted">'+UVK(D0.uv_index_max[i])+'</span></dd></div>'
         +'<div><dt>Matahari terbit</dt><dd class="num">'+D0.sunrise[i].slice(11,16).replace(':','.')+'</dd></div><div><dt>Terbenam</dt><dd class="num">'+D0.sunset[i].slice(11,16).replace(':','.')+'</dd></div></dl>'
-        +'<p class="xs muted" style="margin-top:8px">Dipilih dari Kalender mancing. Kondisi sekarang dan 24 jam di bawah tetap untuk saat ini.</p></section>'; }
+        +'<p class="xs muted" style="margin-top:8px">Dipilih di Kalender. Kondisi sekarang dan 24 jam di bawah tetap untuk saat ini.</p></section>'; }
     else if(sel&&i<0) h+='<div class="card"><p class="sm">Prakiraan cuaca tersedia '+esc(tglPendek(D0.time[0]))+' s.d. '+esc(tglPendek(D0.time[D0.time.length-1]))+'. Tanggal terpilih ('+esc(tglPanjang(sel))+') di luar rentang itu.</p></div>'; }
   /* Sekarang */
   h+='<section class="card now"><div class="card-top"><p class="sm muted">'+esc(p.nama)+' · sekarang</p><button class="ico" data-act="wx-retry" aria-label="Perbarui cuaca" title="Perbarui">↻</button></div>'

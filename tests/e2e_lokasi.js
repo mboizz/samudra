@@ -10,10 +10,10 @@ const src=fs.readFileSync('tests/e2e_cuaca.js','utf8'); eval(src.slice(src.index
    r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body});});
  await ctx.route(/fonts\./,r=>r.abort());
  const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED/.test(m.text()))errs.push(m.text());});
- await p.goto(process.argv[2]); await p.waitForSelector('#ps-chart');
+ await p.goto(process.argv[2]); await p.waitForSelector('.wl .num');
  async function names(){ const o={};
-   await p.click('#tab-pasut'); await p.waitForSelector('#ps-chart'); o.pasut=(await p.textContent('.tide-loc')).replace('📍','').trim();
-   await p.click('#tab-ikan'); await p.waitForSelector('#data tr.day-row'); o.aktivitas=(await p.textContent('#data .card .sm.muted')).trim();
+   await p.click('#tab-pasut'); await p.waitForSelector('#ps-chart'); o.pasut=await p.evaluate(()=>[...document.querySelectorAll('#spot-sel option')].find(x=>x.textContent.replace(/ · \d+ km$/,'').replace(/ \(.*\)$/,'').replace(/^Pantai /,'')===document.querySelector('#kepala-titik').textContent).textContent.replace(/ · \d+ km$/,''));
+   await p.click('#tab-ikan'); await p.waitForSelector('#data #br'); 
    await p.click('#tab-cuaca'); await p.waitForSelector('.now-t'); o.cuaca=(await p.textContent('.now p')).split('·')[0].trim();
    await p.click('#tab-seting'); o.pengaturan=(await p.textContent('.spot-name')).trim(); return o; }
  const show=(lbl,o)=>{const same=new Set(Object.values(o)).size===1; console.log(lbl,same?'SAMA':'BEDA',JSON.stringify(o));};
@@ -23,6 +23,6 @@ const src=fs.readFileSync('tests/e2e_cuaca.js','utf8'); eval(src.slice(src.index
  // ganti cepat saat data pasut masih dimuat
  await p.click('#tab-pasut'); await p.click('#tab-seting'); await p.selectOption('#spot-sel',{label:'PPS Cilacap'}); await p.click('#tab-pasut'); await p.click('#tab-seting'); await p.selectOption('#spot-sel',{label:'Benoa'}); await p.waitForTimeout(1200);
  show('3) ganti cepat Cilacap lalu Benoa:',await names());
- await p.reload(); await p.waitForSelector('#ps-chart'); show('4) setelah muat ulang:',await names());
+ await p.reload(); await p.waitForSelector('.wl .num'); show('4) setelah muat ulang:',await names());
  await p.click('#tab-seting'); await p.click('#btn-gps'); await p.waitForTimeout(800); show('5) tombol Pakai GPS saya:',await names());
  console.log('ERRORS',errs.length?errs:'none'); await b.close();})();

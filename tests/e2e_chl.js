@@ -18,7 +18,7 @@ function ubin(z,x,y){ const n=2**z, raw=Buffer.alloc(256*(256*4+1)); for(let j=0
    if(u.href.includes('/api/zona')&&q.get('v')==='sst'){ const rows=[]; for(let a=+q.get('s');a<=+q.get('n');a+=0.01*q.get('k')) for(let o=+q.get('w');o<=+q.get('e');o+=0.01*q.get('k')) rows.push(['2026-12-22T09:00:00Z',+a.toFixed(4),+o.toFixed(4),darat(a)?null:29+Math.sin(a*40)]); return J(r,JSON.stringify({sumber:'MUR',table:{columnNames:['time','latitude','longitude','analysed_sst'],rows}})); }
    if(/v=chl|noaacw/.test(u.href)) m.noaaChl++; return r.abort(); });
   const p=await c.newPage(); p.errs=[]; p.on('pageerror',e=>p.errs.push(e.message)); return {c,p,m}; };
- const T=async(p,ms)=>{ await p.click('#tab-ikan'); await p.waitForTimeout(ms||2500); return p.evaluate(()=>document.querySelector('#data').innerText.replace(/\s+/g,' ')); }, xt=p=>p.evaluate(()=>JSON.parse(localStorage['samudra2:xt:s00']||'{}').cm);
+ const T=async(p,ms)=>{ await p.click('#tab-peta'); await p.waitForTimeout(ms||2500); return p.evaluate(()=>document.querySelector('#peta-umpan').innerText.replace(/\s+/g,' ')); }, xt=p=>p.evaluate(()=>JSON.parse(localStorage['samudra2:xt:s00']||'{}').cm);
  const harap=nilai(sel(-8.479));
  { const {c,p,m}=await buka(); await p.goto(U); const t=await T(p,3500), x=await xt(p); cek('titik pantai kosong: klorofil dari sel laut terdekat',x&&Math.abs(x.chl/harap-1)<0.03&&/Klorofil 0,\d\d mg/.test(t),JSON.stringify(x)+harap); cek('jarak sel dicantumkan',x&&x.off>=3&&x.off<=16&&/±\d+ km dari titik/.test(t),x&&x.off); cek('profil suhu ikut terisi',x&&x.prof.length>=4,x&&x.prof.length); cek('permintaan nilai tidak lagi beruntun',m.nGfi<=60,m.nGfi);
    if(process.env.FOTO) await p.screenshot({path:process.env.FOTO+'/chl.png'});

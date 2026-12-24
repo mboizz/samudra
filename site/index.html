@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="robots" content="noindex">
-<title>Samudra · Waktu Ikan Aktif</title>
+<title>Samudra · Kalender Mancing Laut</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -678,8 +678,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;--r:12px}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.5 var(--sans);-webkit-text-size-adjust:100%}
-main{max-width:1100px;margin:0 auto;padding:16px 14px 40px}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+main{max-width:720px;margin:0 auto;padding:0 16px calc(92px + env(safe-area-inset-bottom,0px))}
 h1{font:700 22px/1.2 var(--sans);color:var(--spruce);margin:0}
 h1 span{display:block;font:500 13px/1.4 var(--sans);color:var(--muted);margin-top:2px}
 h2{font:600 17px/1.3 var(--sans);color:var(--spruce);margin:0 0 4px}
@@ -697,47 +696,14 @@ button.primary{background:var(--spruce);color:var(--on-spruce)}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--tomato);outline-offset:2px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}
-.chips button{flex:0 0 auto;min-height:38px;padding:0 12px;font-size:13px;border-color:var(--border);color:var(--text);background:var(--panel)}
-.chips button[aria-pressed="true"]{background:var(--spruce);color:var(--on-spruce);border-color:var(--spruce)}
-label.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:4px 0 10px;min-height:32px}
-label.chk input{width:20px;height:20px;accent-color:var(--spruce);margin:0}
-ul.win{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-wrap:wrap;gap:6px}
-ul.win li{background:var(--ok-bg);border-radius:8px;padding:6px 10px;font-size:14px}
-.tbl-wrap{overflow:auto;max-height:72vh;border:1px solid var(--border);border-radius:var(--r);background:var(--panel)}
 table{border-collapse:separate;border-spacing:0;width:100%;min-width:1180px;font-size:13px}
-thead th{position:sticky;top:0;z-index:2;background:var(--spruce);color:var(--on-spruce);text-align:left;font-weight:600;padding:9px 10px;white-space:nowrap}
 td,tbody th{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top;text-align:left;font-weight:400}
-.c-dt{position:sticky;left:0;z-index:1;background:var(--panel);min-width:92px;border-right:1px solid var(--border)}
-thead .c-dt{z-index:3;background:var(--spruce)}
-.c-dt .d{display:block;font-size:12px;color:var(--muted)}.c-dt .h{display:block;font-weight:600;font-size:15px}
-tr.is-on td,tr.is-on .c-dt{background:#EAF1E3}
 .tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
 .tag.on{background:var(--spruce);color:var(--on-spruce)}.tag.off{background:var(--panel-2);color:var(--muted)}
 .tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.warn{background:var(--warn-bg);color:var(--warn)}.tag.bad{background:var(--bad-bg);color:var(--bad)}
-.c-sk{min-width:84px}.bar{display:block;height:6px;border-radius:3px;background:var(--panel-2);margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--tomato)}
 details{margin-top:12px}summary{cursor:pointer;font-weight:600;color:var(--spruce);min-height:32px}
 .method td,.method th{border-bottom:1px solid var(--border);padding:6px 8px;font-size:13px;text-align:left;vertical-align:top}
 .method{border-collapse:collapse;width:100%;min-width:0}
-.charts{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:12px}
-.chart-scroll{overflow-x:auto}
-.ch{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:10px 10px 6px}
-.ch h3{font:600 14px/1.3 var(--sans);color:var(--spruce);margin:0 0 4px;display:flex;justify-content:space-between;gap:8px}
-.ch h3 span{font:500 12px/1.3 var(--mono);color:var(--muted)}
-.ch-k{margin:0 0 6px;font-size:12px;color:var(--muted);line-height:1.35}
-.ik-full{color:#1F5C3D;font-weight:700}.ik-part{color:#2E7D52;font-weight:700}.ik-neg{color:#D6361F;font-weight:700}
-.ch-more{margin:0 0 12px}.ch-more>summary{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:10px 14px;min-height:44px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.ch-more[open]>summary{margin-bottom:10px}
-.ch-leg{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--text);padding:2px 2px 0}.ch-leg .lbl{font-weight:600}.ch-leg b{font-size:13px}
-.ch .cv{position:relative;height:150px}
-.ch.tall .cv{height:180px}
-.ch.all .cv{height:340px}
-tr.day-row{cursor:pointer}tr.day-row:hover td,tr.day-row:hover .c-dt{background:#EFE6CF}
-.c-dt .link{display:block;color:var(--spruce);font-weight:600;margin-top:2px}
-button.back{margin-bottom:10px;border-color:var(--border);background:var(--panel)}
-@media(min-width:900px){.charts{grid-template-columns:1fr 1fr}.charts .ch.wide{grid-column:1/-1}}
-.tabs{display:flex;gap:4px;background:var(--panel-2);border-radius:12px;padding:4px;margin-bottom:12px;position:sticky;top:0;z-index:5}
-.tabs button{flex:1 1 0;min-width:0;border:0;min-height:44px;border-radius:9px;color:var(--spruce);background:transparent;padding:2px 1px;font-size:11.5px;line-height:1.1;white-space:normal;overflow-wrap:normal;word-break:keep-all}
-.tabs button[aria-selected="true"]{background:var(--spruce);color:var(--on-spruce)}
 .seg{display:flex;gap:6px;margin-bottom:12px}.seg button{flex:1;min-height:40px;font-size:13px;border-color:var(--border);background:var(--panel);color:var(--text)}
 .seg button[aria-pressed="true"]{background:var(--spruce);color:var(--on-spruce);border-color:var(--spruce)}
 .now-main{display:flex;align-items:center;gap:14px;margin:8px 0 12px}.now-ic{font-size:52px;line-height:1}.now-t{font:600 40px/1 var(--mono);color:var(--spruce);margin:0}
@@ -747,21 +713,9 @@ dl.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:
 .aqi{font:600 30px/1 var(--mono);color:var(--spruce);vertical-align:middle}
 a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--spruce);border-radius:10px;color:var(--spruce);font-weight:600;text-decoration:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.tide-card{margin-top:0}
-.tide-loc{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.card-top>p{min-width:0}
 button.ico{min-width:40px;min-height:40px;padding:0;font-size:20px;line-height:1;border-color:var(--border);background:transparent;flex:none}
-.tide-act ul.win{justify-content:center;margin-top:6px}.nw{white-space:nowrap}.aq-line p{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.aq-line .aqi{font-size:22px;font-weight:600}
-.tide-date{text-align:right;margin-bottom:6px}
 .tide-cv{position:relative;height:260px}
-.tide-stats{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:6px;text-align:center;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:14px 0;margin-top:12px}
-.tide-stats .lbl,.tide-list .lbl{font-size:12px;color:var(--muted);margin-bottom:2px}
-.tide-stats .val{font-size:17px;font-weight:500}
-.tide-stats .big{font:700 26px/1.1 var(--mono);color:var(--spruce)}
-.tide-stats .dir{font-size:13px;font-weight:600;margin-top:4px}.dir.up{color:var(--ok)}.dir.down{color:var(--warn)}
-.tide-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;padding-top:12px}
-.tide-list .row{font-size:17px;margin:4px 0}.tide-list .row b{font-weight:600}
-.map-card{padding:12px}
 .leaflet-control-layers-toggle,.leaflet-retina .leaflet-control-layers-toggle{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2318412D' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3 2 8l10 5 10-5-10-5Z'/%3E%3Cpath d='m2 13 10 5 10-5'/%3E%3C/svg%3E")!important;background-size:22px 22px!important}
 .map{height:62vh;min-height:340px;border-radius:10px;border:1px solid var(--border);background:#cfd8dc;z-index:0}
 .leaflet-container{font-family:var(--sans)}
@@ -842,26 +796,7 @@ html.peta-fs-on,html.peta-fs-on body{overflow:hidden;overscroll-behavior:none}
 .pop-btn{margin-top:8px;min-height:36px;padding:0 12px;font-size:13px;background:var(--spruce);color:var(--on-spruce);border-color:var(--spruce)}
 .spot-tip{font-weight:600;color:var(--spruce);border:1px solid var(--border)}
 .legend-d{margin-top:10px}.legend-d img{display:block;max-width:100%;max-height:420px;margin-top:8px;border-radius:6px}
-.fx{display:inline-block;min-width:26px;padding:0 5px;border-radius:6px;font:600 11px/18px var(--mono);text-align:center;vertical-align:1px;white-space:nowrap}
-.fx-full{background:#1F5C3D;color:#fff}.fx-part{background:#CFE6D6;color:#1F5C3D}.fx-nol{background:#E4D6B5;color:#4A554C}.fx-neg{background:#F9D9D2;color:#A3220F}
-tr.has-kd td,tr.has-kd .c-dt{border-bottom:0}
-tr.kd-row td{padding:0 0 8px;text-align:left}
-tr.kd-click{cursor:pointer}
-.kd-stick{position:sticky;left:0;display:flex;gap:8px;align-items:flex-start;width:min(calc(100vw - 64px),640px);padding:0 10px;box-sizing:border-box}
-.kd-lbl{flex:none;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding-top:2px}
-.kd{display:flex;flex-direction:column;gap:3px;font-size:12px;line-height:1.35;text-align:left}
-.kd-ok{color:#1F5C3D;font-weight:600}.kd-no{color:#A3220F}.kd-none{color:var(--muted)}
-.kd-leg{margin-top:8px}.kd-leg summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--spruce,#18412D)}
-.kd-leg ul{margin:6px 0 4px;padding-left:18px}.kd-leg li{margin:3px 0}
-.fx-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:8px;color:var(--muted)}.fx-legend .lbl{font-weight:600;color:var(--text)}.fx-legend .fx{min-width:20px}
-.tide-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 6px}
-.tide-nav .tide-date{margin:0;text-align:center;flex:1;font-weight:600;color:var(--spruce)}
-.nav-btn{min-width:44px;min-height:40px;padding:0;font-size:22px;line-height:1;border-color:var(--border);background:var(--panel)}
 #ps-chart{cursor:grab}#ps-chart.dragging{cursor:grabbing}
-.tide-legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--muted);margin-top:6px}
-.tide-legend span[class^="sw-"]{display:inline-block;width:12px;height:12px;border-radius:3px;margin-left:6px}
-.tide-legend .sw-act{background:rgba(95,181,135,.5);border-top:3px solid #1F5C3D;margin-left:0}.tide-legend .sw-hi{background:#18412D;border-radius:50%}.tide-legend .sw-lo{background:#B8860B;border-radius:50%}
-.tide-act{border-top:1px solid var(--border);margin-top:12px;padding-top:10px;text-align:center}.tide-act .lbl{font-size:12px;color:var(--muted)}.tide-act .row{font-size:16px;font-weight:600;color:var(--ok);margin-top:2px}
 .bm{border-left:5px solid var(--ok)}.bm.bm-waspada{border-left-color:#D9A13B}.bm.bm-bahaya{border-left-color:var(--bad);background:#FBEDE8}
 .bm-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.bm-h h2{margin:0}
 .bm p{margin:6px 0 0}.bm-w{background:var(--bad-bg);color:var(--bad);border-radius:8px;padding:7px 10px;font-size:14px}
@@ -887,26 +822,6 @@ tr.kd-click{cursor:pointer}
 .tk-pola{margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--ok-bg)}.tk-pola ul{margin:4px 0 4px 18px;padding:0}
 .tk-list{list-style:none;margin:10px 0 0;padding:0}.tk-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border)}
 .tk-del{min-width:36px;min-height:36px;padding:0;border-color:var(--border);background:transparent;color:var(--bad)}
-.kal{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
-.kal h2{margin:0;flex:1;text-align:center;font-size:18px}
-.kal-head{display:flex;align-items:center;gap:6px}
-.kal .kal-nav{width:44px;padding:0;font-size:24px;line-height:1;border-color:var(--border);background:#FBF7EC}
-.kal .kal-tdy{min-height:36px;padding:0 10px;font-size:12.5px;border-color:var(--spruce)}
-.kal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.kal-wd span{font-size:11px;font-weight:600;text-align:center;color:var(--muted)}
-.kal .kal-c{height:56px;min-height:0;padding:0;border-radius:10px;border:1px solid transparent;background:#FBF7EC;color:var(--spruce);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.kal-c.kal-x{background:transparent}.kal .kal-c.kal-key{border-color:#C9A14A}
-.kal .kal-c.kal-now{background:var(--spruce);border-color:var(--spruce)}.kal-c.kal-now .kal-d{color:var(--on-spruce)}
-.kal .kal-c.kal-on{box-shadow:0 0 0 2px var(--tomato)}
-.kal-d{font-size:12px;font-weight:600}.kal-past .kal-d{color:var(--muted)}
-.kal-q{display:block;width:18px;height:3px;border-radius:2px;background:var(--q)}.kal-q.kal-q2{background:repeating-linear-gradient(90deg,var(--q) 0 4px,transparent 4px 6px)}
-.kal-leg{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:11.5px;color:var(--muted)}.kal-leg span{display:flex;align-items:center;gap:5px}.kal-leg .kal-q{width:14px}
-.kal-det{display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);padding-top:8px}.kal-det p{font-size:13.5px;line-height:1.35}.kal-det p:nth-of-type(1){flex:1}
-.kal-sk{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:12px!important;color:var(--muted);text-align:right}.kal-sk .num{font-size:22px;font-weight:600;line-height:1;color:var(--spruce)}.kal-sk span{display:flex;align-items:center;gap:5px}.kal-sk .kal-q{width:14px}
-.kal-tag{display:inline-block;font-size:11px;font-weight:700;background:var(--spruce);color:var(--on-spruce);border-radius:999px;padding:0 7px;vertical-align:1px}
-.kal-note{font-size:12px;color:var(--warn)}
-@media (min-width:700px){.kal .kal-c{height:68px}}
-tr.is-sel .c-dt{box-shadow:inset 4px 0 0 var(--spruce)}.sel-line{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .sos-b{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700;letter-spacing:.04em}header{align-items:center}
 .sos-dlg{border:0;border-radius:14px;padding:16px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--panel);color:var(--text)}.sos-dlg::backdrop{background:rgba(15,31,24,.6)}
 .sos-dlg .sos-115{display:flex;justify-content:center;background:var(--bad);border-color:var(--bad);color:#fff;min-height:56px;font-size:18px;margin-top:8px}
@@ -921,26 +836,66 @@ tr.is-sel .c-dt{box-shadow:inset 4px 0 0 var(--spruce)}.sel-line{margin-top:8px;
 .bd-s{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:14px}.bd-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}.bd-k dt{font-size:12px;color:var(--muted)}.bd-k dd{margin:0;font-weight:600;font-size:14px}
 .sk-l li{margin-bottom:10px}.sk-h{display:flex;justify-content:space-between;gap:8px;font-size:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- Kerangka tiga menu ---------- */
+.kepala{display:flex;align-items:center;gap:8px;padding:10px 0 8px}
+.kp-titik{flex:1;min-width:0;border:0;padding:0;display:flex;align-items:center;gap:6px;text-align:left;font-size:20px;line-height:26px;font-weight:700;color:var(--text)}.kp-titik span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kp-titik svg{flex:none;color:var(--spruce)}
+.kp-atur{border:0;width:44px;padding:0;display:grid;place-items:center;flex:none}
+.kepala .sos-b{border-radius:22px;padding:0 16px;font-size:16px;flex:none}
+.bm-bar{width:100%;border:0;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px;text-align:left;font-size:14px;line-height:19px;font-weight:500;margin-bottom:12px}.bm-bar[hidden]{display:none}
+.bb-a{margin-left:auto;font-size:18px}.bb-i{font-weight:700;width:14px;text-align:center;flex:none}
+.bb-aman{background:var(--ok-bg);color:#143B27}.bb-waspada{background:var(--warn-bg);color:#5E3900}.bb-bahaya{background:var(--bad);color:#fff;font-weight:600}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--panel);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px max(8px,calc((100% - 560px)/2)) calc(8px + env(safe-area-inset-bottom,0px))}
+.nav button{border:0;min-height:52px;padding:0;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;line-height:17px;font-weight:500}.nav button[aria-selected=true]{background:var(--spruce);color:var(--on-spruce);font-weight:600}
+html.peta-fs-on .nav{display:none}
+.sub-h{display:flex;align-items:center;gap:8px;margin-bottom:12px}.sub-h h1{font-size:20px;color:var(--text)}.sub-h .ico{width:44px;min-height:44px;font-size:26px}
+.baris{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--panel);border-color:var(--border);border-radius:var(--r);padding:12px 14px;margin-bottom:12px}.baris b{display:block;font-size:16px}.baris small{display:block;font-size:13px;font-weight:400;color:var(--muted)}.baris>span:last-child{font-size:22px}
+.actions.tengah{justify-content:center}details.br>p{margin-top:8px}
+/* Kalender */
+.wl{background:var(--spruce);color:var(--on-spruce);border-radius:16px;padding:16px;margin-bottom:14px}.wl h1{color:inherit;font-size:18px;line-height:24px;font-weight:600}.wl-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.wl-k{font-size:14px;line-height:20px;color:#D5E6D3}.wl-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:12px}
+.wl-w{display:flex;flex-direction:column;gap:2px}.wl-w b{font-size:34px;line-height:40px;letter-spacing:-1px}.wl-s{font-size:15px;line-height:20px}.wl-lewat b{color:#A9C2AE;font-weight:500}
+.wl-a{margin-top:4px;border-radius:8px;padding:5px 8px;font-size:13px;line-height:17px;font-weight:600}.wl-waspada{background:var(--warn-bg);color:#5E3900}.wl-bahaya{background:#fff;color:var(--bad)}
+.wl .wl-b{margin-top:12px;background:var(--on-spruce)}
+.kal-head{display:flex;align-items:center;gap:4px}.kal-head h2{flex:1;margin:0;color:var(--text)}.kal .kal-nav{width:44px;padding:0;border:0;font-size:26px;line-height:1}.kal .kal-tdy{min-height:40px;padding:0 12px;font-size:13px}
+.kal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.kal-wd span{font-size:13px;text-align:center;color:#4E5A51;padding-bottom:4px}
+.kal .kal-c{min-height:58px;padding:4px 0 5px;border:0;border-radius:12px;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:500}.kal-d{font-size:14px;line-height:17px}
+.kal-now .kal-d{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}.kal .kal-c.kal-on{background:#FFFDF5}.kal-on .kal-d{font-weight:700}.kal-past .kal-d{color:var(--muted)}
+.kal-q{display:block;width:18px;height:4px;border-radius:2px;flex:none}.kal-kuat{background:var(--tomato)}
+.kal-leg{display:flex;align-items:center;gap:8px;font-size:13px;line-height:18px;color:#3C4940;padding-top:8px}.kal-musim{border-top:1px solid var(--border);margin-top:10px;padding-top:10px;font-size:14px;line-height:20px}.kal-musim b{font-weight:600}
+/* Pasang surut */
+.ps-hari{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;position:relative}.ps-hari::-webkit-scrollbar{display:none}
+.ps-hari button{flex:0 0 48px;min-height:54px;padding:0;border:0;border-radius:12px;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center}.ps-hari span{font-size:13px;line-height:17px;font-weight:400}.ps-hari b{font-size:18px;line-height:23px;font-weight:600}.ps-hari button[aria-pressed=true]{background:var(--spruce);color:var(--on-spruce)}
+#ps-judul{padding:14px 0 10px;min-height:92px}#ps-judul h1{font-size:26px;line-height:32px;letter-spacing:-.3px;color:var(--text)}#ps-judul p{font-size:16px;line-height:22px;color:#3C4940;margin-top:2px}
+.ps-leg{display:flex;gap:18px;font-size:13px;line-height:18px;color:#3C4940;padding:8px 0 14px}.ps-leg span{display:flex;align-items:center;gap:7px}.sw-arus{width:14px;height:14px;border-radius:4px;background:#DCC992;border:1px solid #A8925A}.sw-fs{width:18px;height:5px;border-radius:3px;background:var(--tomato)}
+.ps-l{list-style:none;margin:0;padding:0;border-top:1px solid var(--border)}.ps-l li{display:grid;grid-template-columns:1fr 90px 90px;align-items:center;min-height:45px;border-bottom:1px solid var(--border);font-size:17px}.ps-l b{font-size:19px}.ps-l .num:last-child{font-size:16px;text-align:right;color:#3C4940}.ps-l .pasang span:first-child{font-weight:600}
+/* Peta */
+.lapis{display:flex;padding:3px;border-radius:24px;background:#FFFDF5;border:1px solid var(--border);margin-bottom:10px}.lapis button{flex:1;border:0;border-radius:21px;padding:0 8px;font-size:15px}.lapis button[aria-pressed=true]{background:var(--spruce);color:var(--on-spruce)}
+.peta-box{margin:0 -16px}.peta-box .map{border-radius:0;border-width:1px 0;height:calc(100vh - 440px);height:calc(100dvh - 440px);min-height:300px}.peta-wadah{position:relative;display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+.bidik{position:absolute;left:50%;top:50%;margin:-22px 0 0 -22px;pointer-events:none;z-index:450;fill:none;stroke-linecap:round}.bidik path:first-child{stroke:#FFFDF5;stroke-width:6}.bidik path:last-child{stroke:#1E2A23;stroke-width:2.5}
+.nav-on .bidik{display:none}.peta-box.nav-on .map{height:calc(100vh - 320px);height:calc(100dvh - 320px)}
+.tengah-p{padding:14px 0 16px}.tengah-p h1{font-size:15px;line-height:20px;font-weight:500;color:#3C4940}.tp-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:6px 0 14px}.tp-g b{display:block;font-size:25px;line-height:32px;letter-spacing:-1px;white-space:nowrap}.tp-g span{font-size:13px;line-height:18px;color:#3C4940}
+.tp-b{display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:10px}.tp-b button{min-height:52px;border-radius:14px;font-size:16px}.tp-b #tp-save{border-width:2px}
+.cw-panel{margin-bottom:12px}.nav-card.card{margin-top:0;border-top:1px solid var(--border);padding-top:12px}#cm-leg{margin:6px 0 0}
+.jk-bar{bottom:calc(76px + env(safe-area-inset-bottom,0px))}body.ada-jk main{padding-bottom:230px}html.peta-fs-on .jk-bar{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+@media(min-width:700px){.kal .kal-c{min-height:68px}}
 </style>
 </head>
 <body>
 <main>
-<header><h1>Samudra</h1><button type="button" class="sos-b" data-act="sos" aria-label="Darurat: kirim posisi dan telepon Basarnas">SOS</button></header>
-
-
-
-<div class="tabs" role="tablist" aria-label="Menu">
-  <button role="tab" id="tab-pasut" data-tab="pasut" aria-controls="pasut" aria-selected="true">Kalender mancing</button>
-  <button role="tab" id="tab-ikan" data-tab="ikan" aria-controls="data" aria-selected="false" tabindex="-1">Aktivitas</button>
-  <button role="tab" id="tab-cuaca" data-tab="cuaca" aria-controls="cuaca" aria-selected="false" tabindex="-1">Cuaca</button>
-  <button role="tab" id="tab-peta" data-tab="peta" aria-controls="peta" aria-selected="false" tabindex="-1">Peta</button>
-  <button role="tab" id="tab-seting" data-tab="seting" aria-controls="seting" aria-selected="false" tabindex="-1">Pengaturan</button>
-</div>
-<div id="pasut" role="tabpanel" aria-labelledby="tab-pasut"></div>
-<div id="data" role="tabpanel" aria-labelledby="tab-ikan" hidden></div>
-<div id="cuaca" role="tabpanel" aria-labelledby="tab-cuaca" hidden></div>
+<header class="kepala">
+<button type="button" class="kp-titik" data-go="seting" aria-label="Pilih titik mancing"><span id="kepala-titik">Samudra</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+<button type="button" class="kp-atur" id="tab-seting" data-go="seting" aria-label="Pengaturan"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
+<button type="button" class="sos-b" data-act="sos" aria-label="Darurat: kirim posisi dan telepon Basarnas">SOS</button>
+</header>
+<button type="button" id="bm-bar" class="bm-bar bb-waspada" data-go="cuaca"></button>
+<div id="kalender" role="tabpanel" aria-labelledby="tab-kal"></div>
+<div id="pasut" role="tabpanel" aria-labelledby="tab-pasut" hidden></div>
 <div id="peta" role="tabpanel" aria-labelledby="tab-peta" hidden></div>
-<div id="seting" role="tabpanel" aria-labelledby="tab-seting" hidden>
+<div id="cuaca" role="region" aria-label="BMKG dan cuaca" hidden></div>
+<div id="data" role="region" aria-label="Catatan dan rencana" hidden></div>
+<div id="seting" role="region" aria-label="Pengaturan" hidden>
+<div class="sub-h"><button type="button" class="ico" data-act="kembali" aria-label="Kembali">‹</button><h1>Pengaturan</h1></div>
 <section class="card" aria-labelledby="loc-h">
   <h2 id="loc-h">Lokasi</h2>
   <div id="loc-body" aria-live="polite"></div>
@@ -950,6 +905,8 @@ tr.is-sel .c-dt{box-shadow:inset 4px 0 0 var(--spruce)}.sel-line{margin-top:8px;
     <button id="btn-gps" class="primary">Pakai GPS saya</button>
   </div>
 </section>
+<button type="button" class="baris" id="tab-ikan" data-go="ikan"><span><b>Catatan dan rencana</b><small>Catatan tangkapan, jam berangkat, bandingkan titik</small></span><span aria-hidden="true">›</span></button>
+<button type="button" class="baris" id="tab-cuaca" data-go="cuaca"><span><b>BMKG dan cuaca</b><small>Peringatan resmi, angin, gelombang, hujan</small></span><span aria-hidden="true">›</span></button>
 <section class="card" aria-labelledby="navset-h">
   <h2 id="navset-h">Navigasi</h2>
   <p class="sm muted">Dipakai untuk perkiraan waktu tiba saat perahu belum bergerak dan untuk alarm tiba.</p>
@@ -987,10 +944,21 @@ tr.is-sel .c-dt{box-shadow:inset 4px 0 0 var(--spruce)}.sel-line{margin-top:8px;
   <input type="file" id="pulih-file" accept=".json,application/json" hidden aria-label="Pilih berkas cadangan">
   <p id="cadang-st" role="status" aria-live="polite"></p>
 </section>
+<details class="card br"><summary>Cara Samudra menentukan waktu</summary>
+  <p class="sm"><b>Fajar dan senja</b> selalu ditampilkan. Pada banyak ikan pemangsa, mencari makan memuncak saat cahaya remang.</p>
+  <p class="sm"><b>Arus pasang surut</b> disebut kuat bila laju naik atau turunnya air minimal 45% dari yang terkuat dalam 30 hari di titik itu. Ini perkiraan dari tinggi air, bukan arus yang diukur. Pengaruhnya berbeda menurut jenis ikan dan tempat.</p>
+  <p class="sm"><b>Fase bulan</b> hanya informasi. Pengaruhnya ada, tetapi kecil atau beragam. Jam solunar dan tekanan udara tidak dipakai karena buktinya lemah.</p>
+  <p class="sm"><b>Suhu dan klorofil</b> ada di Peta karena lebih berguna untuk memilih lokasi dan musim daripada jam.</p>
+  <p class="sm">Belum ada penelitian yang menguji aturan ini untuk memancing di titik Anda. Catatan tangkapan Anda sendiri tetap patokan terbaik.</p>
+  <p class="xs muted">Sumber: Campanella dkk. 2019 dan Green dkk. 2011 (fajar dan senja), Milardi dkk. 2018 dan Laurioux dkk. 2024 (pasang surut), Vinson dkk. 2014 dan Shimose 2024 (bulan), Quigley dkk. 2023 (solunar), Zamorov dkk. 2018 (tekanan udara), Semedi dkk. 2025 (musim tuna sirip kuning di selatan Jawa).</p>
+</details>
 </div>
-
-
 </main>
+<nav class="nav" role="tablist" aria-label="Menu utama">
+<button role="tab" id="tab-kal" data-tab="kal" aria-controls="kalender" aria-selected="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg>Kalender</button>
+<button role="tab" id="tab-pasut" data-tab="pasut" aria-controls="pasut" aria-selected="false" tabindex="-1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 9c3-5 6.5-5 9.5 0s6.500 5 9.500 0M2.500 17c3-5 6.500-5 9.500 0s6.500 5 9.500 0"/></svg>Pasang surut</button>
+<button role="tab" id="tab-peta" data-tab="peta" aria-controls="peta" aria-selected="false" tabindex="-1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Peta</button>
+</nav>
 <script>/*!
  * Chart.js v4.6.1
  * https://www.chartjs.org
@@ -1070,6 +1038,34 @@ function moonEvents(fromMs,toMs,lat,lon){
   return ev;
 }
 
+/* Matahari terbit dan terbenam (UTC ms) pada tanggal setempat; galat sekitar 1-2 menit di Indonesia */
+function sunTimes(day,lat,lon,off){
+  const phi=lat*RAD; let t=Date.parse(day+'T12:00:00Z')-off, dec=0;
+  for(let k=0;k<3;k++){ const d=toDays(t), l=sunLon(d); dec=decOf(l,0); t-=wrapPi(RAD*(280.16+360.9856235*d)+lon*RAD-raOf(l,0))/(2*Math.PI)*DAY; }
+  const c=(Math.sin(-0.833*RAD)-Math.sin(phi)*Math.sin(dec))/(Math.cos(phi)*Math.cos(dec)); if(Math.abs(c)>1) return null;
+  const h=Math.acos(c)/(2*Math.PI)*DAY; return {rise:t-h,set:t+h};
+}
+/* ---------- Waktu yang layak dicoba ----------
+   Fajar: 45 menit sebelum sampai 60 menit sesudah matahari terbit. Senja: 60 menit sebelum sampai 30 menit sesudah terbenam.
+   Bila ada arus pasang surut kuat minimal 30 menit di dalamnya, jendelanya dipersempit ke bagian itu.
+   laju(ms) = laju naik-turun air (m/jam) atau null; ambang = batas "kuat". arus: 1 naik kuat, -1 turun kuat, 0 lemah, null belum diketahui. */
+const MNT=60000, bulat5=t=>Math.round(t/(5*MNT))*5*MNT;
+function rentangKuat(laju,ambang,a,b,step){
+  const out=[]; let c=null;
+  for(let t=a;t<=b;t+=step){ const v=laju(t), s=v==null||Math.abs(v)<ambang?0:v>0?1:-1; if(s&&c&&c.arah===s) c.b=t; else if(s){ c={a:t,b:t,arah:s}; out.push(c); } else c=null; }
+  return out.filter(x=>x.b-x.a>=30*MNT);
+}
+function waktuLayak(sun,laju,ambang){
+  if(!sun) return [];
+  return [['Fajar',sun.rise-45*MNT,sun.rise+60*MNT],['Senja',sun.set-60*MNT,sun.set+30*MNT]].map(([nama,a,b])=>{
+    if(!laju||!(ambang>0)) return {nama,a:bulat5(a),b:bulat5(b),arus:null};
+    const k=rentangKuat(laju,ambang,a,b,5*MNT).sort((x,y)=>(y.b-y.a)-(x.b-x.a))[0];
+    return k?{nama,a:bulat5(k.a),b:bulat5(k.b),arus:k.arah}:{nama,a:bulat5(a),b:bulat5(b),arus:0}; });
+}
+/* Musim tuna sirip kuning di selatan Jawa: hasil tangkapan per upaya diperkirakan tinggi Mei-Oktober, rendah November-April (Semedi dkk. 2025).
+   Hanya untuk titik di pesisir selatan Jawa. */
+function musimTuna(sp,day){ if(!sp||!(sp.lo>105.5&&sp.lo<114.2&&sp.la<-6.5-(sp.lo-105)*0.19&&sp.la>-9)) return null; const m=+day.slice(5,7); return m>=5&&m<=10?'tinggi':'rendah'; }
+
 /* --- Data per jam --- */
 const parseLocal=s=>Date.parse((s.length===16?s+':00':s)+'Z');
 function tideExtremes(t,h){
@@ -1081,14 +1077,11 @@ function tideExtremes(t,h){
   return out;
 }
 const ov=(a0,a1,b0,b1)=>Math.max(0,Math.min(a1,b1)-Math.max(a0,b0));
-const SCORE_MAX=10, AKTIF_MIN=6, SANGAT_MIN=8;
-/* Klorofil mg/m3: <0,1 air miskin plankton (-0,5); 0,2-5 subur (+0,5); di luar itu netral (sangat tinggi biasanya air keruh dekat muara) */
-function chlPt(c){ if(c==null||!isFinite(c)) return 0; return c<0.1?-0.5:c>=0.2&&c<=5?0.5:0; }
 
 const GEL_KOSONG='data gelombang belum ada';
 /* wx, mar: jawaban Open-Meteo (timezone=auto, past_days=1). Mengembalikan baris per jam mulai jam ini. */
 function buildRows(wx,mar,spot,nowMs,fromDayStart,xt){
-  const chl=xt&&xt.chl!=null&&isFinite(xt.chl)?+xt.chl:null;
+  const chl=xt&&xt.chl!=null&&isFinite(xt.chl)?+xt.chl:null;   /* hanya dicatat, tidak dinilai */
   const off=(wx.utc_offset_seconds||0)*1000, T=wx.hourly.time.map(parseLocal), n=T.length;
   const idxMar={}; if(mar&&mar.hourly) mar.hourly.time.forEach((s,i)=>idxMar[s]=i);
   const g=(k,i)=>{ if(!mar||!mar.hourly||!mar.hourly[k]) return null; const j=idxMar[wx.hourly.time[i]]; return j==null?null:mar.hourly[k][j]; };
@@ -1117,7 +1110,6 @@ function buildRows(wx,mar,spot,nowMs,fromDayStart,xt){
     const min=ev.filter(e=>(e.type==='terbit'||e.type==='terbenam')&&ov(t0,t1,e.t-1800000,e.t+1800000)>=15*60000);
     r.moonEv=ev.filter(e=>e.t>=t0&&e.t<t1);
     r.solunar=maj.length?'mayor':min.length?'minor':null;
-    r.ptSol=maj.length?2:min.length?1:0;
     const ph=moonPhase(t0-off+1800000); r.phase=ph;
     r.ptPhase=ph.toNewFull<=2?1:ph.toNewFull<=4?0.5:0;
     /* Matahari: fajar dan senja (+-1 jam dari terbit/terbenam) */
@@ -1128,23 +1120,17 @@ function buildRows(wx,mar,spot,nowMs,fromDayStart,xt){
     /* Tekanan udara: dibanding jam yang sama kemarin (24 jam), agar pasang-surut atmosfer harian di tropis tidak terhitung sebagai perubahan cuaca */
     const p=W('pressure_msl'); r.p=p[i]; r.dp=i>=24&&p[i]!=null&&p[i-24]!=null?p[i]-p[i-24]:null;
     r.pTrend=r.dp==null?'stabil':r.dp<=-4?'turun tajam':r.dp<=-1?'turun':r.dp<1?'stabil':r.dp<3?'naik':'naik tajam';
-    r.ptP=r.dp==null?1:r.dp<=-4?0.5:r.dp<=-1?1.5:r.dp<1?1:r.dp<3?0.5:0;
     /* Suhu air */
-    /* Suhu air: rentang nyaman ikan perairan tropis; berubah tajam dalam 24 jam dikurangi */
     r.sst=g('sea_surface_temperature',i); const sst24=i>=24?g('sea_surface_temperature',i-24):null;
     r.dsst=r.sst!=null&&sst24!=null?r.sst-sst24:null;
-    r.ptSst=r.sst==null?0:(r.sst>=24&&r.sst<=32)?((r.dsst!=null&&Math.abs(r.dsst)>=1.5)?0.5:1):0;
     /* Permukaan: angin, gelombang, hujan */
     r.wind=W('wind_speed_10m')[i]; r.wdir=W('wind_direction_10m')[i]; r.gust=W('wind_gusts_10m')[i];
     r.wave=g('wave_height',i); r.wper=g('wave_period',i); r.cur=g('ocean_current_velocity',i);
     r.rain=W('precipitation')[i]; r.rainP=W('precipitation_probability')[i]; r.cloud=W('cloud_cover')[i]; r.code=W('weather_code')[i];
-    r.ptSurf=r.wave!=null&&r.wave<1.25&&r.wind!=null&&r.wind>=2&&r.wind<=12?0.5:0;
-    r.ptRain=(r.rain!=null&&r.rain>=2)||(r.code!=null&&r.code>=80)?-1:0;
-    /* Klorofil (Copernicus, rata-rata harian): air subur = banyak plankton dan ikan kecil */
-    r.chl=chl; r.ptChl=chlPt(chl);
-    /* Total */
-    r.score=Math.min(SCORE_MAX,Math.max(0,r.ptTide+r.ptSol+r.ptLight+r.ptPhase+r.ptP+r.ptSst+r.ptSurf+r.ptRain+r.ptChl));
-    r.aktif=r.score>=AKTIF_MIN; r.sangat=r.score>=SANGAT_MIN;
+    r.chl=chl;
+    /* Nilai 0-4 hanya untuk mengurutkan jam berangkat dan tidak ditampilkan: fajar/senja (0/2) + laju pasang surut (0-2).
+       Solunar, tekanan udara, suhu, dan klorofil tidak dinilai: bukti penelitiannya lemah, atau berlaku untuk lokasi dan musim, bukan jam. */
+    r.score=r.ptLight+r.ptTide; r.aktif=r.ptLight>0; r.sangat=r.aktif&&r.ptTide===2;
     /* Keamanan melaut (imbauan BMKG perahu nelayan: angin > 15 knot, gelombang > 1,25 m) */
     const why=[]; let lv='aman';
     if(r.code!=null&&r.code>=95){lv='bahaya';why.push('badai petir');}
@@ -1233,12 +1219,11 @@ function dailyRows(all){
     const ext=R.map(r=>r.tideExt).filter(Boolean), mev=[].concat(...R.map(r=>r.moonEv));
     const worst=R.reduce((w,r)=>rank[r.safe]>rank[w.safe]?r:w,R[0]);
     const reasons=[...new Set([].concat(...R.filter(r=>r.safe===worst.safe).map(r=>r.safeWhy)))];
-    const majors=mev.filter(e=>e.type==='atas'||e.type==='bawah'), minors=mev.filter(e=>e.type==='terbit'||e.type==='terbenam');
     return {day,hour:'',isDay:true,hours:R.length,
       score:mx(R.map(r=>r.score)),aktif:R.some(r=>r.aktif),sangat:R.some(r=>r.sangat),activeHours:R.filter(r=>r.aktif).length,win:windows(R),
       sea:sea.length?Math.max(...sea)-Math.min(...sea):null,seaHi:mx(sea),seaLo:mn(sea),ext,
       rate:mx(R.map(r=>r.rate==null?null:Math.abs(r.rate))),
-      ptSol:majors.length,ptLight:minors.length,moonEv:mev,phase:noon.phase,
+      moonEv:mev,phase:noon.phase,
       sunrise:R[0].sunrise,sunset:R[0].sunset,
       p:avg(R.map(r=>r.p)),pMin:mn(R.map(r=>r.p)),pMax:mx(R.map(r=>r.p)),
       sst:avg(R.map(r=>r.sst)),chl:R[0].chl,wind:mx(R.map(r=>r.wind)),gust:mx(R.map(r=>r.gust)),wave:mx(R.map(r=>r.wave)),
@@ -1256,7 +1241,7 @@ function berangkat(rows,day,nowL,o){
     if(L.some(r=>r&&r.safe==='bahaya')){ bahaya++; continue; } if(L.some(r=>!r||r.wind==null)){ kurang++; continue; }
     const M=lap(a,b), w=L.reduce((x,r)=>rk[r.safe]>rk[x]?r.safe:x,'aman'), g=[]; if(gelap(t,a)) g.push('berangkat'); if(gelap(b,p)) g.push('pulang');
     const skor=M.reduce((x,r)=>x+r.score,0)/M.length, G=L.map(r=>r.wave).filter(v=>v!=null);
-    C.push({t,a,b,pulang:p,pulangHari:Math.floor(p/DAY)>Math.floor(t/DAY),safe:w,why:[...new Set([].concat(...L.filter(r=>r.safe===w&&w!=='aman').map(r=>r.safeWhy.map(x=>x.replace(/^BMKG: /,'').replace(/ [\d,]+ (m|knot)$/,'')))))].filter(x=>!/petir/i.test(x)).slice(0,4),petir:L.some(r=>r.safeWhy.some(x=>/petir/i.test(x))),skor,aktif:M.filter(r=>r.aktif).length,jamMancing:M.length,angin:Math.max(...L.map(r=>r.wind)),gel:G.length?Math.max(...G):null,hujan:Math.max(0,...L.map(r=>r.rain||0)),gelap:g,nilai:skor-0.5*g.length}); }
+    C.push({t,a,b,pulang:p,pulangHari:Math.floor(p/DAY)>Math.floor(t/DAY),safe:w,why:[...new Set([].concat(...L.filter(r=>r.safe===w&&w!=='aman').map(r=>r.safeWhy.map(x=>x.replace(/^BMKG: /,'').replace(/ [\d,]+ (m|knot)$/,'')))))].filter(x=>!/petir/i.test(x)).slice(0,4),petir:L.some(r=>r.safeWhy.some(x=>/petir/i.test(x))),skor,aktif:M.filter(r=>r.aktif).length,jamMancing:M.length,angin:Math.max(...L.map(r=>r.wind)),gel:G.length?Math.max(...G):null,hujan:Math.max(0,...L.map(r=>r.rain||0)),gelap:g,nilai:skor-0.2*g.length}); }
   /* jam berpetir selalu di bawah pilihan tanpa petir */
   C.sort((x,y)=>rk[x.safe]-rk[y.safe]||x.petir-y.petir||y.nilai-x.nilai||x.t-y.t);
   const pilih=[]; for(const c of C){ if(pilih.length<3&&pilih.every(q=>Math.abs(q.t-c.t)>=2*H)) pilih.push(c); }
@@ -1273,7 +1258,7 @@ function tkStat(list){
     return Object.values(G).map(g=>{ g.D.sort((a,b)=>a-b); return {n:g.n,k:g.k,ekor:g.ekor,kg:g.kg,dalam:g.D.length?g.D[g.D.length>>1]:null,cahaya:sering(g.c,g.k),pasut:sering(g.p,g.k),top:top(g.l)}; }).sort((a,b)=>b.ekor-a.ekor||b.k-a.k); };
   return {n:list.length,kosong:list.filter(x=>!umpanKunci(x.umpan)).length,ikan:grup(x=>String(x.ikan||'').toLowerCase().trim(),x=>x.ikan,x=>x.umpan&&String(x.umpan).trim()),umpan:grup(x=>umpanKunci(x.umpan),x=>x.umpan,x=>x.ikan)};
 }
-if(typeof module!=='undefined') module.exports={berangkat,tkStat,bmGabung,bmBasi,chlPt,bmParse,bmWarnFor,bmAt,bmLevel,applyBmkg,dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal,AKTIF_MIN};
+if(typeof module!=='undefined') module.exports={sunTimes,waktuLayak,rentangKuat,musimTuna,berangkat,tkStat,bmGabung,bmBasi,bmParse,bmWarnFor,bmAt,bmLevel,applyBmkg,dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal};
 
 /* ===== Pasang surut 30 hari: analisis harmonik dari deret tinggi muka air (Open-Meteo, 92 hari lalu + 16 hari ke depan). ===== */
 /* Argumen astronomi (Doodson) dalam derajat untuk waktu UTC ms. */
@@ -1589,7 +1574,7 @@ function storeSisih(){
 }
 const PENUH='Penyimpanan HP untuk Samudra penuh, jadi data ini belum tersimpan. Hapus jejak lama di menu Peta, lalu coba lagi.';
 
-const st={gps:null,gpsErr:null,spot:null,auto:null,manual:false,rows:null,all:null,daily:null,view:'hari',wx:null,day:null,onlyActive:false,loading:false,error:null,fetched:null,seaNote:null};
+const st={gps:null,gpsErr:null,spot:null,auto:null,manual:false,rows:null,all:null,daily:null,wx:null,loading:false,error:null,fetched:null,seaNote:null};
 
 /* ---------- Lokasi ---------- */
 function getGps(){
@@ -1606,12 +1591,13 @@ async function locate(){
     st.gps=await getGps(); store.set('gps',st.gps);
     st.auto=pickSpot(SPOTS,st.gps.lat,st.gps.lon);
     if(!st.manual||!st.spot){ st.spot=st.auto.spot; st.manual=false; store.set('pilihan',null); }
-    renderLoc(); load(); if(st.tab==='cuaca') loadCuaca(); if(st.tab==='pasut') loadPasut(); refreshPeta(true);
-  }catch(e){ st.gpsErr=e.message; renderLoc(); if(st.spot) load(); }
+    renderLoc(); load(); loadPasut(); if(st.tab==='cuaca') loadCuaca(); refreshPeta(true);
+  }catch(e){ st.gpsErr=e.message; renderLoc(); if(st.spot){ load(); loadPasut(); } }
   $('#btn-gps').disabled=false;
 }
 function renderLoc(){
   const g=st.gps, sp=st.spot;
+  { const a=$('#kepala-titik'); if(a){ a.textContent=sp?sp.n.replace(/ \(.*\)$/,'').replace(/^Pantai /,''):st.gpsErr?'Pilih titik':'Mencari lokasi…'; a.parentNode.setAttribute('aria-label',sp?'Ganti titik, sekarang '+sp.n:'Pilih titik mancing'); } }
   let h='';
   if(g) h+='<p class="sm"><span class="muted">Posisi GPS Anda</span> <span class="num">'+g.lat.toFixed(4)+', '+g.lon.toFixed(4)+'</span>'+(g.acc?' <span class="muted">(±'+Math.round(g.acc)+' m)</span>':'')+'</p>';
   if(st.gpsErr) h+='<p class="sm warn-t" role="alert">'+esc(st.gpsErr)+'</p>';
@@ -1669,7 +1655,7 @@ async function load(force){
   const sp=st.spot; if(!sp) return;
   const key='data:'+sp.id, cached=store.get(key);
   if(cached&&!force&&Date.now()-cached.t<3600000){ apply(cached); loadExtras(sp); return; }
-  st.loading=true; st.error=null; renderData();
+  st.loading=true; st.error=null; if(st.tab==='ikan') renderData();
   try{
     const pack=await ambilPack(sp);
     store.set(key,pack); if(!st.spot||st.spot.id!==sp.id) return; apply(pack); loadExtras(sp,force);
@@ -1679,7 +1665,7 @@ async function load(force){
     st.error=navigator.onLine===false?'Tidak ada sambungan internet.':'Gagal mengambil data prakiraan ('+(e.name==='AbortError'?'waktu habis':e.message)+').';
     if(cached){ apply(cached); st.error+=' Menampilkan data tersimpan.'; }
     loadExtras(sp);   /* peringatan BMKG tetap diambil walau prakiraan model gagal */
-    renderData();
+    if(st.tab==='ikan') renderData(); bmUpdate();
   }
 }
 function apply(pack){
@@ -1690,264 +1676,24 @@ function apply(pack){
   const cur=Math.floor((Date.now()+(pack.wx.utc_offset_seconds||0)*1000)/3600000)*3600000;
   st.rows=st.all.filter(r=>r.t>=cur);
   st.daily=dailyRows(st.all); st.rowsSpot=st.spot&&st.spot.id;
-  if(st.tab==='pasut'&&ps.fit) renderPasut();
   st.noMar=!hasData(pack.mar);
-  const days=st.daily.map(r=>r.day);
   if(!st.sel) st.sel=kalToday();
-  st.day=days.includes(st.sel)?st.sel:days.includes(kalToday())?kalToday():(days.includes(st.day)?st.day:days[0]||null);
-  renderKalender();
-  renderLoc(); renderData(); bmUpdate();
+  renderKalender(); renderLoc(); if(st.tab==='ikan'&&!st.tkForm) renderData(); bmUpdate();
 }
 
-/* ---------- Render tabel ---------- */
 const SAFE={aman:['Aman','ok'],waspada:['Waspada','warn'],bahaya:['Bahaya','bad']};
-function moonTxt(r){
-  const ev=r.moonEv.map(e=>({terbit:'Bulan terbit',terbenam:'Bulan terbenam',atas:'Bulan di atas',bawah:'Bulan di bawah'}[e.type]+' '+jam(e.t))).join(', ');
-  return '<span class="b">'+(r.solunar==='mayor'?'Mayor':r.solunar==='minor'?'Minor':'–')+'</span><br><span class="xs muted">'+esc(r.phase.name)+' '+Math.round(r.phase.illum*100)+'%'+(ev?' · '+esc(ev):'')+'</span>';
-}
-function tideTxt(r){
-  if(r.sea==null) return '<span class="muted">–</span>';
-  const e=r.tideExt?'<br><span class="xs b">'+(r.tideExt.type==='pasang'?'Pasang tertinggi':'Surut terendah')+' '+jam(r.tideExt.t)+'</span>':'';
-  return '<span class="num">'+n1(r.sea)+' m</span> '+(r.tideDir==='naik'?'↑ naik':r.tideDir==='turun'?'↓ turun':'· diam')+e;
-}
-/* ---------- Penanda keaktifan per faktor ---------- */
-const FX={tide:{n:'Arus pasang surut',max:2,get:r=>r.ptTide},sol:{n:'Solunar',max:2,get:r=>r.ptSol},phase:{n:'Fase bulan',max:1,get:r=>r.ptPhase},
-  light:{n:'Fajar/senja',max:2,get:r=>r.ptLight},p:{n:'Tekanan udara',max:1.5,get:r=>r.ptP},sst:{n:'Suhu air',max:1,get:r=>r.ptSst},
-  surf:{n:'Angin dan gelombang',max:0.5,get:r=>r.ptSurf},rain:{n:'Hujan',max:0,get:r=>r.ptRain},chl:{n:'Klorofil (Copernicus)',max:0.5,get:r=>r.ptChl||0}};
-const FXT={full:'mendukung penuh',part:'mendukung',nol:'netral',neg:'menghambat'};
-function fxLv(k,v){ if(v<0) return 'neg'; if(!(v>0)) return 'nol'; return v>=FX[k].max-1e-9?'full':'part'; }
-function fxChip(k,r){ const f=FX[k], v=f.get(r), lv=fxLv(k,v), txt=v>0?'+'+n1(v):v<0?n1(v).replace('-','−'):'0';
-  return '<span class="fx fx-'+lv+'" title="'+f.n+': '+FXT[lv]+'" aria-label="'+f.n+': '+FXT[lv]+' ('+txt+')">'+txt+'</span>'; }
-/* Harian: jumlah jam faktor mendukung (hujan: jam yang menghambat) */
-function fxDayInfo(k,R){ const v=R.map(r=>FX[k].get(r));
-  if(k==='rain'){ const n=v.filter(x=>x<0).length; return {lv:n?'neg':'nol',n}; }
-  if(k==='chl'){ const x=v[0]||0; return {lv:x>0?'full':x<0?'neg':'nol',n:x>0?v.length:0}; }
-  const n=v.filter(x=>x>0).length; return {lv:n>=4?'full':n>=1?'part':'nol',n}; }
-function fxDayChip(k,R){ const f=FX[k], o=fxDayInfo(k,R); if(k==='chl'){ const t=o.lv==='full'?'air subur':o.lv==='neg'?'air miskin plankton':'netral'; return '<span class="fx fx-'+o.lv+'" title="'+f.n+': '+t+'" aria-label="'+f.n+': '+t+'">'+(o.lv==='full'?'+':o.lv==='neg'?'−':'0')+'</span>'; }
-  const t=k==='rain'?(o.n?'menghambat '+o.n+' jam':'tidak menghambat'):(o.n?'mendukung '+o.n+' jam':'tidak mendukung');
-  return '<span class="fx fx-'+o.lv+'" title="'+f.n+': '+t+'" aria-label="'+f.n+': '+t+'">'+o.n+' j</span>'; }
-const dayHours=day=>(st.all||[]).filter(r=>r.day===day);
-const FX_LEGEND='<p class="fx-legend xs"><span class="lbl">Penanda faktor:</span> <span class="fx fx-full">+</span> mendukung penuh <span class="fx fx-part">+</span> mendukung <span class="fx fx-nol">0</span> netral <span class="fx fx-neg">−</span> menghambat</p>';
-/* ---------- Keterangan singkat kondisi keaktifan ---------- */
-function kdOk(k,r){ /* alasan pendek bila faktor mendukung, null bila tidak */
-  const v=FX[k].get(r); if(!(v>0)) return null;
-  switch(k){
-    case 'tide': return v>=2?'arus kuat':'arus sedang';
-    case 'sol': return v>=2?'jam mayor bulan':'jam minor bulan';
-    case 'phase': return v>=1?'dekat '+(r.phase&&r.phase.illum>0.5?'purnama':'bulan baru'):'menjelang '+(r.phase&&r.phase.illum>0.5?'purnama':'bulan baru');
-    case 'light': return r.light==='fajar'?'fajar':'senja';
-    case 'p': return r.dp==null?'tekanan normal':v>=1.5?'tekanan turun pelan':v>=1?'tekanan stabil':r.dp<=-4?'tekanan turun tajam':'tekanan naik pelan';
-    case 'sst': return 'air hangat '+n1(r.sst)+'°'+(v<1?' (berubah cepat)':'');
-    case 'surf': return 'angin & ombak bersahabat';
-    case 'chl': return 'air subur (klorofil '+n1(r.chl).replace(/,0$/,'')+')';
-  } return null; }
-function kdNo(r){ /* penghambat atau faktor utama yang hilang */
-  const o=[];
-  if(r.ptRain<0) o.push('hujan');
-  if(r.wave!=null&&r.wave>=1.25) o.push('ombak tinggi'); else if(r.wind!=null&&r.wind>12) o.push('angin kencang');
-  if(r.sst!=null&&r.ptSst===0) o.push(r.sst<24?'air dingin '+n1(r.sst)+'°':'air terlalu panas '+n1(r.sst)+'°');
-  if(r.ptTide===0&&r.sea!=null) o.push('arus lemah');
-  if(r.dp!=null&&r.ptP===0) o.push('tekanan naik tajam');
-  if(r.ptChl<0) o.push('air miskin plankton');
-  return o; }
-function kdHtml(ok,no,aktif){
-  const a=ok.length?'<span class="kd-ok">✓ '+esc(ok.join(' · '))+'</span>':'';
-  const b=no.length?'<span class="kd-no">✗ '+esc(no.join(' · '))+'</span>':'';
-  return '<div class="kd">'+(a||(aktif?'':'<span class="kd-none">belum ada faktor pendukung</span>'))+b+'</div>'; }
-function kdRow(r){ const ok=Object.keys(FX).map(k=>kdOk(k,r)).filter(Boolean); if(tkCocok(r)) ok.unshift('♦ mirip saat Anda dapat ikan'); return kdHtml(ok,kdNo(r),r.aktif); }
-/* Harian: alasan yang paling sering muncul pada jam aktif (atau 3 jam terbaik bila tidak ada jam aktif) */
-function kdDay(d){
-  const R=dayHours(d.day); if(!R.length) return '';
-  let A=R.filter(r=>r.aktif); if(!A.length) A=R.slice().sort((x,y)=>y.score-x.score).slice(0,3);
-  const cnt=new Map(), bump=(m,t)=>m.set(t,(m.get(t)||0)+1);
-  A.forEach(r=>Object.keys(FX).forEach(k=>{ const t=kdOk(k,r); if(t) bump(cnt,t.replace(/ [\d,]+°.*$/,'')); }));
-  const ok=[...cnt].filter(([,n])=>n>=Math.max(1,A.length/2)).sort((a,b)=>b[1]-a[1]).map(([t])=>t==='air hangat'&&d.sst!=null?'air hangat '+n1(d.sst)+'°':t);
-  const nc=new Map(); R.forEach(r=>kdNo(r).forEach(t=>bump(nc,t.replace(/ [\d,]+°.*$/,''))));
-  const no=[...nc].filter(([t,n])=>t==='arus lemah'?n>=R.length*0.75:n>=2).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([t,n])=>t+' '+n+' jam');
-  return kdHtml(ok.slice(0,5),no,d.aktif); }
-/* Baris keterangan selebar tabel; isinya menempel di kiri agar terbaca tanpa geser */
-function kdTr(html,on,cols,day){ return '<tr class="kd-row'+(on?' is-on':'')+(day?' kd-click':'')+'"'+(day?' data-open="'+day+'" aria-hidden="true"':'')+'><td colspan="'+cols+'"><div class="kd-stick"><span class="kd-lbl">Kondisi</span>'+html+'</div></td></tr>'; }
-const KD_LEGEND='<details class="kd-leg"><summary>Kapan ikan aktif?</summary><ul class="sm">'
-  +'<li><b>Arus</b>: kuat saat air naik atau turun cepat, lemah di puncak pasang dan surut.</li>'
-  +'<li><b>Jam mayor bulan</b>: sekitar 1 jam saat bulan di atas atau di bawah kepala. <b>Jam minor</b>: sekitar bulan terbit dan terbenam.</li>'
-  +'<li><b>Fase bulan</b>: paling mendukung dekat bulan baru dan purnama.</li>'
-  +'<li><b>Fajar dan senja</b>: sekitar 1 jam dari matahari terbit dan terbenam.</li>'
-  +'<li><b>Tekanan udara</b>: turun pelan atau stabil mendukung, naik tajam menghambat.</li>'
-  +'<li><b>Suhu air</b>: hangat 24–32 °C mendukung, kurang bila berubah cepat.</li>'
-  +'<li><b>Angin dan ombak</b>: angin 2–12 knot dengan ombak di bawah 1,25 m.</li>'
-  +'<li><b>Hujan</b> lebat atau badai menghambat.</li>'
-  +'<li><b>Klorofil</b> (satelit Copernicus): air subur 0,2–5 mg/m³ menambah nilai, air sangat miskin plankton (di bawah 0,1) mengurangi.</li></ul>'
-  +'<p class="xs muted">Aktif bila cukup banyak faktor mendukung sekaligus; ★ bila sangat banyak.</p></details>';
-function rowHtml(r){
-  const s=SAFE[r.safe], pct=Math.round(r.score/10*100);
-  return '<tr class="has-kd'+(r.aktif?' is-on':'')+'">'
-   +'<th scope="row" class="c-dt"><span class="d">'+tglPendek(r.day)+'</span><span class="h num">'+r.hour+'</span></th>'
-   +'<td class="c-ak">'+(r.aktif?'<span class="tag on">'+(r.sangat?'Aktif ★':'Aktif')+'</span>':'<span class="tag off">Tidak</span>')+'</td>'
-   +'<td class="c-sk"><span class="num b">'+n1(r.score)+'</span><span class="bar" aria-hidden="true"><i style="width:'+pct+'%"></i></span></td>'
-   +'<td>'+fxChip('tide',r)+' '+tideTxt(r)+'</td>'
-   +'<td class="num">'+fxChip('tide',r)+' '+(r.rate==null?'–':(r.rate>0?'+':'')+Math.round(r.rate*100)+' cm/j')+'<br><span class="xs muted">'+(r.ptTide===2?'arus kuat':r.ptTide===1?'arus sedang':'arus lemah')+(r.cur!=null?' · '+n1(r.cur)+' km/j':'')+'</span></td>'
-   +'<td>'+fxChip('sol',r)+' '+fxChip('phase',r)+' '+moonTxt(r)+'</td>'
-   +'<td>'+fxChip('light',r)+' '+(r.light==='fajar'?'<span class="b">Fajar</span>':r.light==='senja'?'<span class="b">Senja</span>':r.light==='siang'?'Siang':'Malam')+(r.sunrise&&r.light==='fajar'?'<br><span class="xs muted">terbit '+jam(r.sunrise)+'</span>':'')+(r.sunset&&r.light==='senja'?'<br><span class="xs muted">terbenam '+jam(r.sunset)+'</span>':'')+'</td>'
-   +'<td class="num">'+fxChip('p',r)+' '+n1(r.p)+' hPa<br><span class="xs muted">'+(r.dp==null?'':(r.dp>0?'+':'')+n1(r.dp)+'/24j · ')+esc(r.pTrend||'')+'</span></td>'
-   +'<td class="num">'+fxChip('sst',r)+' '+(r.sst==null?'–':n1(r.sst)+' °C')+'</td>'
-   +'<td class="num">'+fxChip('chl',r)+' '+(r.chl==null?'–':fx1(r.chl,2))+'</td>'
-   +'<td class="num">'+fxChip('surf',r)+' '+n0(r.wind)+' kn '+arah(r.wdir)+'<br><span class="xs muted">hembusan '+n0(r.gust)+'</span></td>'
-   +'<td class="num">'+fxChip('surf',r)+' '+(r.wave==null?'–':n1(r.wave)+' m')+(r.wper!=null?'<br><span class="xs muted">'+n0(r.wper)+' dtk</span>':'')+'</td>'
-   +'<td class="num">'+fxChip('rain',r)+' '+(r.rainP==null?'–':r.rainP+'%')+(r.rain?' · '+n1(r.rain)+' mm':'')+'<br><span class="xs muted">awan '+n0(r.cloud)+'%</span></td>'
-   +'<td><span class="tag '+s[1]+'">'+s[0]+'</span>'+(r.safeWhy.length?'<br><span class="xs muted">'+esc(r.safeWhy.join(', '))+'</span>':'')+'</td>'
-   +'</tr>'+kdTr(kdRow(r),r.aktif,14,'');
-}
-function dayRowHtml(d){
-  const s=SAFE[d.safe], pct=Math.round((d.score||0)/10*100);
-  const hi=d.ext.filter(e=>e.type==='pasang'), lo=d.ext.filter(e=>e.type==='surut');
-  const maj=d.moonEv.filter(e=>e.type==='atas'||e.type==='bawah').map(e=>jam(e.t)).join(', '), R=dayHours(d.day), C=k=>fxDayChip(k,R)+' ';
-  return '<tr class="day-row has-kd'+(d.aktif?' is-on':'')+(d.day===st.sel?' is-sel':'')+'" data-open="'+d.day+'" tabindex="0" role="button" aria-label="Lihat nilai per jam '+esc(tglPanjang(d.day))+'">'
-   +'<th scope="row" class="c-dt"><span class="d">'+HARI[new Date(d.day+'T00:00:00Z').getUTCDay()]+'</span><span class="h">'+esc(tglPendek(d.day).slice(4))+'</span><span class="xs link">per jam ›</span></th>'
-   +'<td class="c-ak">'+(d.aktif?'<span class="tag on">'+(d.sangat?'Aktif ★':'Aktif')+'</span><br><span class="xs muted">'+d.activeHours+' jam</span>':'<span class="tag off">Tidak</span>')+'</td>'
-   +'<td class="c-sk"><span class="num b">'+n1(d.score)+'</span><span class="bar" aria-hidden="true"><i style="width:'+pct+'%"></i></span></td>'
-   +'<td class="num nw">'+(d.win.length?d.win.map(w=>jam(w.start)+'–'+jam(w.end)).join('<br>'):'–')+'</td>'
-   +'<td class="num">'+C('tide')+(d.sea==null?'–':'rentang '+n1(d.sea)+' m')+'<br><span class="xs muted">'+d.ext.slice().sort((x,y)=>x.t-y.t).map(e=>(e.type==='pasang'?'↑':'↓')+jam(e.t)).join(' ')+'</span></td>'
-   +'<td class="num">'+C('tide')+(d.rate==null?'–':Math.round(d.rate*100)+' cm/j')+'</td>'
-   +'<td>'+C('sol')+C('phase')+esc(d.phase.name)+' '+Math.round(d.phase.illum*100)+'%<br><span class="xs muted">mayor '+(maj||'–')+'</span></td>'
-   +'<td class="num">'+C('light')+(d.sunrise?jam(d.sunrise):'–')+' / '+(d.sunset?jam(d.sunset):'–')+'</td>'
-   +'<td class="num">'+C('p')+n1(d.p)+' hPa<br><span class="xs muted">'+n1(d.pMin)+'–'+n1(d.pMax)+'</span></td>'
-   +'<td class="num">'+C('sst')+(d.sst==null?'–':n1(d.sst)+' °C')+'</td>'
-   +'<td class="num">'+C('chl')+(d.chl==null?'–':fx1(d.chl,2))+'</td>'
-   +'<td class="num">'+C('surf')+n0(d.wind)+' kn<br><span class="xs muted">hembusan '+n0(d.gust)+'</span></td>'
-   +'<td class="num">'+C('surf')+(d.wave==null?'–':n1(d.wave)+' m')+'</td>'
-   +'<td class="num">'+C('rain')+(d.rainP==null?'–':d.rainP+'%')+(d.rain?' · '+n1(d.rain)+' mm':'')+'<br><span class="xs muted">awan '+n0(d.cloud)+'%</span></td>'
-   +'<td><span class="tag '+s[1]+'">'+s[0]+'</span>'+(d.safeWhy.length?'<br><span class="xs muted">'+esc(d.safeWhy.join(', '))+'</span>':'')+'</td></tr>'+kdTr(kdDay(d),d.aktif,15,d.day);
-}
-function openDay(day){ st.view='jam'; st.day=day; pilihTanggal(day,'ikan'); renderData(); const el=$('#data'); if(el&&el.scrollIntoView) el.scrollIntoView({block:'start'}); }
-/* Keterangan bila data bukan dari sumber utama atau pasang surut tidak ada */
-function aktKet(){
-  return (st.wx&&st.wx.sumber==='met'?MET_KET:'')+(st.noMar?'<p class="sm warn-t">Data pasang surut dan gelombang model tidak tersedia, jadi skor bisa lebih rendah dari seharusnya.</p>':'');
-}
-function renderData(){
-  const box=$('#data');
-  if(!st.spot){ box.innerHTML='<div class="card empty"><p>Pilih titik mancing atau izinkan GPS untuk menampilkan data.</p></div>'; return; }
-  if(st.loading&&!st.rows){ box.innerHTML='<div class="card empty" role="status"><p>Mengambil data cuaca, laut, dan pasang surut…</p></div>'; return; }
-  let h='';
-  if(st.error) h+='<div class="card alert" role="alert"><p class="sm">'+esc(st.error)+'</p><button data-act="retry">Coba lagi</button></div>';
-  if(!st.rows){ box.innerHTML=h; return; }
-  const days=st.daily.map(r=>r.day);
-  if(st.view==='hari'){
-    h+='<section class="card"><h2>Harian · '+days.length+' hari</h2><p class="sm muted">'+esc(st.spot.n)+'</p>'+(st.sel&&days.includes(st.sel)?'<p class="sm sel-line">Tanggal terpilih: <b>'+esc(tglPanjang(st.sel))+'</b> <button data-open="'+st.sel+'">Lihat per jam</button></p>':(st.sel?'<p class="sm sel-line muted">Tanggal terpilih ('+esc(tglPanjang(st.sel))+') di luar rentang data Aktivitas.</p>':''))+aktKet()+cmSpotHtml()+KD_LEGEND+'</section>';
-    h+=rencanaHtml()+chartsHtml(st.daily,true);
-    h+=FX_LEGEND+'<div class="tbl-wrap" tabindex="0" role="region" aria-label="Tabel faktor aktivitas ikan per hari"><table><thead><tr><th scope="col" class="c-dt">Tanggal</th><th scope="col">Aktif?</th><th scope="col">Skor maks</th><th scope="col">Jendela aktif</th><th scope="col">Pasang surut</th><th scope="col">Laju maks</th><th scope="col">Bulan · mayor</th><th scope="col">Matahari terbit/terbenam</th><th scope="col">Tekanan rata-rata</th><th scope="col">Suhu air rata-rata</th><th scope="col">Klorofil</th><th scope="col">Angin maks</th><th scope="col">Gelombang maks</th><th scope="col">Hujan · awan</th><th scope="col">Keamanan</th></tr></thead><tbody>'
-      +st.daily.map(dayRowHtml).join('')+'</tbody></table></div>';
-    h+='<div class="actions"><button data-act="csv">Unduh CSV</button><button data-act="retry">Perbarui data</button></div>'+tkHtml();
-    killCharts(); box.innerHTML=h; drawCharts(st.daily,true); if(st.bdBuka) bdMuat(); return;
-  }
-  const dayRows=st.rows.filter(r=>r.day===st.day);
-  const shown=st.onlyActive?dayRows.filter(r=>r.aktif):dayRows;
-  const win=windows(dayRows);
-  /* Ringkasan */
-  h+='<button class="back" data-act="harian">‹ Harian</button>';
-  h+='<section class="card"><h2>'+esc(tglPanjang(st.day))+' · per jam</h2><p class="sm muted">'+esc(st.spot.n)+'</p>';
-  { const ph=dayRows[0]&&dayRows[0].phase; if(ph) h+='<p class="sm muted">Fase bulan: '+esc(ph.name)+' ('+Math.round(ph.illum*100)+'% terang)'+'</p>'; }
-  h+=win.length?'<p class="sm" style="margin-top:8px">Jendela ikan aktif:</p><ul class="win">'+win.map(w=>'<li><span class="num b">'+jam(w.start)+'–'+jam(w.end)+'</span> <span class="xs muted">skor tertinggi '+n1(w.best)+'</span></li>').join('')+'</ul>'
-     :'<p class="sm" style="margin-top:8px">Tidak ada jam aktif.</p>';
-  h+=aktKet()+cmSpotHtml()+KD_LEGEND+'</section>';
-  /* Saringan */
-  h+='<div class="chips" role="group" aria-label="Pilih tanggal">'+days.map(d=>'<button data-day="'+d+'" aria-pressed="'+(st.day===d)+'">'+esc(tglPendek(d))+'</button>').join('')+'</div>';
-  h+='<label class="chk"><input type="checkbox" id="only-act"'+(st.onlyActive?' checked':'')+'> Tampilkan jam aktif saja</label>';
-  /* Grafik */
-  h+=chartsHtml(dayRows);
-  /* Tabel */
-  h+=FX_LEGEND+'<div class="tbl-wrap" tabindex="0" role="region" aria-label="Tabel faktor aktivitas ikan per jam"><table><thead><tr><th scope="col" class="c-dt">Tanggal · Jam</th><th scope="col">Aktif?</th><th scope="col">Skor /10</th><th scope="col">Pasang surut</th><th scope="col">Laju pasut</th><th scope="col">Bulan · solunar</th><th scope="col">Cahaya</th><th scope="col">Tekanan udara</th><th scope="col">Suhu air</th><th scope="col">Klorofil</th><th scope="col">Angin</th><th scope="col">Gelombang</th><th scope="col">Hujan · awan</th><th scope="col">Keamanan</th></tr></thead><tbody>'
-    +(shown.length?shown.map(rowHtml).join(''):'<tr><td colspan="14" class="muted" style="padding:16px">Tidak ada jam aktif pada tanggal ini.</td></tr>')+'</tbody></table></div>';
-  h+='<div class="actions"><button data-act="csv">Unduh CSV</button><button data-act="retry">Perbarui data</button></div>'+tkHtml();
-  killCharts(); box.innerHTML=h; drawCharts(dayRows);
-}
-
-/* ---------- Grafik per jam (kiri ke kanan) ---------- */
-let charts=[];
-function killCharts(){ charts.forEach(c=>c.destroy()); charts=[]; }
 const COL={spruce:'#18412D',tomato:'#EE4129',muted:'#8A9186',teal:'#2F7D8C',gold:'#B8860B',blue:'#3B6EA8',sand:'#CDBE9A',grid:'rgba(24,65,45,.10)'};
-const FACTORS=[
-  {id:'skor',t:'Skor aktivitas',tD:'Skor maksimum',u:'0–10',wide:1,tall:1},
-  {id:'pasut',t:'Pasang surut',tD:'Rentang pasang surut',u:'m',k:'arus kuat saat air naik atau turun cepat'},
-  {id:'laju',t:'Laju pasang surut',tD:'Laju pasang surut maksimum',u:'cm/jam',k:'laju tinggi = arus kuat, ikan aktif makan'},
-  {id:'waktu',t:'Solunar dan cahaya',tD:'Periode solunar',u:'poin',uD:'kali',k:'jam mayor/minor bulan, fajar dan senja'},
-  {id:'bulan',t:'Terang bulan',u:'%',k:'dekat bulan baru atau purnama'},
-  {id:'tekanan',t:'Tekanan udara',tD:'Tekanan udara rata-rata',u:'hPa',k:'turun pelan atau stabil'},
-  {id:'sst',t:'Suhu air',tD:'Suhu air rata-rata',u:'°C',k:'air hangat 24–32 °C'},
-  {id:'angin',t:'Angin',tD:'Angin maksimum',u:'knot',k:'angin 2–12 knot dan ombak tenang'},
-  {id:'gel',t:'Gelombang',tD:'Gelombang maksimum',u:'m',k:'ombak di bawah 1,25 m dan angin 2–12 knot'},
-  {id:'hujan',t:'Hujan dan awan',tD:'Peluang hujan maks · awan rata-rata',u:'%',k:'tidak hujan',kn:'hujan lebat atau badai'}
-];
-function chartsHtml(rows,D){
-  if(!rows.length) return '';
-  const wide=!D&&rows.length>30, w=wide?Math.max(rows.length*9,600)+'px':'auto';
-  const note=f=>f.k?'<p class="ch-k">'+(f.kn?'<span class="ik-neg">✕</span> '+f.kn:'<span class="ik-full">★</span> '+f.k)+'</p>':'';
-  const leg='<div class="ch-leg"><span class="lbl">Tanda di grafik:</span><span><b class="ik-full">★</b> mendukung penuh</span><span><b class="ik-part">☆</b> mendukung sebagian</span><span><b class="ik-neg">✕</b> menghambat</span><span class="muted">tanpa tanda = netral</span></div>';
-  const card=f=>'<div class="ch'+(f.wide?' wide':'')+(f.tall?' tall':'')+(f.all?' all':'')+'"><h3>'+(D&&f.tD||f.t)+'<span>'+(D&&f.uD||f.u)+'</span></h3>'+note(f)+'<div class="chart-scroll"><div class="cv" style="min-width:'+w+'"><canvas id="ch-'+f.id+'" role="img" aria-label="Grafik '+(D&&f.tD||f.t)+(D?' per hari':' per jam')+'"></canvas></div></div></div>';
-  const rest=FACTORS.filter(f=>f.id!=='skor');
-  return '<section class="charts" aria-label="Grafik aktivitas">'+card(FACTORS[0])+'</section>'
-    +'<details class="ch-more" id="ch-more"'+(st.fxOpen?' open':'')+'><summary>Rincian faktor <span class="muted">('+rest.length+' grafik)</span></summary>'
-    +'<section class="charts" aria-label="Grafik faktor">'+leg+rest.map(card).join('')+'</section></details>';
-}
-const shadePlugin={id:'shade',beforeDatasetsDraw(ch,_,o){
-  const rows=o&&o.rows; if(!rows) return; const a=ch.chartArea,x=ch.scales.x; if(!a||!x) return;
-  const step=rows.length>1?Math.abs(x.getPixelForValue(1)-x.getPixelForValue(0)):(a.right-a.left);
-  const c=ch.ctx; c.save(); c.fillStyle='rgba(95,181,135,.20)';
-  rows.forEach((r,i)=>{ if(r.aktif){ const cx=x.getPixelForValue(i); c.fillRect(Math.max(a.left,cx-step/2),a.top,step,a.bottom-a.top); } });
-  c.restore(); }};
-function drawCharts(rows,D){
-  if(typeof Chart==='undefined'||!rows.length) return;
-  const multi=!D&&rows.length>30;
-  const labels=D?rows.map(r=>tglPendek(r.day)):rows.map(r=>(multi&&r.hour==='00:00'?tglPendek(r.day)+' ':'')+r.hour.slice(0,2));
-  const shadeRows=D?null:rows;
-  const dayClick=D?{onClick:(e,els,ch)=>{ let i=els&&els.length?els[0].index:null; if(i==null&&ch.scales.x){ i=Math.round(ch.scales.x.getValueForPixel(e.x)); } if(rows[i]) openDay(rows[i].day); },onHover:(e)=>{ if(e.native&&e.native.target) e.native.target.style.cursor='pointer'; }}:{};
-  Chart.defaults.font.family="'IBM Plex Sans',system-ui,sans-serif"; Chart.defaults.font.size=11; Chart.defaults.color='#5A665C'; Chart.defaults.locale='id-ID';
-  const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const merge=(t,src)=>{ for(const k in src){ if(src[k]&&typeof src[k]==='object'&&!Array.isArray(src[k])&&t[k]&&typeof t[k]==='object') merge(t[k],src[k]); else t[k]=src[k]; } return t; };
-  const base=(extra)=>merge(merge({responsive:true,maintainAspectRatio:false,animation:reduce?false:{duration:300},interaction:{mode:'index',intersect:false},
-    scales:{x:{grid:{color:COL.grid},ticks:{autoSkip:true,maxRotation:0,callback:(v,i)=>D?labels[i]:multi?(rows[i]&&rows[i].hour==='00:00'?labels[i]:(rows[i]&&rows[i].hour.slice(0,2)%6===0?labels[i]:'')):labels[i]}},y:{grid:{color:COL.grid}}},
-    plugins:{legend:{display:false},shade:{rows:shadeRows},tooltip:{callbacks:{title:it=>{const r=rows[it[0].dataIndex];return (D?tglPanjang(r.day):tglPendek(r.day)+' '+r.hour)+(r.aktif?' · Aktif':'');}}}}},dayClick),extra||{});
-  const line=(label,data,color,opt)=>Object.assign({type:'line',label,data,borderColor:color,backgroundColor:color+'22',pointRadius:0,pointHitRadius:6,borderWidth:2,tension:.3,spanGaps:true},opt||{});
-  const bar=(label,data,color,opt)=>Object.assign({type:'bar',label,data,backgroundColor:color,borderRadius:2,barPercentage:.9,categoryPercentage:.9},opt||{});
-
-  /* Strip penanda faktor di dasar grafik */
-  const FXMAP={pasut:['tide'],laju:['tide'],waktu:['sol','light'],bulan:['phase'],tekanan:['p'],sst:['sst'],angin:['surf'],gel:['surf'],hujan:['rain']};
-  const FXC={full:'#1F5C3D',part:'#7FC49B',nol:'#D9CCAB',neg:'#EE4129'}, rank={neg:0,nol:1,part:2,full:3};
-  const lvOf=(keys,r)=>{ if(D){ const R=dayHours(r.day); return keys.map(k=>fxDayInfo(k,R).lv).sort((a,b)=>rank[b]-rank[a])[0]; } return keys.map(k=>fxLv(k,FX[k].get(r))).sort((a,b)=>rank[b]-rank[a])[0]; };
-  const ICON={full:['★','#1F5C3D'],part:['☆','#2E7D52'],neg:['✕','#D6361F']};
-  const fxStrip=keys=>({id:'fxstrip',afterDatasetsDraw(ch){ const a=ch.chartArea,x=ch.scales.x,c=ch.ctx; if(!a||!x) return; const step=rows.length>1?Math.abs(x.getPixelForValue(1)-x.getPixelForValue(0)):(a.right-a.left);
-      c.save();
-      if(step<8){ /* terlalu rapat untuk ikon: pakai strip tipis */
-        rows.forEach((r,i)=>{ const lv=lvOf(keys,r); if(lv==='nol') return; const cx=x.getPixelForValue(i); c.fillStyle=ICON[lv][1]; c.globalAlpha=lv==='part'?.45:1; c.fillRect(cx-step/2+.5,a.top-7,Math.max(1,step-1),5); });
-      } else {
-        const fs=Math.max(9,Math.min(15,step*.75)); c.font='700 '+fs+'px "IBM Plex Sans",system-ui,sans-serif'; c.textAlign='center'; c.textBaseline='middle';
-        rows.forEach((r,i)=>{ const lv=lvOf(keys,r); if(lv==='nol') return; const cx=x.getPixelForValue(i); if(cx<a.left-1||cx>a.right+1) return; c.fillStyle=ICON[lv][1]; c.fillText(ICON[lv][0],cx,a.top-fs/2-2); });
-      }
-      c.restore(); }});
-  const LVTXT={full:'★ mendukung penuh',part:'☆ mendukung sebagian',neg:'✕ menghambat',nol:'netral'};
-  const mk=(id,datasets,extra)=>{ const el=document.getElementById('ch-'+id); if(!el) return; const keys=FXMAP[id], o=base(extra);
-    if(keys){ o.layout=Object.assign({},o.layout,{padding:{top:20}}); o.plugins.tooltip=o.plugins.tooltip||{}; o.plugins.tooltip.callbacks=Object.assign({},o.plugins.tooltip.callbacks,{footer:it=>it.length?'Tanda: '+LVTXT[lvOf(keys,rows[it[0].dataIndex])]:''}); }
-    charts.push(new Chart(el,{data:{labels,datasets},options:o,plugins:keys?[shadePlugin,fxStrip(keys)]:[shadePlugin]})); };
-  const legend={plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:10,boxHeight:10}},shade:{rows:shadeRows},tooltip:{callbacks:{title:it=>{const r=rows[it[0].dataIndex];return D?tglPanjang(r.day):tglPendek(r.day)+' '+r.hour;}}}}};
-
-  mk('skor',[bar('Skor',rows.map(r=>r.score),rows.map(r=>r.aktif?COL.spruce:COL.sand)),line('Ambang aktif',rows.map(()=>AKTIF_MIN),COL.tomato,{borderDash:[5,4],borderWidth:1.5,tension:0,fill:false})],{scales:{x:{grid:{display:false},ticks:{maxRotation:0,autoSkip:true}},y:{min:0,max:10,ticks:{stepSize:2},grid:{color:COL.grid}}}});
-  mk('pasut',[line('Tinggi air',rows.map(r=>r.sea),COL.teal,{fill:true})]);
-  mk('laju',[bar(D?'Laju maks':'Laju',rows.map(r=>r.rate==null?null:Math.round(r.rate*100)),rows.map(r=>r.rate>0?COL.teal:COL.gold))]);
-  mk('waktu',[bar(D?'Mayor':'Solunar',rows.map(r=>r.ptSol),COL.spruce,{stack:'w'}),bar(D?'Minor':'Fajar/senja',rows.map(r=>r.ptLight),COL.gold,{stack:'w'})],Object.assign({scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,min:0,max:D?5:4,ticks:{stepSize:1},grid:{color:COL.grid}}}},legend));
-  mk('bulan',[line('Terang bulan',rows.map(r=>Math.round(r.phase.illum*100)),COL.gold,{fill:true,tension:0})],{scales:{x:{grid:{color:COL.grid}},y:{min:0,max:100,grid:{color:COL.grid}}}});
-  { const pv=rows.map(r=>r.p).filter(v=>v!=null&&isFinite(v)), lo=pv.length?Math.min(...pv):1005, hi=pv.length?Math.max(...pv):1015, mid=(lo+hi)/2, half=Math.max(5,(hi-lo)/2+1);
-    const stp=half>8?5:2;
-    mk('tekanan',[line('Tekanan',rows.map(r=>r.p),COL.blue)],{scales:{y:{min:Math.floor((mid-half)/stp)*stp,max:Math.ceil((mid+half)/stp)*stp,ticks:{stepSize:stp}}}}); }
-  mk('sst',[line('Suhu air',rows.map(r=>r.sst),COL.tomato)]);
-  mk('angin',[line('Angin',rows.map(r=>r.wind),COL.spruce),line('Hembusan',rows.map(r=>r.gust),COL.muted,{borderDash:[4,3],borderWidth:1.5})],Object.assign({scales:{x:{grid:{color:COL.grid}},y:{min:0,grid:{color:COL.grid}}}},legend));
-  mk('gel',[line('Gelombang',rows.map(r=>r.wave),COL.blue,{fill:true})],{scales:{x:{grid:{color:COL.grid}},y:{min:0,grid:{color:COL.grid}}}});
-  mk('hujan',[bar('Peluang hujan',rows.map(r=>r.rainP),COL.blue),line('Awan',rows.map(r=>r.cloud),COL.muted,{borderWidth:1.5})],Object.assign({scales:{x:{grid:{display:false}},y:{min:0,max:100,grid:{color:COL.grid}}}},legend));
-}
-function csv(){
-  const head=['tanggal','jam','aktif','skor','tinggi_air_m','arah_pasut','laju_cm_per_jam','solunar','fase_bulan','terang_bulan_persen','cahaya','tekanan_hpa','perubahan_tekanan_24j','suhu_air_c','angin_knot','hembusan_knot','gelombang_m','peluang_hujan_persen','hujan_mm','awan_persen','keamanan','klorofil_mg_m3','gelombang_bmkg_m','keamanan_bmkg'];
-  const q=v=>v==null?'':/[",;\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);
-  const lines=[head.join(',')].concat(st.rows.map(r=>[r.day,r.hour,r.aktif?'Aktif':'Tidak',r.score.toFixed(1),r.sea,r.tideDir,r.rate==null?'':Math.round(r.rate*100),r.solunar||'',r.phase.name,Math.round(r.phase.illum*100),r.light,r.p,r.dp==null?'':r.dp.toFixed(1),r.sst,r.wind,r.gust,r.wave,r.rainP,r.rain,r.cloud,r.safe,r.chl==null?'':r.chl.toFixed(2),r.bm&&r.bm.wave!=null?r.bm.wave:'',r.bmLv||''].map(q).join(',')));
-  const blob=new Blob(['﻿'+lines.join('\n')],{type:'text/csv;charset=utf-8'}), a=document.createElement('a');
-  a.href=URL.createObjectURL(blob); a.download='aktivitas-ikan-'+st.spot.n.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+/* ---------- Halaman Catatan dan rencana (dibuka dari Pengaturan) ---------- */
+const kembali=(t)=>'<div class="sub-h"><button type="button" class="ico" data-act="kembali" aria-label="Kembali">‹</button><h1>'+t+'</h1></div>';
+function renderData(){
+  const box=$('#data'); if(!box) return;
+  let h=kembali('Catatan dan rencana');
+  if(!st.spot){ box.innerHTML=h+'<div class="card empty"><p>Pilih titik mancing dulu.</p><div class="actions tengah"><button data-go="seting">Pilih titik</button></div></div>'; return; }
+  if(st.error) h+='<div class="card alert" role="alert"><p class="sm">'+esc(st.error)+'</p><button data-act="retry">Coba lagi</button></div>';
+  h+=tkHtml();
+  if(st.all) h+=(st.wx&&st.wx.sumber==='met'?MET_KET:'')+(st.noMar?'<p class="sm warn-t" style="margin-bottom:12px">Data pasang surut dan gelombang model tidak tersedia, jadi urutan jam berangkat kurang lengkap.</p>':'')+rencanaHtml();
+  else if(st.loading) h+='<div class="card empty" role="status"><p>Mengambil data cuaca dan laut…</p></div>';
+  box.innerHTML=h; if(st.all&&st.bdBuka) bdMuat();
 }
 
 /* ---------- Tab Cuaca ---------- */
@@ -1961,7 +1707,7 @@ const UVK=u=>u==null?'':u<3?'rendah':u<6?'sedang':u<8?'tinggi':u<11?'sangat ting
 const AQI=a=>a==null?['–','off']:a<=50?['Baik','ok']:a<=100?['Sedang','warn']:a<=150?['Tidak sehat bagi kelompok sensitif','warn']:a<=200?['Tidak sehat','bad']:a<=300?['Sangat tidak sehat','bad']:['Berbahaya','bad'];
 const cw={src:null,data:null,aq:null,loading:false,error:null,key:null};
 function wxPoint(){
-  /* Lokasi cuaca = titik di menu Pengaturan, sama dengan menu Pasang surut dan Aktivitas */
+  /* Lokasi cuaca = titik di menu Pengaturan, sama dengan menu lainnya */
   if(st.spot) return {la:st.spot.la,lo:st.spot.lo,nama:st.spot.n,src:'spot',id:st.spot.id};
   return null;
 }
@@ -1994,14 +1740,14 @@ function renderCuaca(){
   const box=$('#cuaca'); if(!box) return;
   wxCharts.forEach(c=>c.destroy()); wxCharts=[];
   const p=wxPoint();
-  let h='';
-  if(!p){ box.innerHTML=h+'<div class="card empty"><p>Pilih titik mancing di menu Pengaturan.</p><div class="actions" style="justify-content:center"><button data-go="seting">Buka Pengaturan</button></div></div>'; return; }
+  let h=kembali('BMKG dan cuaca');
+  if(!p){ box.innerHTML=h+'<div class="card empty"><p>Pilih titik mancing dulu.</p><div class="actions" style="justify-content:center"><button data-go="seting">Pilih titik</button></div></div>'; return; }
   if(cw.error) h+='<div class="card alert" role="alert"><p class="sm">'+esc(cw.error)+'</p><button data-act="wx-retry">Coba lagi</button></div>';
   h+='<div id="cuaca-bm">'+bmCardHtml()+'</div>';
   if(!cw.data){ box.innerHTML=h+(cw.loading?'<div class="card empty" role="status"><p>Mengambil data cuaca…</p></div>':''); return; }
   const d=cw.data, c=d.current, w=wmo(c.weather_code,c.is_day);
   if(d.sumber==='met') h+=MET_KET;
-  /* Tanggal terpilih di Kalender mancing */
+  /* Tanggal terpilih di Kalender */
   { const D0=d.daily, sel=cw.sel||st.sel, i=sel?D0.time.indexOf(sel):-1;
     if(sel&&i>0){ const x=wmo(D0.weather_code[i],1);
       h+='<section class="card wx-sel" aria-labelledby="wx-sel-h"><h2 id="wx-sel-h">Prakiraan '+esc(tglPanjang(sel))+'</h2>'
@@ -2009,7 +1755,7 @@ function renderCuaca(){
         +'<dl class="kv"><div><dt>Peluang hujan</dt><dd class="num">'+(D0.precipitation_probability_max[i]==null?'–':n0(D0.precipitation_probability_max[i])+'%')+'</dd></div><div><dt>Curah hujan</dt><dd class="num">'+n1(D0.precipitation_sum[i])+' mm</dd></div>'
         +'<div><dt>Angin maks</dt><dd class="num">'+n0(D0.wind_speed_10m_max[i])+' km/j</dd></div><div><dt>UV maks</dt><dd class="num">'+n1(D0.uv_index_max[i])+' <span class="xs muted">'+UVK(D0.uv_index_max[i])+'</span></dd></div>'
         +'<div><dt>Matahari terbit</dt><dd class="num">'+D0.sunrise[i].slice(11,16).replace(':','.')+'</dd></div><div><dt>Terbenam</dt><dd class="num">'+D0.sunset[i].slice(11,16).replace(':','.')+'</dd></div></dl>'
-        +'<p class="xs muted" style="margin-top:8px">Dipilih dari Kalender mancing. Kondisi sekarang dan 24 jam di bawah tetap untuk saat ini.</p></section>'; }
+        +'<p class="xs muted" style="margin-top:8px">Dipilih di Kalender. Kondisi sekarang dan 24 jam di bawah tetap untuk saat ini.</p></section>'; }
     else if(sel&&i<0) h+='<div class="card"><p class="sm">Prakiraan cuaca tersedia '+esc(tglPendek(D0.time[0]))+' s.d. '+esc(tglPendek(D0.time[D0.time.length-1]))+'. Tanggal terpilih ('+esc(tglPanjang(sel))+') di luar rentang itu.</p></div>'; }
   /* Sekarang */
   h+='<section class="card now"><div class="card-top"><p class="sm muted">'+esc(p.nama)+' · sekarang</p><button class="ico" data-act="wx-retry" aria-label="Perbarui cuaca" title="Perbarui">↻</button></div>'
@@ -2040,7 +1786,7 @@ function renderCuaca(){
 }
 
 /* ---------- Tab Pasang surut (30 hari) ---------- */
-const ps={key:null,loading:false,error:null,model:null,fit:null,day:null,chart:null,off:25200000};
+const ps={versi:0,ambang:0,key:null,loading:false,error:null,model:null,fit:null,day:null,chart:null,off:25200000};
 const PS_DAYS=30;
 async function loadPasut(force){
   const sp=st.spot; if(!sp){ renderPasut(); return; }
@@ -2070,7 +1816,7 @@ function setPasut(d,key){
   for(let i=0;i<res.length;i++){ let s=0,n=0; for(let k=Math.max(0,i-12);k<=Math.min(res.length-1,i+12);k++) if(res[k]!=null){s+=res[k];n++;} rm.push(n?s/n:null); }
   const idx=[]; for(let i=0;i<t.length;i++) if(rm[i]!=null&&v[i]!=null) idx.push(i);
   const lastIdx=idx.slice(-72); const tailOff=lastIdx.reduce((a,i)=>a+res[i],0)/Math.max(1,lastIdx.length);
-  ps.fit=fit; ps.tObs=idx.map(i=>t[i]); ps.rm=idx.map(i=>rm[i]); ps.tailOff=tailOff; ps.lastObs=idx.length?t[idx[idx.length-1]]:0;
+  ps.fit=fit; ps.versi++; ps.ambang=0; ps.tObs=idx.map(i=>t[i]); ps.rm=idx.map(i=>rm[i]); ps.tailOff=tailOff; ps.lastObs=idx.length?t[idx[idx.length-1]]:0;
   ps.loading=false;
   const today=new Date(Date.now()+ps.off).toISOString().slice(0,10);
   if(!st.sel) st.sel=today;
@@ -2094,55 +1840,62 @@ function psDay(day){
 }
 const hm=ms=>{const d=new Date(ms+ps.off);return pad(d.getUTCHours())+'.'+pad(d.getUTCMinutes());};
 const m2=v=>(Math.round(v*100)/100).toFixed(2).replace('.',',').replace('-','−');
+/* Arus pasang surut diperkirakan dari laju naik-turun air. "Kuat" = minimal 45% dari laju terkuat dalam 30 hari ke depan di titik ini,
+   supaya hari berarus lemah (dekat bulan setengah) memang terlihat lemah. */
+const PS_KUAT=0.45;
+const psSiap=()=>!!(ps.fit&&st.spot&&ps.key==='pasut:'+st.spot.id);
+const psLaju=ms=>psH(ms+1800000)-psH(ms-1800000);
+function psAmbang(){
+  if(!ps.ambang){ const t0=Date.parse(kalToday()+'T00:00:00Z')-ps.off; let mx=0; for(let t=t0;t<=t0+PS_DAYS*DAY;t+=1200000) mx=Math.max(mx,Math.abs(psLaju(t))); ps.ambang=PS_KUAT*mx; }
+  return ps.ambang;
+}
+function psKuat(day){ const t0=Date.parse(day+'T00:00:00Z')-ps.off; return rentangKuat(psLaju,psAmbang(),t0,t0+DAY,600000); }
+const rentang=x=>hm(bulat5(x.a))+'–'+(bulat5(x.b)>=Date.parse(ps.day+'T00:00:00Z')-ps.off+DAY?'24.00':hm(bulat5(x.b)));
 function renderPasut(){
   const box=$('#pasut'); if(!box) return;
+  renderKalender(); if(st.tab!=='pasut') return;   /* grafik hanya digambar saat menunya terbuka */
   if(ps.chart){ ps.chart.destroy(); ps.chart=null; }
-  const kb='<div id="kal">'+kalHtml()+'</div>';
-  if(!st.spot){ box.innerHTML=kb+'<div class="card empty"><p>Pilih titik mancing di menu Pengaturan.</p><div class="actions" style="justify-content:center"><button data-go="seting">Buka Pengaturan</button></div></div>'; return; }
-  let h=kb;
+  if(!st.spot){ box.innerHTML='<div class="card empty"><p>Pilih titik mancing dulu.</p><div class="actions tengah"><button data-go="seting">Pilih titik</button></div></div>'; return; }
+  let h='';
   if(ps.error) h+='<div class="card alert" role="alert"><p class="sm">'+esc(ps.error)+'</p><button data-act="ps-retry">Coba lagi</button></div>';
-  if(!ps.fit||ps.key!=='pasut:'+st.spot.id){ box.innerHTML=h+(ps.loading?'<div class="card empty" role="status"><p>Menghitung pasang surut 30 hari…</p></div>':''); return; }
-  const now=Date.now(), today=new Date(now+ps.off).toISOString().slice(0,10), d0=Date.parse(today+'T00:00:00Z');
-  ps.today=today; ps.d0=d0;
-  h+='<section class="card tide-card"><div class="card-top"><p class="tide-loc"><span aria-hidden="true">📍</span> '+esc(st.spot.n)+'</p><button class="ico" data-act="ps-retry" aria-label="Perbarui pasang surut" title="Perbarui">↻</button></div>'
-    +'<div class="tide-nav"><button class="nav-btn" data-psstep="-1" aria-label="Hari sebelumnya">‹</button><p class="sm tide-date" aria-live="polite"></p><button class="nav-btn" data-psstep="1" aria-label="Hari berikutnya">›</button></div>'
+  if(!psSiap()){ box.innerHTML=h+(ps.loading?'<div class="card empty" role="status"><p>Menghitung pasang surut 30 hari…</p></div>':''); return; }
+  const today=kalToday(), d0=Date.parse(today+'T00:00:00Z'); ps.today=today; ps.d0=d0;
+  if(!ps.day||ps.day<today||kalDiff(ps.day,today)>=PS_DAYS) ps.day=today;
+  h+='<div class="ps-hari" role="group" aria-label="Pilih tanggal">'+Array.from({length:PS_DAYS},(_,i)=>{ const k=kalAdd(today,i), t=tglPendek(k).split(' '); return '<button type="button" data-psday="'+k+'" aria-label="'+esc(tglPanjang(k))+'"><span>'+(i?t[0]:'Ini')+'</span><b>'+t[1]+'</b></button>'; }).join('')+'</div>'
+    +'<div id="ps-judul" aria-live="polite"></div>'
     +'<div class="cv tide-cv"><canvas id="ps-chart" role="img" aria-label="Grafik tinggi muka air 30 hari, geser ke kiri atau kanan"></canvas></div>'
-    +'<p class="xs tide-legend"><span class="sw-act" aria-hidden="true"></span> Jam ikan aktif <span class="sw-hi" aria-hidden="true"></span> Pasang <span class="sw-lo" aria-hidden="true"></span> Surut</p>'
-    +'<div id="ps-info"></div></section>';
+    +'<p class="ps-leg"><span><i class="sw-arus"></i>Arus kuat</span><span><i class="sw-fs"></i>Fajar dan senja</span></p><div id="ps-info"></div>'
+    +(st.seaNote?'<p class="xs muted" style="margin-top:10px">'+esc(st.seaNote)+'</p>':'');
   box.innerHTML=h;
   psDrawChart();
-  psGoDay(ps.day||today,false,true);
-  renderKalender();
+  psGoDay(ps.day,false,true);
 }
-/* Jam aktif dari tab Aktivitas (tersedia 7 hari) */
-function psActiveRows(){ return (st.all&&st.spot&&st.rowsSpot===st.spot.id)?st.all:[]; }
-function psActiveByDay(){ const o={}; (st.daily&&st.rowsSpot===st.spot.id?st.daily:[]).forEach(d=>o[d.day]=d); return o; }
 function psDrawChart(){
   if(typeof Chart==='undefined') return; const el=$('#ps-chart'); if(!el) return;
   const d0=ps.d0, N=PS_DAYS*24, H=x=>psH(d0-ps.off+x*3600000);
   const pts=[]; for(let x=0;x<=N;x+=1/6) pts.push({x,y:H(x)});
   const turns=tideTurns(pts.map(p=>d0-ps.off+p.x*3600000),pts.map(p=>p.y)).map(t=>({x:(t.t-(d0-ps.off))/3600000,y:t.h,type:t.type}));
-  const act=psActiveRows().map(r=>({x:(r.t-d0)/3600000,score:r.score,aktif:r.aktif,sangat:r.sangat})).filter(r=>r.x>=0&&r.x<N);
-  ps.act=act;
+  const lk=pts.map((p,i)=>i&&i<pts.length-1?(pts[i+1].y-pts[i-1].y)*3:0), amb=psAmbang(), kuat=[]; { let c=null; pts.forEach((p,i)=>{ const g=Math.abs(lk[i])>=amb?Math.sign(lk[i]):0; if(g&&c&&c.g===g) c.b=p.x; else if(g){ c={a:p.x,b:p.x,g}; kuat.push(c); } else c=null; }); }
+  const sp=st.spot, surya=Array.from({length:PS_DAYS},(_,i)=>{ const S=sunTimes(kalAdd(ps.today,i),sp.la,sp.lo,ps.off); return S?[(S.rise+ps.off-d0)/3600000,(S.set+ps.off-d0)/3600000]:[]; }).flat();
   const now=Date.now(), nowX=(now+ps.off-d0)/3600000;
   const bands={id:'bands',beforeDatasetsDraw(ch){ const a=ch.chartArea,x=ch.scales.x,c=ch.ctx; c.save(); c.beginPath(); c.rect(a.left,a.top,a.right-a.left,a.bottom-a.top); c.clip();
-      act.forEach(r=>{ if(!r.aktif) return; const x0=x.getPixelForValue(r.x), x1=x.getPixelForValue(r.x+1); c.fillStyle=r.sangat?'rgba(31,92,61,.30)':'rgba(95,181,135,.26)'; c.fillRect(x0,a.top,x1-x0,a.bottom-a.top);
-        c.fillStyle='#1F5C3D'; c.fillRect(x0,a.top,x1-x0,4); if(r.sangat&&x1-x0>10){ c.font='600 11px system-ui'; c.textAlign='center'; c.fillText('★',(x0+x1)/2,a.top+16); } });
+      c.fillStyle='#DCC992'; kuat.forEach(k=>{ if(k.b-k.a<0.5) return; const x0=x.getPixelForValue(k.a), x1=x.getPixelForValue(k.b); if(x1>a.left&&x0<a.right) c.fillRect(x0,a.top,x1-x0,a.bottom-a.top); });
       for(let d=1;d<PS_DAYS;d++){ const px=x.getPixelForValue(d*24); if(px>a.left&&px<a.right){ c.strokeStyle='rgba(24,65,45,.45)'; c.lineWidth=1; c.beginPath(); c.moveTo(px,a.top); c.lineTo(px,a.bottom); c.stroke(); } }
       c.restore(); },
-    afterDatasetsDraw(ch){ if(nowX<0||nowX>N) return; const x=ch.scales.x, y=ch.scales.y, a=ch.chartArea, px=x.getPixelForValue(nowX); if(px<a.left||px>a.right) return; const c=ch.ctx, py=y.getPixelForValue(H(nowX));
+    afterDatasetsDraw(ch){ const x=ch.scales.x, y=ch.scales.y, a=ch.chartArea; ch.ctx.fillStyle='#EE4129'; surya.forEach(v=>{ const q=x.getPixelForValue(v); if(q>a.left&&q<a.right) ch.ctx.fillRect(q-13,a.bottom-6,26,6); });
+      if(nowX<0||nowX>N) return; const px=x.getPixelForValue(nowX); if(px<a.left||px>a.right) return; const c=ch.ctx, py=y.getPixelForValue(H(nowX));
       c.save(); c.strokeStyle='rgba(24,65,45,.4)'; c.setLineDash([3,3]); c.beginPath(); c.moveTo(px,a.top); c.lineTo(px,a.bottom); c.stroke(); c.setLineDash([]);
       c.fillStyle='#F7F1E2'; c.strokeStyle='#18412D'; c.lineWidth=3; c.beginPath(); c.arc(px,py,7,0,2*Math.PI); c.fill(); c.stroke(); c.restore(); }};
   const hs=pts.map(p=>p.y), ymin=Math.floor((Math.min(...hs)-0.1)*5)/5, ymax=Math.ceil((Math.max(...hs)+0.1)*5)/5;
   ps.chart=new Chart(el,{type:'line',data:{datasets:[
-      {data:pts,parsing:false,borderColor:'#2F7D8C',borderWidth:2.5,pointRadius:0,tension:0,fill:{target:'origin',above:'rgba(47,125,140,.14)',below:'rgba(47,125,140,.08)'}},
-      {data:turns,parsing:false,showLine:false,pointRadius:4,pointHoverRadius:5,pointBackgroundColor:turns.map(t=>t.type==='pasang'?'#18412D':'#B8860B'),pointBorderWidth:0}]},
+      {data:pts,parsing:false,borderColor:'#18412D',borderWidth:3,pointRadius:0,tension:0,fill:{target:'start',above:'rgba(24,65,45,.15)',below:'rgba(24,65,45,.15)'}},
+      {data:turns,parsing:false,showLine:false,pointRadius:4,pointHoverRadius:5,pointBackgroundColor:'#18412D',pointBorderWidth:0}]},
     options:{responsive:true,maintainAspectRatio:false,animation:false,normalized:true,
       plugins:{legend:{display:false},decimation:{enabled:false},tooltip:{callbacks:{
         title:it=>{ if(!it.length) return ''; const x=it[0].parsed.x, dk=new Date(d0+Math.floor(x/24)*DAY).toISOString().slice(0,10); return tglPendek(dk)+' '+hm(d0-ps.off+x*3600000); },
-        label:it=>{ if(it.datasetIndex===1){ const t=turns[it.dataIndex]; return (t&&t.type==='pasang'?'Pasang ':'Surut ')+m2(it.parsed.y)+' m'; } const x=it.parsed.x, r=act.find(a=>x>=a.x&&x<a.x+1); return [m2(it.parsed.y)+' m'].concat(r?['Skor '+n1(r.score)+(r.aktif?' · Aktif':'')]:[]); }}}},
+        label:it=>{ if(it.datasetIndex===1){ const t=turns[it.dataIndex]; return (t&&t.type==='pasang'?'Pasang ':'Surut ')+m2(it.parsed.y)+' m'; } const x=it.parsed.x; return [m2(it.parsed.y)+' m'].concat(kuat.some(k=>x>=k.a&&x<=k.b&&k.b-k.a>=0.5)?['Arus kuat']:[]); }}}},
       interaction:{mode:'nearest',axis:'x',intersect:false},
-      scales:{x:{type:'linear',min:0,max:24,afterBuildTicks:ax=>{ const t=[]; for(let v=Math.ceil(ax.min/3)*3;v<=ax.max+1e-9;v+=3) t.push({value:v}); ax.ticks=t; },ticks:{autoSkip:false,maxRotation:0,callback:v=>{ if(v%24===0){ return tglPendek(new Date(d0+(v/24)*DAY).toISOString().slice(0,10)); } return v%6===0?pad(v%24)+'.00':''; }},grid:{color:'rgba(24,65,45,.10)'},border:{dash:[4,4]}},
+      scales:{x:{type:'linear',min:0,max:24,afterBuildTicks:ax=>{ const t=[]; for(let v=Math.ceil(ax.min/3)*3;v<=ax.max+1e-9;v+=3) t.push({value:v}); ax.ticks=t; },ticks:{autoSkip:false,maxRotation:0,callback:v=>{ if(v%24===0){ return tglPendek(new Date(d0+(v/24)*DAY).toISOString().slice(0,10)); } return v%6===0?pad(v%24)+'.00':''; }},grid:{color:'rgba(24,65,45,.06)'}},
               y:{min:ymin,max:ymax,ticks:{callback:v=>(Math.round(v*10)/10).toFixed(1).replace('.',',').replace('-','−')+' m'},grid:{color:c=>c.tick&&Math.abs(c.tick.value)<1e-9?'rgba(24,65,45,.35)':'rgba(24,65,45,.08)'}}}},
     plugins:[bands]});
   psAttachPan(el);
@@ -2169,26 +1922,18 @@ function psAttachPan(el){
   el.addEventListener('wheel',e=>{ if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){ e.preventDefault(); const a=ps.chart.chartArea; psSetWindow(ps.chart.options.scales.x.min+e.deltaX*24/(a.right-a.left)); } },{passive:false});
 }
 function psDayInfo(){
-  const box=$('#ps-info'); if(!box) return;
-  const day=ps.day, now=Date.now(), isToday=day===ps.today, D=psDay(day);
-  const dl=$('#pasut .tide-date'); if(dl) dl.textContent=tglPanjang(day);
-  let h='';
+  const box=$('#ps-info'), jd=$('#ps-judul'); if(!box||!jd) return;
+  const day=ps.day, now=Date.now(), isToday=day===ps.today, D=psDay(day), K=psKuat(day);
+  document.querySelectorAll('[data-psday]').forEach(b=>{ const on=b.dataset.psday===day; if((b.getAttribute('aria-pressed')==='true')===on&&b.hasAttribute('aria-pressed')) return; b.setAttribute('aria-pressed',on); if(on){ const p=b.parentNode; p.scrollLeft=b.offsetLeft-p.offsetLeft-(p.clientWidth-b.offsetWidth)/2; } });
+  let j1,j2;
   if(isToday){
-    const hn=psH(now), r=(psH(now+30*60000)-psH(now-30*60000))*100;
-    const a=[],b=[]; for(let m=now-10*60000;m<=now+DAY;m+=10*60000){a.push(m);b.push(psH(m));}
-    const nxt=tideTurns(a,b).find(x=>x.t>now), dt=nxt?nxt.t-now:0, j=Math.floor(dt/3600000), mn=Math.round((dt%3600000)/60000);
-    h+='<div class="tide-stats"><div><p class="lbl">'+(nxt&&nxt.type==='pasang'?'Pasang berikutnya':'Surut berikutnya')+'</p><p class="val">'+(nxt?j+' j '+mn+' mnt':'–')+'</p></div>'
-      +'<div class="mid"><p class="lbl">Tinggi air sekarang</p><p class="big num">'+m2(hn)+' m</p><p class="dir '+(r>=0?'up':'down')+'"><span aria-hidden="true">'+(r>=0?'↑':'↓')+'</span> '+(r>=0?'Naik':'Turun')+'</p></div>'
-      +'<div><p class="lbl">Arus pasut</p><p class="val num">'+Math.abs(Math.round(r))+' cm/jam</p></div></div>';
-  }else{
-    const hs=D.pts.map(p=>p.h), mx=Math.max(...hs), mi=Math.min(...hs);
-    h+='<div class="tide-stats"><div><p class="lbl">Tertinggi</p><p class="val num">'+m2(mx)+' m</p></div><div class="mid"><p class="lbl">Rentang</p><p class="big num">'+m2(mx-mi)+' m</p></div><div><p class="lbl">Terendah</p><p class="val num">'+m2(mi)+' m</p></div></div>';
-  }
-  const lows=D.turns.filter(x=>x.type==='surut'), highs=D.turns.filter(x=>x.type==='pasang'), A=psActiveByDay()[day];
-  h+='<div class="tide-list"><div><p class="lbl">Surut</p>'+(lows.length?lows.map(x=>'<p class="row"><b class="num">'+hm(x.t)+'</b> <span class="num">'+m2(x.h)+' m</span></p>').join(''):'<p class="row muted">–</p>')+'</div>'
-    +'<div><p class="lbl">Pasang</p>'+(highs.length?highs.map(x=>'<p class="row"><b class="num">'+hm(x.t)+'</b> <span class="num">'+m2(x.h)+' m</span></p>').join(''):'<p class="row muted">–</p>')+'</div></div>';
-  if(A) h+='<div class="tide-act"><p class="lbl">Jam ikan aktif</p>'+(A.win.length?'<ul class="win">'+A.win.map(w=>'<li class="num b">'+jam(w.start)+'–'+jam(w.end)+(w.best>=8?' ★':'')+'</li>').join('')+'</ul>':'<p class="row">tidak ada</p>')+'</div>';
-  box.innerHTML=h;
+    const a=[],b=[]; for(let m=now-2*600000;m<=now+DAY;m+=600000){a.push(m);b.push(psH(m));}
+    const T=tideTurns(a,b), x=T.find(t=>t.t>now), y=x&&T.find(t=>t.t>x.t), dekat=x&&x.t-now<1200000, kini=K.find(k=>now>=k.a&&now<=k.b), lagi=K.find(k=>k.a>now);
+    j1=!x?'Tinggi air '+m2(psH(now))+' m':x.type==='pasang'?(dekat?'Air penuh pukul ':'Air naik sampai ')+hm(x.t):(dekat?'Air surut pukul ':'Air turun sampai ')+hm(x.t);
+    j2=(kini?'Arus kuat sekarang, sampai '+hm(bulat5(kini.b))+'.':lagi?'Arus kuat lagi '+hm(bulat5(lagi.a))+'.':'Tidak ada arus kuat lagi hari ini.')+(y?' Lalu air '+(y.type==='pasang'?'naik':'turun')+' sampai '+hm(y.t)+'.':'');
+  }else{ j1=K.length?'Arus kuat '+rentang(K[0]):'Arus lemah seharian'; j2=K.length>1?'Lalu '+K.slice(1).map(rentang).join(', ')+'.':K.length?'Selebihnya arus lemah.':'Beda pasang dan surut kecil.'; }
+  jd.innerHTML='<h1>'+j1+'</h1><p>'+esc(isToday?'':tglPanjang(day)+'. ')+j2+'</p>';
+  box.innerHTML='<h2 class="sr">Jam pasang dan surut</h2><ul class="ps-l">'+(D.turns.length?D.turns.map(x=>'<li class="'+x.type+'"><span>'+(x.type==='pasang'?'Pasang':'Surut')+'</span><b class="num">'+hm(x.t)+'</b><span class="num">'+m2(x.h)+' m</span></li>').join(''):'<li><span>Tidak ada puncak pasang atau surut</span></li>')+'</ul>';
 }
 
 /* ---------- Tab Peta: batimetri GEBCO berbayang relief ---------- */
@@ -2221,7 +1966,7 @@ function fsCss(on){
   el.classList.toggle('peta-fs',on); document.documentElement.classList.toggle('peta-fs-on',on); fsSync();
 }
 /* Saat layar penuh, kontrol di bawah peta dipindah ke panel bawah yang bisa dibuka-tutup, lalu dikembalikan ke tempatnya */
-const SHEET_IDS=['nav-card','peta-cond','cm-sel-g','cm-time','cm-leg','peta-gaya-g','btn-prof','peta-prof','peta-kt'];
+const SHEET_IDS=['peta-tengah','nav-card','peta-cond','cm-sel-g','cm-time','cm-leg','peta-gaya-g','btn-prof','peta-prof','peta-kt'];
 function sheetMove(on){
   const body=$('#sheet-body'), sh=$('#peta-sheet'); if(!body||!sh) return;
   if(on&&!pm.sheetHome){ pm.sheetHome=[]; SHEET_IDS.forEach(id=>{ const n=document.getElementById(id); if(!n) return; const c=document.createComment(id); n.parentNode.insertBefore(c,n); pm.sheetHome.push([n,c]); body.appendChild(n); }); }
@@ -2263,6 +2008,7 @@ function initPeta(){
   map.on('click',e=>{ if(pm.prof.on) profTap(e.latlng); else tapDepth(e.latlng); });
   map.on('moveend',()=>{ clearTimeout(pm.ktTimer); pm.ktTimer=setTimeout(()=>{ loadKontur(); if(pm.cm==='zpi') zonaLoad(); },350); });
   map.on('zoomend',()=>drawLabels());
+  { let tk=0; map.on('move',()=>{ if(!tk) tk=requestAnimationFrame(()=>{ tk=0; petaTengah(); }); }); }
   map.on('popupopen',e=>{ const b=e.popup.getElement()&&e.popup.getElement().querySelector('[data-pick]'); if(b) b.addEventListener('click',()=>{ const s=SPOTS.find(x=>x.id===b.dataset.pick); if(s){ map.closePopup(); chooseSpot(s); } }); });
   map.attributionControl.setPrefix('');
   pm.map=map; if(location.hash==='#uji') window.__pm=pm;
@@ -2277,7 +2023,7 @@ async function loadLocal(){
     if(el&&el.textContent.trim()){ const b=atob(el.textContent.trim()); bytes=new Uint8Array(b.length); for(let i=0;i<b.length;i++) bytes[i]=b.charCodeAt(i); }
     else if(location.protocol!=='file:'){ const r=await fetch('data/batimetri-jatim.bin'); if(r.ok) bytes=new Uint8Array(await r.arrayBuffer()); }
     if(!bytes) return;
-    pm.local=await ktLocalDecode(bytes); pm.gridBox=null; loadKontur();
+    pm.local=await ktLocalDecode(bytes); pm.gridBox=null; loadKontur(); petaTengah();
   }catch(_){ pm.local=null; }
 }
 function spotPopup(s){
@@ -2294,7 +2040,14 @@ function refreshPeta(recenter){
   }
   if(st.gps) L.circleMarker([st.gps.lat,st.gps.lon],{bubblingMouseEvents:false,radius:7,color:'#fff',weight:2,fillColor:'#3B6EA8',fillOpacity:1}).bindTooltip('Posisi Anda',{direction:'top',offset:[0,-6]}).addTo(pm.meLayer);
   if(recenter&&st.spot) pm.map.setView([st.spot.la,st.spot.lo],Math.max(pm.map.getZoom(),11));
-  const t=$('#peta-loc'); if(t) t.textContent=st.spot?st.spot.n:'Belum ada titik';
+  petaTengah();
+}
+/* Kedalaman, jarak, dan arah titik di tengah peta dari dermaga; dihitung dari grid yang sudah ada, tanpa permintaan jaringan */
+function petaTengah(){
+  const el=$('#tp-isi'); if(!el||!pm.map) return; const c=pm.map.getCenter(), lon=((c.lng+540)%360)-180, z=nvDepthAt(c.lat,lon), d=nvDermaga(), km=d?haversineKm(d.lat,d.lon,c.lat,lon):null, br=d?nvBear(d.lat,d.lon,c.lat,lon):null, darat=z!=null&&z>=0;
+  const k=(a,b)=>'<div><b class="num">'+a+'</b><span>'+b+'</span></div>';
+  el.innerHTML=k(z==null?'–':darat?'Darat':Math.round(-z).toLocaleString('id-ID')+' m',z==null?'kedalaman belum ada':darat?'geser peta ke laut':'kedalaman')+k(km==null?'–':kmTxt(km),'dari dermaga')+k(km==null||km<0.05?'–':Math.round(br)+'°',km==null||km<0.05?'arah':'ke '+arahTxt(br));
+  ['tp-go','tp-save'].forEach(id=>{ const b=document.getElementById(id); b.dataset.lat=c.lat.toFixed(6); b.dataset.lon=lon.toFixed(6); b.disabled=darat; });
 }
 /* Kedalaman/elevasi di titik yang diketuk: GEBCO 2020 lewat Open Topo Data (sel ±450 m) */
 async function tapDepth(ll){
@@ -2351,6 +2104,7 @@ const cmEnc=encodeURIComponent;
 function cmPick(v){ if(!v) return null; if(v[0]==='t') return {...CM.tem,el:CM_EL[+v.slice(1)],dep:+v.slice(1)}; return CM[v]||null; }
 function cmUI(){
   const sel=$('#cm-sel'); if(!sel) return; sel.value=pm.cm||'';
+  document.querySelectorAll('[data-act=lapis]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cm===(pm.cm||''))));
   const c=cmPick(pm.cm), leg=$('#cm-leg');
   const tm=$('#cm-time'); if(tm){ tm.hidden=!(c&&c.model); const r=$('#cm-day'); if(r) r.value=String(pm.cmDay); cmDayLbl(); }
   if(pm.cm==='zpi'){ if(leg){ leg.hidden=false; leg.innerHTML=zonaLegend(); } if(pm.cmLayer){ pm.cmLayer.remove(); pm.cmLayer=null; } zonaLoad(); return; }
@@ -2466,23 +2220,27 @@ function depthHtml(v){
 function renderPeta(){
   const box=$('#peta'); if(!box) return;
   if(!box.dataset.ready){
-    box.innerHTML='<section class="card map-card"><p class="tide-loc"><span aria-hidden="true">📍</span> <span id="peta-loc"></span></p>'
-      +'<div id="peta-box" class="peta-box"><div id="peta-map" class="map" role="region" aria-label="Peta kontur bawah laut"></div>'
+    const lp=(v,n)=>'<button type="button" data-act="lapis" data-cm="'+v+'">'+n+'</button>';
+    box.innerHTML='<div class="lapis" role="group" aria-label="Lapisan peta">'+lp('','Kontur')+lp('sst','Suhu')+lp('chl','Klorofil')+'</div>'
+      +'<div id="peta-box" class="peta-box"><div class="peta-wadah"><div id="peta-map" class="map" role="region" aria-label="Peta kontur bawah laut"></div><svg class="bidik" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><path d="M22 2v12M22 30v12M2 22h12M30 22h12"/><path d="M22 2v12M22 30v12M2 22h12M30 22h12"/></svg></div>'
       +'<div id="peta-sheet" class="peta-sheet" hidden><button type="button" class="sheet-h" data-act="sheet" aria-expanded="false" aria-controls="sheet-body"><span>Navigasi, data laut, dan kondisi air</span><span class="sheet-ar" aria-hidden="true">▴</span></button><div id="sheet-body" class="sheet-body" hidden></div></div></div>'
+      +'<div id="cm-leg" class="cm-leg" hidden></div>'
+      +'<section id="peta-tengah" class="tengah-p" aria-labelledby="tp-h"><h1 id="tp-h">Titik di tengah peta</h1><div id="tp-isi" class="tp-g"></div><div class="tp-b"><button type="button" class="primary" id="tp-go" data-act="nv-go">Arahkan ke sini</button><button type="button" id="tp-save" data-act="nv-save">Simpan titik</button></div><p id="tp-st" class="xs muted" role="status">Bentuk umum dasar laut, bukan peta navigasi resmi. Ketuk peta untuk melihat arus, suhu, dan gelombang di titik itu.</p></section>'
       +'<div id="peta-cond" class="cw-panel" hidden aria-live="polite"></div>'
-      +'<p id="peta-kt" class="kt-status muted" role="status"></p>'
-      +'<div id="peta-gaya-g" class="seg-gaya" role="group" aria-label="Gaya peta kontur"><span>Gaya</span><button data-act="peta-gaya" data-gaya="pita">Pita warna</button><button data-act="peta-gaya" data-gaya="relief">Relief</button></div>'
+      +'<div id="nav-card" class="card nav-card"></div>'
+      +'<details class="card br" id="peta-umpan"><summary>Suhu air dan kedalaman umpan</summary><div id="peta-umpan-isi"></div></details>'
+      +'<details class="card br" id="peta-alat"><summary>Lapisan lain, profil, dan legenda</summary>'
       +'<div id="cm-sel-g" class="seg-gaya cm-sel"><label for="cm-sel">Data laut</label><select id="cm-sel"><option value="">Tidak ada</option><option value="chl">Klorofil (makanan ikan)</option><option value="sst">Suhu permukaan (satelit)</option><option value="cur">Arus permukaan</option><option value="t10">Suhu air 10 m</option><option value="t30">Suhu air 30 m</option><option value="t50">Suhu air 50 m</option><option value="t100">Suhu air 100 m</option><option value="wav">Tinggi gelombang</option><option value="zpi">Zona potensi ikan (gabungan)</option></select></div>'
       +'<div id="cm-time" class="seg-gaya cm-time" hidden><label for="cm-day">Tanggal</label><input type="range" id="cm-day" min="0" max="9" step="1" value="0" aria-describedby="cm-day-o"><output id="cm-day-o">Hari ini</output></div>'
-      +'<div id="cm-leg" class="cm-leg" hidden></div>'
-      +'<div class="actions"><button data-act="peta-profil" id="btn-prof">Profil kedalaman</button><button data-act="peta-pusat">Ke titik terpilih</button>'+(st.gps?'<button data-act="peta-saya">Ke posisi saya</button>':'')+'<button data-act="siap">Siapkan untuk melaut</button></div><div class="siap-st" aria-live="polite"></div>'
+      +'<div id="peta-gaya-g" class="seg-gaya" role="group" aria-label="Gaya peta kontur"><span>Gaya</span><button data-act="peta-gaya" data-gaya="pita">Pita warna</button><button data-act="peta-gaya" data-gaya="relief">Relief</button></div>'
+      +'<div class="actions"><button data-act="peta-profil" id="btn-prof">Profil kedalaman</button><button data-act="peta-pusat">Ke titik terpilih</button><button data-act="peta-saya">Ke posisi saya</button></div>'
       +'<div id="peta-prof" hidden></div>'
-      +'<div id="nav-card" class="nav-card"></div>'
-      +'<details class="legend-d"><summary>Legenda kontur</summary><div id="kt-legbox"></div></details></section>';
+      +'<p id="peta-kt" class="kt-status muted" role="status"></p><div id="kt-legbox"></div></details>';
     box.dataset.ready='1';
   }
   initPeta(); gayaUI(); cmUI(); if(pm.map){ nvSavedDraw(); nvCard(); nvHud(); }
   if(pm.map){ setTimeout(()=>{ pm.map.invalidateSize(); loadKontur(); },0); refreshPeta(false); }
+  { const u=$('#peta-umpan-isi'); if(u) u.innerHTML=cmSpotHtml(); }
 }
 function gayaUI(){
   document.querySelectorAll('[data-act=peta-gaya]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gaya===pm.style)));
@@ -2557,7 +2315,7 @@ function jsonp(u){
     sc.src=u+'&.jsonp='+cb; document.head.appendChild(sc);
   });
 }
-function useGrid(g,box,key){
+function useGrid(g,box,key){ setTimeout(petaTengah,0);
   pm.grid=g; pm.gridBox=box; pm.gridKey=key; drawKontur();
   if(nv.route.length&&nv.check&&nvUnk(nv.check)) nvCheck();   /* data kedalaman baru termuat: cek ulang rute */
 }
@@ -2642,7 +2400,7 @@ function profTap(ll){
 }
 function profEnd(z){ return z==null?'—':z<0?Math.round(-z).toLocaleString('id-ID')+' m':'darat'; }
 
-/* ===== Laut: BMKG resmi, Copernicus di skor, kedalaman umpan, cek silang gelombang, zona potensi ikan, siap melaut, catatan tangkapan ===== */
+/* ===== Laut: BMKG resmi, Copernicus di titik terpilih, kedalaman umpan, cek silang gelombang, zona potensi ikan, siap melaut, catatan tangkapan ===== */
 const IS_FILE=location.protocol==='file:';
 const BMKG_WEB='https://maritim.bmkg.go.id/cuaca/perairan';
 const RANK={aman:0,waspada:1,bahaya:2};
@@ -2753,7 +2511,26 @@ function bmCardHtml(){
   h+='<p class="xs muted">Sumber: BMKG Maritim'+(P&&P.issued?', terbit '+esc(fmtTz(P.issued,'WIB')):'')+((B.tp||B.t)&&now-(B.tp||B.t)>3*3600000?' · prakiraan diambil '+umur(B.tp||B.t)+' lalu':'')+(w&&now-(B.tw||B.t)>3*3600000?' · peringatan diambil '+umur(B.tw||B.t)+' lalu':'')+'. Status keamanan di Samudra memakai penilaian yang lebih ketat antara model dan BMKG. '+link+'</p></section>';
   return h;
 }
-function bmUpdate(){ const c=$('#cuaca-bm'); if(c) c.innerHTML=bmCardHtml(); }
+/* Satu baris di atas semua menu utama. Hijau hanya bila status BMKG masih segar dan kondisi jam ini aman di semua sumber. */
+function bmRingkas(){
+  const sp=st.spot, X=xtNow(), B=X&&X.bm, now=Date.now(), r=st.rows&&st.rowsSpot===(sp&&sp.id)?st.rows[0]:null, e=B&&B.p?bmAt(B.p.fc,now):null, L=bmLevel(e);
+  if(!sp) return {lv:'waspada',t:'BMKG: pilih titik mancing dulu'};
+  const w=B&&B.warn&&now<B.warn.to?B.warn:null, tgl=t=>{ const p=fmtTz(t,w.tz).split(' '); return p.slice(0,3).join(' '); };
+  let o;
+  if(w) o={lv:w.lv,t:'BMKG: peringatan gelombang '+w.label.toLowerCase()+' ('+w.range+')'+(now<w.from?' mulai '+tgl(w.from):'')};
+  else if(!B) o={lv:'waspada',t:IS_FILE?'BMKG: cek di maritim.bmkg.go.id':st.loading?'BMKG: mengambil data…':'BMKG: data belum ada, cek dulu'};
+  else if(bmBasi(B,now)) o={lv:'waspada',t:'BMKG: status sudah lama, perlu dicek ulang'};
+  else if(L.lv!=='aman') o={lv:L.lv,t:'BMKG: '+L.why.join(', ')};
+  else o={lv:'aman',t:'BMKG: tidak ada peringatan'};
+  if(r&&RANK[r.safe]>RANK[o.lv]) o={lv:r.safe,t:(o.lv==='aman'?'Tanpa peringatan BMKG, tetapi model: ':o.t+'; model: ')+(r.safeWhy.filter(x=>!/^BMKG/.test(x)).slice(0,2).join(', ')||SAFE[r.safe][0].toLowerCase())};
+  return o;
+}
+function bmUpdate(){
+  const c=$('#cuaca-bm'); if(c) c.innerHTML=bmCardHtml();
+  const u=$('#peta-umpan-isi'); if(u&&st.tab==='peta') u.innerHTML=cmSpotHtml();
+  const b=$('#bm-bar'); if(!b) return; const o=bmRingkas(), k='bm-bar bb-'+o.lv; if(b.className!==k) b.className=k;
+  const t=(o.lv==='aman'?'':o.lv==='bahaya'?'Bahaya. ':'Waspada. ')+o.t, h='<span class="bb-i" aria-hidden="true">'+(o.lv==='aman'?'✓':'!')+'</span><span>'+esc(t)+'</span><span class="bb-a" aria-hidden="true">›</span>'; if(b.dataset.h!==h){ b.dataset.h=h; b.innerHTML=h; }
+}
 
 /* ---------- Cek silang gelombang antarsumber ---------- */
 function waveCheckHtml(src,day,warn){
@@ -2837,7 +2614,7 @@ function umpanHtml(cm,ctx){
   h+='<p class="xs muted">Dari profil suhu model Copernicus (0, 10, 30, 50, 100 m)'+(u.tc?'; termoklin '+u.tc.a+'–'+u.tc.b+' m ('+fx1(u.tc.ta)+'→'+fx1(u.tc.tb)+' °C)':'')+(u.mld!=null?'; lapisan campuran ±'+u.mld+' m':'')+'. Suhu kesukaan ikan dari pustaka perikanan, rentang umum. Semua perkiraan, bukan pengukuran.</p></div>';
   return h;
 }
-/* Ringkasan Copernicus untuk kartu Aktivitas */
+/* Ringkasan Copernicus di titik terpilih, untuk menu Peta */
 function cmSpotHtml(){
   const X=xtNow(), cm=X&&X.cm; if(!cm) return '<p class="xs muted">Klorofil dan profil suhu Copernicus belum tersedia'+(navigator.onLine===false?' (tanpa sinyal)':'')+'.</p>';
   let h='<p class="sm">Klorofil '+(cm.chl!=null?'<b>'+fx1(cm.chl,2)+' mg/m³</b> <span class="muted">'+chlTxt(cm.chl)+(cm.tc&&Date.now()-cm.tc>6*3600000?', tersimpan '+umur(cm.tc)+' lalu':'')+'</span>':'<span class="muted">belum tersedia</span>')+(cm.sst!=null?' · suhu satelit <b>'+fx1(cm.sst)+' °C</b>':'')+'</p>';
@@ -2978,7 +2755,7 @@ async function siapMelaut(){
   document.querySelectorAll('[data-act=siap]').forEach(b=>b.disabled=true);
   const step=[]; const say=t=>{ step.push(t); siapSt(step.map(x=>'<span>'+x+'</span>').join('<br>')); };
   try{
-    say('1/4 Prakiraan aktivitas, pasang surut, angin dan gelombang…'); await load(true);
+    say('1/4 Prakiraan pasang surut, angin dan gelombang…'); await load(true);
     say('2/4 Peringatan BMKG dan data Copernicus…'); await loadExtras(sp,true);
     try{ if(typeof loadPasut==='function') await loadPasut(true); }catch(_){}
     try{ if(typeof loadCuaca==='function') await loadCuaca(true); }catch(_){}
@@ -3016,16 +2793,11 @@ function tkSnap(dtLocal){
 function tkPola(list){
   const S=list.filter(x=>x.snap); if(S.length<3) return null;
   const pct=f=>Math.round(S.filter(f).length/S.length*100);
-  const P={n:S.length,arus:pct(x=>x.snap.ptTide>=1),fs:pct(x=>x.snap.light==='fajar'||x.snap.light==='senja'),sol:pct(x=>!!x.snap.sol),bulan:pct(x=>x.snap.ptPhase>0),naik:pct(x=>x.snap.tide==='naik'),turun:pct(x=>x.snap.tide==='turun'),
-    skor:S.reduce((a,x)=>a+(x.snap.score||0),0)/S.length};
+  const P={n:S.length,arus:pct(x=>x.snap.ptTide>=1),fs:pct(x=>x.snap.light==='fajar'||x.snap.light==='senja'),bulan:pct(x=>x.snap.ptPhase>0),naik:pct(x=>x.snap.tide==='naik'),turun:pct(x=>x.snap.tide==='turun')};
   const hr={}; S.forEach(x=>{ const h=+String(x.snap.hour||'00').slice(0,2); hr[h]=(hr[h]||0)+1; }); P.jam=Object.entries(hr).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([h])=>pad(+h)+'.00');
   const sp={}; list.forEach(x=>{ if(x.ikan) sp[x.ikan]=(sp[x.ikan]||0)+(+x.jml||1); }); P.ikan=Object.entries(sp).sort((a,b)=>b[1]-a[1]).slice(0,3);
-  P.ciri=[]; if(P.arus>=60) P.ciri.push('arus'); if(P.fs>=60) P.ciri.push('fs'); if(P.sol>=60) P.ciri.push('sol'); if(P.naik>=60) P.ciri.push('naik'); if(P.turun>=60) P.ciri.push('turun');
   return P;
 }
-/* Untuk baris per jam: cocok dengan pola tangkapan Anda (minimal 5 catatan) */
-function tkCocok(r){ const P=st.tkPola; if(!P||P.n<5||!P.ciri.length) return false;
-  return P.ciri.every(c=>c==='arus'?r.ptTide>=1:c==='fs'?(r.light==='fajar'||r.light==='senja'):c==='sol'?!!r.solunar:c==='naik'?r.tideDir==='naik':c==='turun'?r.tideDir==='turun':true); }
 function tkHtml(){
   const L0=tkAll(); st.tkPola=tkPola(L0);
   let h='<section class="card tk" id="tk"><div class="bm-h"><h2>Catatan tangkapan</h2><span class="xs muted">'+L0.length+' catatan</span></div>';
@@ -3040,19 +2812,18 @@ function tkHtml(){
       +'<label>Kedalaman umpan (m)<input type="number" name="dalam" min="0" max="2000" step="1" inputmode="numeric"></label>'
       +'<label class="tk-w">Umpan / teknik<input name="umpan" list="tk-umpan" maxlength="60" placeholder="mis. jigging 40 g, umpan hidup"></label><datalist id="tk-umpan">'+[...new Set(L0.map(x=>x.umpan).filter(Boolean))].slice(-20).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'
       +'<label class="tk-w">Catatan<input name="cat" maxlength="140"></label></div>'
-      +'<p class="xs muted">Kondisi saat itu (skor, pasang surut, bulan, cahaya, klorofil) ikut disimpan otomatis bila waktunya ada di data prakiraan.</p>'
+      +'<p class="xs muted">Kondisi saat itu (pasang surut, bulan, cahaya, suhu, klorofil) ikut disimpan otomatis bila waktunya ada di data prakiraan.</p>'
       +'<div class="actions"><button type="submit">Simpan</button><button type="button" data-act="tk-batal">Batal</button></div></form>';
   } else h+='<div class="actions"><button data-act="tk-baru">+ Catat tangkapan</button>'+(L0.length?'<button data-act="tk-csv">Unduh CSV catatan</button>':'')+'</div>';
   const P=st.tkPola;
   if(P){ h+='<div class="tk-pola"><div class="umpan-h">Pola tangkapan Anda ('+P.n+' catatan berdata)</div><ul class="sm">'
-      +'<li>'+P.arus+'% saat arus pasang surut kuat atau sedang · '+P.fs+'% saat fajar/senja · '+P.sol+'% di jam solunar</li>'
+      +'<li>'+P.arus+'% saat arus pasang surut kuat atau sedang · '+P.fs+'% saat fajar/senja</li>'
       +'<li>Air naik '+P.naik+'% · air turun '+P.turun+'% · dekat bulan baru/purnama '+P.bulan+'%</li>'
-      +'<li>Skor rata-rata saat dapat ikan: <b>'+n1(P.skor)+'</b> · jam paling sering: <b>'+P.jam.join(', ')+'</b></li>'
-      +(P.ikan.length?'<li>Paling banyak: '+P.ikan.map(([k,v])=>esc(k)+' ('+v+')').join(', ')+'</li>':'')+'</ul>'
-      +(P.n>=5&&P.ciri.length?'<p class="xs muted">Jam yang cocok dengan pola ini diberi tanda ♦ di baris Kondisi per jam.</p>':'<p class="xs muted">Setelah 5 catatan, jam yang cocok dengan pola Anda diberi tanda ♦.</p>')+'</div>'; }
+      +'<li>Jam paling sering dapat ikan: <b>'+P.jam.join(', ')+'</b></li>'
+      +(P.ikan.length?'<li>Paling banyak: '+P.ikan.map(([k,v])=>esc(k)+' ('+v+')').join(', ')+'</li>':'')+'</ul>'+'</div>'; }
   else if(L0.length) h+='<p class="xs muted">Pola tangkapan muncul setelah 3 catatan yang waktunya ada di data prakiraan.</p>';
   h+=skHtml(L0);
-  if(L0.length) h+='<ul class="tk-list">'+L0.slice().sort((a,b)=>b.t-a.t).slice(0,8).map(x=>'<li><div><b>'+esc(x.ikan)+'</b> '+(x.jml?x.jml+' ekor':'')+(x.kg?' · '+n1(x.kg)+' kg':'')+(x.dalam!=null&&x.dalam!==''?' · '+x.dalam+' m':'')+'<br><span class="xs muted">'+esc(x.tl)+' · '+esc(x.lokasi||'')+(x.snap?' · skor '+n1(x.snap.score):'')+(x.umpan?' · '+esc(x.umpan):'')+'</span></div>'+(x.lat!=null?'<button class="tk-go" data-act="nv-go" data-lat="'+x.lat+'" data-lon="'+x.lon+'" data-n="'+esc('Tangkapan '+x.ikan)+'" aria-label="Tuju lokasi tangkapan '+esc(x.ikan)+'">➤</button>':'')+'<button class="tk-del" data-tkdel="'+x.id+'" aria-label="Hapus catatan '+esc(x.ikan)+'">✕</button></li>').join('')+'</ul>'+(L0.length>8?'<p class="xs muted">'+(L0.length-8)+' catatan lama ada di CSV.</p>':'');
+  if(L0.length) h+='<ul class="tk-list">'+L0.slice().sort((a,b)=>b.t-a.t).slice(0,8).map(x=>'<li><div><b>'+esc(x.ikan)+'</b> '+(x.jml?x.jml+' ekor':'')+(x.kg?' · '+n1(x.kg)+' kg':'')+(x.dalam!=null&&x.dalam!==''?' · '+x.dalam+' m':'')+'<br><span class="xs muted">'+esc(x.tl)+' · '+esc(x.lokasi||'')+(x.snap&&x.snap.light?' · '+esc(x.snap.light)+(x.snap.tide==='naik'||x.snap.tide==='turun'?', air '+x.snap.tide:''):'')+(x.umpan?' · '+esc(x.umpan):'')+'</span></div>'+(x.lat!=null?'<button class="tk-go" data-act="nv-go" data-lat="'+x.lat+'" data-lon="'+x.lon+'" data-n="'+esc('Tangkapan '+x.ikan)+'" aria-label="Tuju lokasi tangkapan '+esc(x.ikan)+'">➤</button>':'')+'<button class="tk-del" data-tkdel="'+x.id+'" aria-label="Hapus catatan '+esc(x.ikan)+'">✕</button></li>').join('')+'</ul>'+(L0.length>8?'<p class="xs muted">'+(L0.length-8)+' catatan lama ada di CSV.</p>':'');
   return h+'<p class="xs muted">Catatan hanya tersimpan di perangkat ini.</p></section>';
 }
 function tkSave(f){
@@ -3328,7 +3099,7 @@ function nvHudEl(){
 }
 function nvHud(){
   const el=nvHudEl(); if(!el) return;
-  const T=nvLeg(), P=nv.pos, rec=nv.track&&nv.track.on;
+  const T=nvLeg(), P=nv.pos, rec=nv.track&&nv.track.on; { const x=$('#peta-box'); if(x&&x.classList.contains('nav-on')!==!!T){ x.classList.toggle('nav-on',!!T); if(pm.map) pm.map.invalidateSize(); } }
   if(!T&&!rec){ el.hidden=true; el.innerHTML=''; return; }
   el.hidden=false; let h='';
   if(T){
@@ -3479,7 +3250,7 @@ document.addEventListener('click',e=>{
   const d=b.dataset, act=d.act;
   if(act==='nv-go') nvGo(d.lat,d.lon,d.n);
   else if(act==='nv-via'){ nvGo(d.lat,d.lon,d.n,true); }
-  else if(act==='nv-save'){ nvSave(d.lat,d.lon,d.n||null); if(pm.map) pm.map.closePopup(); }
+  else if(act==='nv-save'){ nvSave(d.lat,d.lon,d.n||null); if(pm.map) pm.map.closePopup(); const s=$('#tp-st'); if(s&&b.id==='tp-save') s.textContent='Titik tersimpan. Lihat daftarnya di kartu Navigasi di bawah.'; }
   else if(act==='nv-del') nvDel(d.id);
   else if(act==='nv-dm') nvSetDermaga(d.lat,d.lon,d.n);
   else if(act==='nv-stop') nvStop();
@@ -3644,7 +3415,7 @@ const TAG=s=>'<span class="tag '+SAFE[s][1]+'">'+SAFE[s][0]+'</span>';
 /* ---------- Jam berangkat ---------- */
 const brSet=()=>Object.assign({km:10,lama:6,ke:''},store.get('berangkat')||{});
 const durTxt=h=>{ const m=Math.round(h*60); return m<60?m+' mnt':Math.floor(m/60)+' j'+(m%60?' '+(m%60)+' mnt':''); };
-function brHari(){ const D=(st.daily||[]).map(r=>r.day); return st.sel&&D.includes(st.sel)?st.sel:D.includes(st.day)?st.day:D[0]; }
+function brHari(){ const D=(st.daily||[]).map(r=>r.day), t=kalToday(); return st.sel&&D.includes(st.sel)?st.sel:D.includes(t)?t:D[0]; }
 function brTujuan(){ const S=brSet(), t=S.ke&&nvSaved().find(x=>x.id===S.ke), d=nvDermaga(); return t&&d?{km:haversineKm(d.lat,d.lon,t.lat,t.lon),n:t.n}:{km:S.km,n:null}; }
 function brHasil(){
   const S=brSet(), T=brTujuan(), v=nvSet().speed, day=brHari(); if(!day||!st.all) return '';
@@ -3652,8 +3423,8 @@ function brHasil(){
   let h='<p class="sm"><b>'+esc(tglPanjang(day))+'</b> · '+(T.n?esc(T.n)+' ':'')+'±'+fx1(T.km,T.km<10?1:0)+' km, perjalanan '+durTxt(T.km/v)+' sekali jalan pada '+v+' km/jam</p>';
   if(T.km/v>10) return h+'<p class="nv-bad">Perjalanan lebih dari 10 jam sekali jalan. Periksa jarak atau kecepatan perahu di Pengaturan.</p>';
   if(!R.pilih.length) return h+(R.bahaya?'<p class="nv-bad"><b>Tidak ada jam berangkat yang disarankan.</b> Semua pilihan melewati jam berstatus Bahaya'+(R.kurang?' atau tanpa data lengkap':'')+'.</p>':'<p class="sm">Tidak ada pilihan yang bisa dihitung: data prakiraan tidak mencakup seluruh perjalanan, atau harinya sudah lewat.</p>');
-  h+='<ol class="br-l">'+R.pilih.map((x,i)=>'<li class="'+(i?'':'br-1')+'"><div class="br-j"><b class="num">'+jam(x.t)+'</b>'+TAG(x.safe)+'</div><p class="sm">Memancing '+jam(x.a)+'–'+jam(x.b)+' · tiba kembali '+jam(x.pulang)+(x.pulangHari?' (besok)':'')+'</p><p class="xs muted">Skor ikan rata-rata '+n1(x.skor)+', '+x.aktif+' jam aktif · angin maks '+n0(x.angin)+' kn · gelombang maks '+(x.gel==null?'tidak diketahui':n1(x.gel)+' m')+(x.hujan>=2?' · hujan maks '+n1(x.hujan)+' mm/jam':'')+'</p>'+(x.gelap.length?'<p class="xs br-g">Gelap saat '+x.gelap.join(' dan ')+'.</p>':'')+(x.petir?'<p class="sm warn-t b">⚠ Ada kemungkinan hujan petir selama melaut.</p>':'')+(x.why.length?'<p class="xs warn-t">Waspada: '+esc(x.why.join(', '))+'</p>':'')+'</li>').join('')+'</ol>';
-  return h+(R.bahaya?'<p class="xs warn-t">'+R.bahaya+' jam berangkat lain dilewati karena ada jam berstatus Bahaya.</p>':'')+'<p class="xs muted">Diurutkan dari keamanan, lalu skor ikan dan terang-gelapnya perjalanan. Cuaca dihitung di titik terpilih, bukan di sepanjang rute. Tetap cek peringatan BMKG sebelum berangkat.</p>';
+  h+='<ol class="br-l">'+R.pilih.map((x,i)=>'<li class="'+(i?'':'br-1')+'"><div class="br-j"><b class="num">'+jam(x.t)+'</b>'+TAG(x.safe)+'</div><p class="sm">Memancing '+jam(x.a)+'–'+jam(x.b)+' · tiba kembali '+jam(x.pulang)+(x.pulangHari?' (besok)':'')+'</p><p class="xs muted">'+(x.aktif?'Mendapat '+x.aktif+' jam fajar atau senja':'Di luar fajar dan senja')+' · angin maks '+n0(x.angin)+' kn · gelombang maks '+(x.gel==null?'tidak diketahui':n1(x.gel)+' m')+(x.hujan>=2?' · hujan maks '+n1(x.hujan)+' mm/jam':'')+'</p>'+(x.gelap.length?'<p class="xs br-g">Gelap saat '+x.gelap.join(' dan ')+'.</p>':'')+(x.petir?'<p class="sm warn-t b">⚠ Ada kemungkinan hujan petir selama melaut.</p>':'')+(x.why.length?'<p class="xs warn-t">Waspada: '+esc(x.why.join(', '))+'</p>':'')+'</li>').join('')+'</ol>';
+  return h+(R.bahaya?'<p class="xs warn-t">'+R.bahaya+' jam berangkat lain dilewati karena ada jam berstatus Bahaya.</p>':'')+'<p class="xs muted">Diurutkan dari keamanan, lalu banyaknya jam fajar/senja dan arus pasang surut, lalu terang-gelapnya perjalanan. Cuaca dihitung di titik terpilih, bukan di sepanjang rute. Tetap cek peringatan BMKG sebelum berangkat.</p>';
 }
 function brHtml(){
   const S=brSet(), T=nvSaved();
@@ -3690,16 +3461,16 @@ async function bdMuat(){
 }
 function bdTabel(H,day){
   const ada=H.filter(x=>x.d), rk={aman:0,waspada:1,bahaya:2}, dm0=nv.pos||(st.gps&&isFinite(st.gps.lat)?st.gps:null);
-  const boleh=ada.filter(x=>x.d.safe!=='bahaya').sort((a,b)=>rk[a.d.safe]-rk[b.d.safe]||b.d.score-a.d.score||b.d.activeHours-a.d.activeHours), top=boleh[0];
+  const boleh=ada.filter(x=>x.d.safe!=='bahaya').sort((a,b)=>rk[a.d.safe]-rk[b.d.safe]||(a.d.wave==null?99:a.d.wave)-(b.d.wave==null?99:b.d.wave)||a.d.wind-b.d.wind), top=boleh[0];
   const urut=boleh.concat(ada.filter(x=>x.d.safe==='bahaya'),H.filter(x=>!x.d));
   let h='<p class="sm"><b>'+esc(tglPanjang(day))+'</b></p>';
-  if(ada.length>1) h+=top?'<p class="nv-ok">Paling menjanjikan: '+esc(top.sp.n)+'</p>':'<p class="nv-bad">Semua titik berstatus Bahaya pada tanggal ini.</p>';
+  if(ada.length>1) h+=top?'<p class="nv-ok">Paling tenang: '+esc(top.sp.n)+'</p>':'<p class="nv-bad">Semua titik berstatus Bahaya pada tanggal ini.</p>';
   h+='<ul class="bd-l">'+urut.map(x=>{ const s=x.sp, d=x.d, km=dm0?haversineKm(dm0.lat,dm0.lon,s.la,s.lo):null, act='<button type="button" class="tk-del" data-act="bd-hapus" data-id="'+esc(s.id)+'" aria-label="Hapus '+esc(s.n)+' dari perbandingan">✕</button>';
     if(!d) return '<li><div class="br-j"><b>'+esc(s.n)+'</b>'+act+'</div><p class="sm warn-t">'+(x.err?'Data tidak bisa diambil.':'Tidak ada data untuk tanggal ini.')+'</p></li>';
-    return '<li><div class="br-j"><b>'+esc(s.n)+'</b>'+act+'</div><div class="bd-s">'+TAG(d.safe)+'<span>Skor maks <b class="num">'+n1(d.score)+'</b></span><span><b class="num">'+d.activeHours+'</b> jam aktif</span></div>'
+    return '<li><div class="br-j"><b>'+esc(s.n)+'</b>'+act+'</div><div class="bd-s">'+TAG(d.safe)+'<span>Laju air terkuat <b class="num">'+(d.rate==null?'–':Math.round(d.rate*100)+' cm/jam')+'</b></span></div>'
       +'<dl class="bd-k"><div><dt>Gelombang</dt><dd>'+(d.wave==null?'–':n1(d.wave)+' m')+'</dd></div><div><dt>Angin</dt><dd>'+n0(d.wind)+' kn</dd></div><div><dt>Hujan</dt><dd>'+n1(d.rain)+' mm</dd></div><div><dt>Dari Anda</dt><dd>'+(km==null?'–':Math.round(km)+' km')+'</dd></div></dl>'
-      +'<p class="xs muted">'+(d.win.length?'Jam aktif '+d.win.map(w=>jam(w.start)+'–'+jam(w.end)).join(', '):'Tidak ada jam aktif')+(Date.now()-x.c.t>10800000?' · data tersimpan '+umur(x.c.t)+' lalu':'')+'</p></li>'; }).join('')+'</ul>';
-  return h+'<p class="xs muted">Diurutkan dari keamanan, lalu skor. Angka gelombang, angin, dan hujan adalah nilai sehari penuh. “Dari Anda” adalah jarak lurus, bukan jarak tempuh.</p>';
+      +'<p class="xs muted">Matahari terbit '+(d.sunrise?jam(d.sunrise):'–')+', terbenam '+(d.sunset?jam(d.sunset):'–')+(Date.now()-x.c.t>10800000?' · data tersimpan '+umur(x.c.t)+' lalu':'')+'</p></li>'; }).join('')+'</ul>';
+  return h+'<p class="xs muted">Diurutkan dari keamanan, lalu gelombang terendah. Angka gelombang, angin, dan hujan adalah nilai sehari penuh. “Dari Anda” adalah jarak lurus, bukan jarak tempuh.</p>';
 }
 function bdHtml(){
   const P=bdPilih(), prov={}; SPOTS.forEach(s=>(prov[s.p]=prov[s.p]||[]).push(s)); const o=(v,n)=>P.includes(v)?'':'<option value="'+esc(v)+'">'+esc(n)+'</option>', T=nvSaved();
@@ -3723,21 +3494,16 @@ function skHtml(L0){
     +'<p class="xs muted">'+(S.n<10?'Baru '+S.n+' catatan, jadi polanya belum bisa dipegang. ':'')+'Hanya menghitung hasil yang dicatat. Umpan yang sering dipakai otomatis terlihat lebih banyak, dan hari tanpa hasil tidak ikut terhitung.</p></details>';
 }
 
-/* ---------- Kalender mancing: fase bulan sebulan (minggu mulai Senin) ----------
-   Satu tanggal terpilih (st.sel, awalnya hari ini di zona titik mancing) dipakai bersama oleh
-   Pasang surut, Aktivitas, Cuaca, dan tanggal data laut di Peta.
-   Warna penilaian: skor harian Aktivitas (Bagus >= SANGAT_MIN, Sedang >= AKTIF_MIN) bila tanggal itu ada datanya;
-   di luar itu perkiraan dari fase bulan saja (garis putus-putus). Fase bulan dari moonPhase(), pukul 12.00 waktu setempat. */
+/* ---------- Kalender: waktu yang layak dicoba, fase bulan sebulan (minggu mulai Senin), musim ----------
+   Satu tanggal terpilih (st.sel, awalnya hari ini di zona titik mancing) dipakai bersama oleh Kalender, Pasang surut, Cuaca,
+   dan tanggal data laut di Peta. Garis merah di kalender = arus kuat bertepatan dengan fajar dan senja (lihat waktuLayak di logic.js). */
 const KAL_BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const KAL_UTAMA=[[0,'Bulan baru'],[SYN/4,'Kuartal pertama'],[SYN/2,'Purnama'],[SYN*3/4,'Kuartal akhir']];
-const KAL_Q=[['Tidak aktif','#EE4129'],['Aktif','#D9A441'],['Sangat aktif','#1F5C3D']];
-const kal={y:null,m:null};
-const kalOff=()=>(ps.off!=null?ps.off:25200000);
+const kal={y:null,m:null,wl:{}};
+const kalOff=()=>st.spot?(ps.fit&&ps.key==='pasut:'+st.spot.id?ps.off:zonaJam(st.spot)*3600000):25200000;
 const kalToday=()=>new Date(Date.now()+kalOff()).toISOString().slice(0,10);
 const kalAdd=(key,n)=>new Date(Date.parse(key+'T00:00:00Z')+n*DAY).toISOString().slice(0,10);
 const kalDiff=(a,b)=>Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/DAY);
-const kalTgl=key=>{ const d=new Date(key+'T00:00:00Z'); return d.getUTCDate()+' '+BLN[d.getUTCMonth()]; };
-const kalDaily=()=>(st.daily&&st.spot&&st.rowsSpot===st.spot.id)?st.daily:[];
 function kalMoonPath(age,illum){
   if(illum<0.03) return '';
   if(illum>0.97) return 'M10 2A8 8 0 1 1 10 18A8 8 0 1 1 10 2Z';
@@ -3748,86 +3514,101 @@ const kalMoon=(I,sz)=>'<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 20 20" a
 function kalInfo(key){
   const ph=moonPhase(Date.parse(key+'T12:00:00Z')-kalOff());
   let utama=''; KAL_UTAMA.forEach(k=>{ let x=Math.abs(ph.age-k[0]); x=Math.min(x,SYN-x); if(x<0.5) utama=k[1]; });
-  const D=kalDaily().find(d=>d.day===key);
-  if(D&&D.score!=null) return {ph,utama,src:'skor',score:D.score,q:D.score>=SANGAT_MIN?2:D.score>=AKTIF_MIN?1:0};
-  return {ph,utama,src:'bulan',q:ph.toNewFull<=1.5?2:ph.toNewFull<=3.5?1:0};
+  return {ph,utama};
 }
-/* Rentang data tiap menu untuk tanggal key */
-function kalAvail(key){
-  const k=kalDiff(key,kalToday()), cd=cw.data&&cw.data.daily&&cw.data.daily.time;
-  return {pasut:k>=0&&k<PS_DAYS, ikan:kalDaily().some(d=>d.day===key), cuaca:cd?cd.includes(key):k>=0&&k<16, peta:k>=0&&k<=9};
+/* Pasang surut dihitung dari 31 hari lalu sampai 30 hari ke depan; di luar itu hanya jam fajar dan senja */
+const kalAdaPasut=key=>{ const k=kalDiff(key,kalToday()); return psSiap()&&k>=-31&&k<PS_DAYS; };
+function kalWaktu(key){
+  const sp=st.spot; if(!sp) return []; const ada=kalAdaPasut(key), k=sp.id+'|'+key+'|'+(ada?ps.versi:'-'); if(kal.wl[k]) return kal.wl[k];
+  if(Object.keys(kal.wl).length>400) kal.wl={};
+  return kal.wl[k]=waktuLayak(sunTimes(key,sp.la,sp.lo,kalOff()),ada?psLaju:null,ada?psAmbang():0);
+}
+const ARUS=a=>a==null?'':a>0?', arus naik kuat':a<0?', arus turun kuat':', arus lemah';
+/* Status keamanan terburuk pada jam-jam yang disentuh jendela (tersedia 7 hari); null bila di luar rentang data */
+function kalAman(w){
+  if(!st.all||!st.spot||st.rowsSpot!==st.spot.id) return null; const off=kalOff(), R=st.all.filter(r=>r.t<w.b+off&&r.t+3600000>w.a+off); if(!R.length) return null;
+  const safe=R.reduce((x,r)=>RANK[r.safe]>RANK[x]?r.safe:x,'aman'), m={};
+  /* satu alasan per jenis; bila ada angka, ambil yang terbesar */
+  const ang=x=>{ const q=/(\d+(?:,\d+)?) (m|knot)$/.exec(x); return q?parseFloat(q[1].replace(',','.')):0; };
+  R.filter(r=>r.safe===safe).forEach(r=>r.safeWhy.forEach(w=>{ const x=w.replace(/^BMKG: /,''), j=/^peringatan/.test(x)?'peringatan':/petir/.test(x)?'petir':x.split(' ')[0]; if(!m[j]||ang(x)>ang(m[j])) m[j]=x; }));
+  return {safe,why:Object.values(m).sort((a,b)=>/^peringatan/.test(b)-/^peringatan/.test(a))};
+}
+const jamOff=ms=>jam(ms+kalOff());
+function kalKartu(sel){
+  const today=kalToday(), W=kalWaktu(sel), S=kalInfo(sel), now=Date.now();
+  if(!st.spot) return '<section class="wl"><h1>Pilih titik mancing</h1><p class="wl-k">Jam fajar, senja, dan pasang surut dihitung untuk titik itu.</p><button type="button" class="wl-b" data-go="seting">Pilih titik</button></section>';
+  const isi=W.map(w=>{ const lewat=w.b<now, r=lewat?null:kalAman(w), b=r&&r.safe!=='aman';
+    return '<div class="wl-w'+(lewat?' wl-lewat':'')+'"><b class="num">'+jamOff(w.a)+'</b><span class="wl-s">sampai '+jamOff(w.b)+(lewat?' · sudah lewat':'')+'</span><span class="wl-k">'+w.nama+ARUS(w.arus)+'</span>'
+      +(b?'<span class="wl-a wl-'+r.safe+'">'+(r.safe==='bahaya'?'Bahaya, jangan melaut':'Waspada')+': '+esc(r.why.slice(0,2).join(', '))+'</span>':'')+'</div>'; }).join('');
+  return '<section class="wl" aria-live="polite"><div class="wl-h"><h1>'+(sel===today?'Hari ini, ':'')+esc(HARI[new Date(sel+'T00:00:00Z').getUTCDay()]+' '+tglPendek(sel).slice(4))+'</h1><span class="wl-k">'+esc(S.utama||S.ph.name)+'</span></div>'
+    +'<p class="wl-k">'+(W.length&&W.every(w=>w.arus===0)?'Arus lemah hari ini. Fajar dan senja tetap paling layak dicoba':'Waktu yang layak dicoba')+'</p><div class="wl-g">'+isi+'</div></section>';
 }
 function kalHtml(){
   const today=kalToday(), sel=st.sel||today;
   if(kal.y==null){ const d=new Date(sel+'T00:00:00Z'); kal.y=d.getUTCFullYear(); kal.m=d.getUTCMonth(); }
   const y=kal.y, m=kal.m, n=new Date(Date.UTC(y,m+1,0)).getUTCDate(), lead=(new Date(Date.UTC(y,m,1)).getUTCDay()+6)%7;
   const curMonth=y===+today.slice(0,4)&&m===+today.slice(5,7)-1;
-  let cells='';
-  for(let i=0;i<lead;i++) cells+='<span class="kal-c kal-x" aria-hidden="true"></span>';
+  let cells='', tanpa=0;
+  for(let i=0;i<lead;i++) cells+='<span aria-hidden="true"></span>';
   for(let d=1;d<=n;d++){
-    const key=y+'-'+pad(m+1)+'-'+pad(d), I=kalInfo(key), now=key===today, on=key===sel, Q=KAL_Q[I.q];
-    const lbl=HARI[new Date(key+'T00:00:00Z').getUTCDay()]+' '+d+' '+KAL_BLN[m]+': '+(I.utama||I.ph.name)+', cahaya '+Math.round(I.ph.illum*100)+'%, '
-      +(I.src==='skor'?'skor aktivitas '+n1(I.score)+' ('+Q[0].toLowerCase()+')':'perkiraan fase bulan '+Q[0].toLowerCase())+(now?', hari ini':'');
-    cells+='<button class="kal-c'+(now?' kal-now':'')+(on?' kal-on':'')+(I.utama?' kal-key':'')+(key<today?' kal-past':'')+'" data-kal="'+key+'" aria-pressed="'+on+'"'+(now?' aria-current="date"':'')+' aria-label="'+esc(lbl)+'" title="'+esc(lbl)+'">'
-      +kalMoon(I,22)+'<span class="kal-d num">'+d+'</span><i class="kal-q'+(I.src==='bulan'?' kal-q2':'')+'" style="--q:'+Q[1]+'"></i></button>';
+    const key=y+'-'+pad(m+1)+'-'+pad(d), I=kalInfo(key), now=key===today, on=key===sel, ada=kalAdaPasut(key), W=ada?kalWaktu(key):[], kuat=W.length===2&&W.every(w=>w.arus); if(!ada) tanpa++;
+    const lbl=HARI[new Date(key+'T00:00:00Z').getUTCDay()]+' '+d+' '+KAL_BLN[m]+': '+(I.utama||I.ph.name)+', cahaya '+Math.round(I.ph.illum*100)+'%'+(kuat?', arus kuat saat fajar dan senja':'')+(now?', hari ini':'');
+    cells+='<button class="kal-c'+(now?' kal-now':'')+(on?' kal-on':'')+(key<today?' kal-past':'')+'" data-kal="'+key+'" aria-pressed="'+on+'"'+(now?' aria-current="date"':'')+' aria-label="'+esc(lbl)+'"><span class="kal-d">'+d+'</span>'+kalMoon(I,22)+'<i class="kal-q'+(kuat?' kal-kuat':'')+'"></i></button>';
   }
-  for(let i=(7-(lead+n)%7)%7;i>0;i--) cells+='<span class="kal-c kal-x" aria-hidden="true"></span>';
-  /* Satu baris rincian tanggal terpilih, plus catatan hanya bila sebagian data tidak tersedia */
-  const S=kalInfo(sel), A=kalAvail(sel), SQ=KAL_Q[S.q];
-  const miss=[['pasut','pasang surut'],['ikan','aktivitas'],['cuaca','cuaca'],['peta','data laut Peta']].filter(x=>!A[x[0]]).map(x=>x[1]);
-  const det='<div class="kal-det" aria-live="polite">'+kalMoon(S,36)
-    +'<p><b>'+esc(tglPanjang(sel))+'</b>'+(sel===today?' <span class="kal-tag">Hari ini</span>':'')
-    +'<br><span class="muted">'+esc(S.utama||S.ph.name)+' · cahaya '+Math.round(S.ph.illum*100)+'%</span></p>'
-    +'<p class="kal-sk"><span class="num">'+(S.src==='skor'?n1(S.score):'–')+'</span><span><i class="kal-q'+(S.src==='bulan'?' kal-q2':'')+'" style="--q:'+SQ[1]+'"></i>'+(S.src==='skor'?SQ[0]:'perkiraan: '+SQ[0].toLowerCase())+'</span></p></div>'
-    +(miss.length?'<p class="kal-note">Belum ada data '+miss.join(', ')+' untuk tanggal ini'+(!A.pasut&&ps.day&&ps.day!==sel?'; grafik di bawah tetap '+esc(tglPendek(ps.day)):'')+'.</p>':'');
-  return '<section class="kal" aria-labelledby="kal-h">'
-    +'<div class="kal-head"><button class="kal-nav" data-act="kal-prev" aria-label="Bulan sebelumnya">‹</button>'
-    +'<h2 id="kal-h">'+KAL_BLN[m]+' '+y+'</h2>'
+  const mt=musimTuna(st.spot,sel);
+  return kalKartu(sel)+'<section class="kal" aria-labelledby="kal-h">'
+    +'<div class="kal-head"><h2 id="kal-h">'+KAL_BLN[m]+' '+y+'</h2>'
     +(sel===today&&curMonth?'':'<button class="kal-tdy" data-act="kal-today">Hari ini</button>')
-    +'<button class="kal-nav" data-act="kal-next" aria-label="Bulan berikutnya">›</button></div>'
+    +'<button class="kal-nav" data-act="kal-prev" aria-label="Bulan sebelumnya">‹</button><button class="kal-nav" data-act="kal-next" aria-label="Bulan berikutnya">›</button></div>'
     +'<div class="kal-g kal-wd" aria-hidden="true"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>'
     +'<div class="kal-g" role="group" aria-label="Pilih tanggal, '+KAL_BLN[m]+' '+y+'">'+cells+'</div>'
-    +'<p class="kal-leg"><span><i class="kal-q" style="--q:#1F5C3D"></i>Sangat aktif</span><span><i class="kal-q" style="--q:#D9A441"></i>Aktif</span><span><i class="kal-q" style="--q:#EE4129"></i>Tidak aktif</span><span><i class="kal-q kal-q2" style="--q:#5A665C"></i>dari fase bulan</span></p>'
-    +det+'</section>';
+    +'<p class="kal-leg"><i class="kal-q kal-kuat"></i><span>Arus kuat saat fajar dan senja'+(st.spot&&tanpa?(psSiap()?' (dihitung sampai '+esc(tglPendek(kalAdd(today,PS_DAYS-1)).slice(4))+')':ps.loading?' (sedang dihitung…)':' (belum bisa dihitung)'):'')+'</span></p>'
+    +(ps.error&&!psSiap()?'<p class="sm warn-t" role="alert">'+esc(ps.error)+' <button data-act="ps-retry">Coba lagi</button></p>':'')
+    +(mt?'<p class="kal-musim"><b>Musim tuna sirip kuning: '+mt+'.</b> '+(mt==='rendah'?'Biasanya naik lagi mulai Mei.':'Biasanya sampai Oktober.')+'</p>':'')+'</section>';
 }
-function renderKalender(){ const el=$('#kal'); if(el) el.innerHTML=kalHtml(); }
-/* src: 'kal' (kalender), 'ps' (tombol/geser grafik pasang surut), 'ikan' (chip/baris Aktivitas) */
+function renderKalender(){ const el=$('#kalender'); if(el&&st.tab==='kal') el.innerHTML=kalHtml(); }
+/* src: 'kal' (kalender) atau 'ps' (menu Pasang surut) */
 function pilihTanggal(key,src){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
   st.sel=key; cw.sel=key;
-  const d=new Date(key+'T00:00:00Z'); kal.y=d.getUTCFullYear(); kal.m=d.getUTCMonth();
-  const A=kalAvail(key);
-  if(A.ikan){ st.day=key; if(src==='kal') st.view='jam'; }
-  if(A.peta){ const k=kalDiff(key,kalToday()); if(pm.map) setCmDay(k); else pm.cmDay=k; }
-  if(src!=='ps'&&A.pasut&&ps.fit&&ps.d0&&$('#ps-info')) psGoDay(key);
-  renderKalender();
-  if(st.tab==='ikan'&&src!=='ikan') renderData();
-  if(st.tab==='cuaca'&&cw.data) renderCuaca();
+  const d=new Date(key+'T00:00:00Z'), k=kalDiff(key,kalToday()); kal.y=d.getUTCFullYear(); kal.m=d.getUTCMonth();
+  if(k>=0&&k<=9){ if(pm.map) setCmDay(k); else pm.cmDay=k; }
+  if(src!=='ps'&&k>=0&&k<PS_DAYS) ps.day=key;
+  const f=document.activeElement&&document.activeElement.dataset.kal; renderKalender(); if(f){ const b=$('[data-kal="'+f+'"]'); if(b) b.focus({preventScroll:true}); }
 }
 function kalFromPs(day){ if(st.sel!==day) pilihTanggal(day,'ps'); }
 
-const TABS=['pasut','ikan','cuaca','peta','seting'], PANEL={ikan:'data',pasut:'pasut',cuaca:'cuaca',peta:'peta',seting:'seting'};
-function showTab(t){
-  if(!TABS.includes(t)) t='pasut';
-  st.tab=t; store.set('tab',t);
-  document.querySelectorAll('[role="tab"]').forEach(b=>{ const on=b.dataset.tab===t; b.setAttribute('aria-selected',on); b.tabIndex=on?0:-1; });
-  TABS.forEach(k=>{ $('#'+PANEL[k]).hidden=k!==t; });
+/* Tiga menu utama. Halaman lain dibuka dari kepala halaman atau Pengaturan, dan selalu punya tombol kembali. */
+const TABS=['kal','pasut','peta'], SUB=['cuaca','seting','ikan'], PANEL={kal:'kalender',pasut:'pasut',peta:'peta',cuaca:'cuaca',seting:'seting',ikan:'data'};
+function showTab(t,diam){
+  if(!TABS.includes(t)&&!SUB.includes(t)) t='kal';
+  const sub=SUB.includes(t), dariSub=SUB.includes(st.tab), ganti=t!==st.tab;
+  if(!sub) st.utama=t;
+  st.tab=t;
+  /* tombol kembali HP menutup halaman lain dulu, bukan keluar dari aplikasi */
+  if(!diam&&sub&&!dariSub){ try{ history.pushState({sub:1},''); }catch(_){} }
+  document.querySelectorAll('[role="tab"]').forEach(b=>{ const on=b.dataset.tab===t; b.setAttribute('aria-selected',on); b.tabIndex=on||(sub&&b.dataset.tab===st.utama)?0:-1; });
+  Object.keys(PANEL).forEach(k=>{ $('#'+PANEL[k]).hidden=k!==t; });
+  $('#bm-bar').hidden=t==='cuaca';
+  if(t==='kal') renderKalender();
   if(t==='ikan') renderData();
   if(t==='cuaca'){ const p=wxPoint(), key=p?'cuaca:'+p.la.toFixed(3)+','+p.lo.toFixed(3):null; if(!cw.data||cw.key!==key) loadCuaca(); else renderCuaca(); }
   if(t==='pasut'){ if(st.spot&&ps.key!=='pasut:'+st.spot.id) loadPasut(); else renderPasut(); }
   if(t==='peta') renderPeta();
+  if(ganti) window.scrollTo(0,0);
 }
+function tutupSub(){ if(history.state&&history.state.sub) history.back(); else showTab(st.utama||'kal'); }
+window.addEventListener('popstate',()=>{ if(SUB.includes(st.tab)) showTab(st.utama||'kal',true); });
 /* ---------- Peristiwa ---------- */
 document.addEventListener('click',e=>{
   const tb=e.target.closest('[role="tab"]'); if(tb){ showTab(tb.dataset.tab); return; }
   const go=e.target.closest('[data-go]'); if(go){ showTab(go.dataset.go); return; }
-  const pst=e.target.closest('[data-psstep]'); if(pst){ const i=Math.round((Date.parse(ps.day+'T00:00:00Z')-ps.d0)/DAY)+(+pst.dataset.psstep); if(i>=0&&i<PS_DAYS) psGoDay(new Date(ps.d0+i*DAY).toISOString().slice(0,10)); return; }
+  const pd=e.target.closest('[data-psday]'); if(pd){ psGoDay(pd.dataset.psday); return; }
   const kd=e.target.closest('[data-kal]'); if(kd){ pilihTanggal(kd.dataset.kal,'kal'); return; }
-  const d=e.target.closest('[data-day]'); if(d){ st.day=d.dataset.day; pilihTanggal(d.dataset.day,'ikan'); renderData(); return; }
-  const o=e.target.closest('[data-open]'); if(o){ openDay(o.dataset.open); return; }
   const td=e.target.closest('[data-tkdel]'); if(td){ tkDel(td.dataset.tkdel); return; }
   const b=e.target.closest('[data-act]'); if(!b) return;
-  if(b.dataset.act==='harian'){ st.view='hari'; renderData(); return; }
+  if(b.dataset.act==='kembali'){ tutupSub(); return; }
+  if(b.dataset.act==='lapis'){ setCm(b.dataset.cm); return; }
   if(b.dataset.act==='retry') load(true);
   if(b.dataset.act==='wx-retry'){ loadCuaca(true); if(st.spot) loadExtras(st.spot,true); }
   if(b.dataset.act==='bm-retry'&&st.spot){ b.disabled=true; loadExtras(st.spot,true); }
@@ -3839,28 +3620,24 @@ document.addEventListener('click',e=>{
   if(b.dataset.act==='peta-pusat'&&pm.map&&st.spot) pm.map.setView([st.spot.la,st.spot.lo],Math.max(pm.map.getZoom(),11));
   if(b.dataset.act==='peta-saya'&&pm.map&&st.gps) pm.map.setView([st.gps.lat,st.gps.lon],Math.max(pm.map.getZoom(),11));
   if(b.dataset.act==='kal-prev'||b.dataset.act==='kal-next'){ const dm=b.dataset.act==='kal-prev'?-1:1, x=new Date(Date.UTC(kal.y,kal.m+dm,1)); kal.y=x.getUTCFullYear(); kal.m=x.getUTCMonth(); renderKalender(); const f=$('[data-act='+b.dataset.act+']'); if(f) f.focus(); return; }
-  if(b.dataset.act==='kal-today'){ pilihTanggal(kalToday(),'kal'); const f=$('#kal [aria-current=date]'); if(f) f.focus(); return; }
-  if(b.dataset.act==='csv') csv();
+  if(b.dataset.act==='kal-today'){ pilihTanggal(kalToday(),'kal'); const f=$('#kalender [aria-current=date]'); if(f) f.focus(); return; }
   if(b.dataset.act==='siap') siapMelaut();
   if(b.dataset.act==='sheet') sheetOpen();
   if(b.dataset.act==='tk-baru'){ st.tkForm=true; renderData(); const f=$('#tk-form'); if(f){ f.scrollIntoView({block:'start'}); const i=f.querySelector('[name=ikan]'); if(i) i.focus(); } }
   if(b.dataset.act==='tk-batal'){ st.tkForm=false; renderData(); }
   if(b.dataset.act==='tk-csv') tkCsv();
 });
-document.addEventListener('keydown',e=>{ if(e.target.getAttribute&&e.target.getAttribute('role')==='tab'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){ const i=TABS.indexOf(st.tab), n=TABS[(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length]; showTab(n); $('#tab-'+n).focus(); e.preventDefault(); return; }
-   const o=e.target.closest&&e.target.closest('[data-open]'); if(o&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); openDay(o.dataset.open); } });
+document.addEventListener('keydown',e=>{ if(e.target.getAttribute&&e.target.getAttribute('role')==='tab'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){ const i=TABS.indexOf(e.target.dataset.tab), n=TABS[(i+(e.key==='ArrowRight'?1:TABS.length-1))%TABS.length]; showTab(n); $('#tab-'+n).focus(); e.preventDefault(); } });
 document.addEventListener('change',e=>{
-  if(e.target.id==='only-act'){ st.onlyActive=e.target.checked; renderData(); }
   if(e.target.id==='spot-sel'){ const s=SPOTS.find(x=>x.id===e.target.value); if(s) chooseSpot(s); }
   if(e.target.id==='cm-sel') setCm(e.target.value);
   if(e.target.id==='pulih-file'){ const f=e.target.files&&e.target.files[0]; e.target.value=''; if(f) cadangPulih(f); }
 });
-document.addEventListener('toggle',e=>{ if(e.target&&e.target.id==='ch-more'){ st.fxOpen=e.target.open; if(e.target.open) charts.forEach(c=>{ try{ c.resize(); }catch(_){} }); } },true);
 document.addEventListener('input',e=>{ if(e.target.id==='cm-day') setCmDay(e.target.value); });
 document.addEventListener('submit',e=>{ if(e.target.id==='tk-form'){ e.preventDefault(); tkSave(e.target); } });
 function chooseSpot(s){
-  st.spot=s; st.manual=!(st.auto&&st.auto.spot.id===s.id); store.set('pilihan',st.manual?s.id:null); st.rows=null; st.day=null; st.view='hari';
-  renderLoc(); load(); if(st.tab==='cuaca') loadCuaca(); if(st.tab==='pasut') loadPasut(); refreshPeta(true);
+  st.spot=s; st.manual=!(st.auto&&st.auto.spot.id===s.id); store.set('pilihan',st.manual?s.id:null); st.rows=st.all=st.daily=null;
+  renderLoc(); bmUpdate(); renderKalender(); load(); loadPasut(); if(st.tab==='cuaca') loadCuaca(); if(st.tab==='ikan') renderData(); refreshPeta(true);
 }
 $('#btn-gps').addEventListener('click',()=>{ st.manual=false; store.set('pilihan',null); locate(); });
 
@@ -3869,8 +3646,7 @@ const saved=store.get('pilihan'), lastGps=store.get('gps');
 if(saved){ const s=SPOTS.find(x=>x.id===saved); if(s){ st.spot=s; st.manual=true; } }
 if(lastGps&&isFinite(lastGps.lat)){ st.gps=lastGps; st.auto=pickSpot(SPOTS,lastGps.lat,lastGps.lon); if(!st.spot) st.spot=st.auto.spot; }
 st.sel=kalToday();
-renderLoc(); renderData(); if(st.spot) load();
-showTab('pasut');
+renderLoc(); bmUpdate(); showTab('kal'); if(st.spot){ load(); loadPasut(); }
 locate();
 })();
 </script>

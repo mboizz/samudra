@@ -3,7 +3,7 @@ const TAG=s=>'<span class="tag '+SAFE[s][1]+'">'+SAFE[s][0]+'</span>';
 /* ---------- Jam berangkat ---------- */
 const brSet=()=>Object.assign({km:10,lama:6,ke:''},store.get('berangkat')||{});
 const durTxt=h=>{ const m=Math.round(h*60); return m<60?m+' mnt':Math.floor(m/60)+' j'+(m%60?' '+(m%60)+' mnt':''); };
-function brHari(){ const D=(st.daily||[]).map(r=>r.day); return st.sel&&D.includes(st.sel)?st.sel:D.includes(st.day)?st.day:D[0]; }
+function brHari(){ const D=(st.daily||[]).map(r=>r.day), t=kalToday(); return st.sel&&D.includes(st.sel)?st.sel:D.includes(t)?t:D[0]; }
 function brTujuan(){ const S=brSet(), t=S.ke&&nvSaved().find(x=>x.id===S.ke), d=nvDermaga(); return t&&d?{km:haversineKm(d.lat,d.lon,t.lat,t.lon),n:t.n}:{km:S.km,n:null}; }
 function brHasil(){
   const S=brSet(), T=brTujuan(), v=nvSet().speed, day=brHari(); if(!day||!st.all) return '';
@@ -11,8 +11,8 @@ function brHasil(){
   let h='<p class="sm"><b>'+esc(tglPanjang(day))+'</b> · '+(T.n?esc(T.n)+' ':'')+'±'+fx1(T.km,T.km<10?1:0)+' km, perjalanan '+durTxt(T.km/v)+' sekali jalan pada '+v+' km/jam</p>';
   if(T.km/v>10) return h+'<p class="nv-bad">Perjalanan lebih dari 10 jam sekali jalan. Periksa jarak atau kecepatan perahu di Pengaturan.</p>';
   if(!R.pilih.length) return h+(R.bahaya?'<p class="nv-bad"><b>Tidak ada jam berangkat yang disarankan.</b> Semua pilihan melewati jam berstatus Bahaya'+(R.kurang?' atau tanpa data lengkap':'')+'.</p>':'<p class="sm">Tidak ada pilihan yang bisa dihitung: data prakiraan tidak mencakup seluruh perjalanan, atau harinya sudah lewat.</p>');
-  h+='<ol class="br-l">'+R.pilih.map((x,i)=>'<li class="'+(i?'':'br-1')+'"><div class="br-j"><b class="num">'+jam(x.t)+'</b>'+TAG(x.safe)+'</div><p class="sm">Memancing '+jam(x.a)+'–'+jam(x.b)+' · tiba kembali '+jam(x.pulang)+(x.pulangHari?' (besok)':'')+'</p><p class="xs muted">Skor ikan rata-rata '+n1(x.skor)+', '+x.aktif+' jam aktif · angin maks '+n0(x.angin)+' kn · gelombang maks '+(x.gel==null?'tidak diketahui':n1(x.gel)+' m')+(x.hujan>=2?' · hujan maks '+n1(x.hujan)+' mm/jam':'')+'</p>'+(x.gelap.length?'<p class="xs br-g">Gelap saat '+x.gelap.join(' dan ')+'.</p>':'')+(x.petir?'<p class="sm warn-t b">⚠ Ada kemungkinan hujan petir selama melaut.</p>':'')+(x.why.length?'<p class="xs warn-t">Waspada: '+esc(x.why.join(', '))+'</p>':'')+'</li>').join('')+'</ol>';
-  return h+(R.bahaya?'<p class="xs warn-t">'+R.bahaya+' jam berangkat lain dilewati karena ada jam berstatus Bahaya.</p>':'')+'<p class="xs muted">Diurutkan dari keamanan, lalu skor ikan dan terang-gelapnya perjalanan. Cuaca dihitung di titik terpilih, bukan di sepanjang rute. Tetap cek peringatan BMKG sebelum berangkat.</p>';
+  h+='<ol class="br-l">'+R.pilih.map((x,i)=>'<li class="'+(i?'':'br-1')+'"><div class="br-j"><b class="num">'+jam(x.t)+'</b>'+TAG(x.safe)+'</div><p class="sm">Memancing '+jam(x.a)+'–'+jam(x.b)+' · tiba kembali '+jam(x.pulang)+(x.pulangHari?' (besok)':'')+'</p><p class="xs muted">'+(x.aktif?'Mendapat '+x.aktif+' jam fajar atau senja':'Di luar fajar dan senja')+' · angin maks '+n0(x.angin)+' kn · gelombang maks '+(x.gel==null?'tidak diketahui':n1(x.gel)+' m')+(x.hujan>=2?' · hujan maks '+n1(x.hujan)+' mm/jam':'')+'</p>'+(x.gelap.length?'<p class="xs br-g">Gelap saat '+x.gelap.join(' dan ')+'.</p>':'')+(x.petir?'<p class="sm warn-t b">⚠ Ada kemungkinan hujan petir selama melaut.</p>':'')+(x.why.length?'<p class="xs warn-t">Waspada: '+esc(x.why.join(', '))+'</p>':'')+'</li>').join('')+'</ol>';
+  return h+(R.bahaya?'<p class="xs warn-t">'+R.bahaya+' jam berangkat lain dilewati karena ada jam berstatus Bahaya.</p>':'')+'<p class="xs muted">Diurutkan dari keamanan, lalu banyaknya jam fajar/senja dan arus pasang surut, lalu terang-gelapnya perjalanan. Cuaca dihitung di titik terpilih, bukan di sepanjang rute. Tetap cek peringatan BMKG sebelum berangkat.</p>';
 }
 function brHtml(){
   const S=brSet(), T=nvSaved();
@@ -49,16 +49,16 @@ async function bdMuat(){
 }
 function bdTabel(H,day){
   const ada=H.filter(x=>x.d), rk={aman:0,waspada:1,bahaya:2}, dm0=nv.pos||(st.gps&&isFinite(st.gps.lat)?st.gps:null);
-  const boleh=ada.filter(x=>x.d.safe!=='bahaya').sort((a,b)=>rk[a.d.safe]-rk[b.d.safe]||b.d.score-a.d.score||b.d.activeHours-a.d.activeHours), top=boleh[0];
+  const boleh=ada.filter(x=>x.d.safe!=='bahaya').sort((a,b)=>rk[a.d.safe]-rk[b.d.safe]||(a.d.wave==null?99:a.d.wave)-(b.d.wave==null?99:b.d.wave)||a.d.wind-b.d.wind), top=boleh[0];
   const urut=boleh.concat(ada.filter(x=>x.d.safe==='bahaya'),H.filter(x=>!x.d));
   let h='<p class="sm"><b>'+esc(tglPanjang(day))+'</b></p>';
-  if(ada.length>1) h+=top?'<p class="nv-ok">Paling menjanjikan: '+esc(top.sp.n)+'</p>':'<p class="nv-bad">Semua titik berstatus Bahaya pada tanggal ini.</p>';
+  if(ada.length>1) h+=top?'<p class="nv-ok">Paling tenang: '+esc(top.sp.n)+'</p>':'<p class="nv-bad">Semua titik berstatus Bahaya pada tanggal ini.</p>';
   h+='<ul class="bd-l">'+urut.map(x=>{ const s=x.sp, d=x.d, km=dm0?haversineKm(dm0.lat,dm0.lon,s.la,s.lo):null, act='<button type="button" class="tk-del" data-act="bd-hapus" data-id="'+esc(s.id)+'" aria-label="Hapus '+esc(s.n)+' dari perbandingan">✕</button>';
     if(!d) return '<li><div class="br-j"><b>'+esc(s.n)+'</b>'+act+'</div><p class="sm warn-t">'+(x.err?'Data tidak bisa diambil.':'Tidak ada data untuk tanggal ini.')+'</p></li>';
-    return '<li><div class="br-j"><b>'+esc(s.n)+'</b>'+act+'</div><div class="bd-s">'+TAG(d.safe)+'<span>Skor maks <b class="num">'+n1(d.score)+'</b></span><span><b class="num">'+d.activeHours+'</b> jam aktif</span></div>'
+    return '<li><div class="br-j"><b>'+esc(s.n)+'</b>'+act+'</div><div class="bd-s">'+TAG(d.safe)+'<span>Laju air terkuat <b class="num">'+(d.rate==null?'–':Math.round(d.rate*100)+' cm/jam')+'</b></span></div>'
       +'<dl class="bd-k"><div><dt>Gelombang</dt><dd>'+(d.wave==null?'–':n1(d.wave)+' m')+'</dd></div><div><dt>Angin</dt><dd>'+n0(d.wind)+' kn</dd></div><div><dt>Hujan</dt><dd>'+n1(d.rain)+' mm</dd></div><div><dt>Dari Anda</dt><dd>'+(km==null?'–':Math.round(km)+' km')+'</dd></div></dl>'
-      +'<p class="xs muted">'+(d.win.length?'Jam aktif '+d.win.map(w=>jam(w.start)+'–'+jam(w.end)).join(', '):'Tidak ada jam aktif')+(Date.now()-x.c.t>10800000?' · data tersimpan '+umur(x.c.t)+' lalu':'')+'</p></li>'; }).join('')+'</ul>';
-  return h+'<p class="xs muted">Diurutkan dari keamanan, lalu skor. Angka gelombang, angin, dan hujan adalah nilai sehari penuh. “Dari Anda” adalah jarak lurus, bukan jarak tempuh.</p>';
+      +'<p class="xs muted">Matahari terbit '+(d.sunrise?jam(d.sunrise):'–')+', terbenam '+(d.sunset?jam(d.sunset):'–')+(Date.now()-x.c.t>10800000?' · data tersimpan '+umur(x.c.t)+' lalu':'')+'</p></li>'; }).join('')+'</ul>';
+  return h+'<p class="xs muted">Diurutkan dari keamanan, lalu gelombang terendah. Angka gelombang, angin, dan hujan adalah nilai sehari penuh. “Dari Anda” adalah jarak lurus, bukan jarak tempuh.</p>';
 }
 function bdHtml(){
   const P=bdPilih(), prov={}; SPOTS.forEach(s=>(prov[s.p]=prov[s.p]||[]).push(s)); const o=(v,n)=>P.includes(v)?'':'<option value="'+esc(v)+'">'+esc(n)+'</option>', T=nvSaved();

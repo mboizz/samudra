@@ -16,7 +16,7 @@ for(const [w,h] of [[390,844],[1280,900]]){
    const cb=new URL(u).searchParams.get('.jsonp'); req.push('jsonp'); r.fulfill({status:200,contentType:'application/javascript',body:cb+'('+JSN+');'}); });
  await ctx.route(/fonts\.|openstreetmap/,r=>r.abort());
  const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|net::/.test(m.text()))errs.push(m.text());});
- await p.goto(url+'#uji'); await p.waitForSelector('#ps-chart');
+ await p.goto(url+'#uji'); await p.waitForSelector('.wl .num');
  await p.click('#tab-peta'); await p.waitForFunction(()=>/Kontur ETOPO/.test(document.querySelector('#peta-kt').textContent),null,{timeout:15000});
  await p.waitForTimeout(400);
  const info=await p.evaluate(()=>({paths:document.querySelectorAll('.leaflet-overlay-pane path').length, labels:[...document.querySelectorAll('.kt-lab span')].map(s=>s.textContent), img:!!document.querySelector('img.kt-fill'), status:document.querySelector('#peta-kt').textContent}));
@@ -39,6 +39,6 @@ for(const [w,h] of [[390,844],[1280,900]]){
  await p.click('#btn-prof'); console.log('  hapus profil: panel tersembunyi',await p.$eval('#peta-prof',e=>e.hidden),'| tombol',await p.textContent('#btn-prof'));
  await p.evaluate(()=>{window.__pm.map.setZoom(7,{animate:false});}); await p.waitForTimeout(700);
  console.log('  zoom 7:',await p.textContent('#peta-kt'));
- await p.click('details.legend-d summary'); console.log('  legenda baris',await p.$$eval('.kt-lines li',l=>l.length));
+ console.log('  legenda baris',await p.$$eval('.kt-lines li',l=>l.length));
  console.log('  lebar halaman',await p.evaluate(()=>document.documentElement.scrollWidth),'| ERRORS',errs.length?errs:'none'); await ctx.close();}
 await b.close();})();

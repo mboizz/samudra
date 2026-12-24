@@ -1,6 +1,6 @@
 // Uji tombol layar penuh peta: Fullscreen API dan cadangan CSS (Safari iPhone), panel bawah berisi kontrol peta.
 const {chromium}=require('playwright'); const fs=require('fs'); const url=process.argv[2];
-const ORDER=['peta-box','peta-cond','peta-kt','peta-gaya-g','cm-sel-g','cm-time','cm-leg','btn-prof','peta-prof'];
+const ORDER=['cm-leg','peta-tengah','peta-cond','nav-card','cm-sel-g','cm-time','peta-gaya-g','btn-prof','peta-prof','peta-kt'];
 async function run(b,fallback){
   const ctx=await b.newContext({viewport:{width:390,height:844},geolocation:{latitude:-7.949,longitude:112.63},permissions:['geolocation']});
   await ctx.route(/open-meteo|wmts\.marine|\/api\/|coastwatch|wms\.gebco|openstreetmap|opentopodata|fonts\./,r=>{ const u=r.request().url();
@@ -9,9 +9,9 @@ async function run(b,fallback){
     return r.abort(); });
   if(fallback) await ctx.addInitScript(()=>{ Element.prototype.requestFullscreen=undefined; Element.prototype.webkitRequestFullscreen=undefined; });
   const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
-  await p.goto(url+'#uji'); await p.waitForSelector('#ps-chart'); await p.click('#tab-peta'); await p.waitForSelector('#peta-fs');
+  await p.goto(url+'#uji'); await p.waitForSelector('.wl .num'); await p.click('#tab-peta'); await p.waitForSelector('#peta-fs');
   const sz=()=>p.evaluate(O=>{ const m=window.__pm.map, box=document.querySelector('#peta-box'), r=document.querySelector('#peta-map').getBoundingClientRect(), br=box.getBoundingClientRect(), sh=document.querySelector('#peta-sheet');
-    const card=document.querySelector('.map-card'), all=[...card.querySelectorAll('[id]')].map(e=>e.id).filter(i=>O.includes(i));
+    const card=document.querySelector('#peta'), all=[...card.querySelectorAll('[id]')].map(e=>e.id).filter(i=>O.includes(i));
     return {box:Math.round(br.left)+','+Math.round(br.top)+' '+Math.round(br.width)+'x'+Math.round(br.height),map:Math.round(r.width)+'x'+Math.round(r.height),leaf:m.getSize().x+'x'+m.getSize().y,native:!!document.fullscreenElement,css:box.classList.contains('peta-fs'),
       sheet:!sh.hidden,inSheet:document.querySelectorAll('#sheet-body > [id]').length,order:all.join(',')===O.join(','),btn:document.querySelector('#peta-fs').getAttribute('aria-label'),scroll:getComputedStyle(document.body).overflow}; },ORDER);
   const a=await sz(); await p.click('#peta-fs'); await p.waitForTimeout(600); const f=await sz();

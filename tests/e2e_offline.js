@@ -9,7 +9,7 @@ for(const [w,h] of [[390,844],[1280,900]]){
  await ctx.route(/open-meteo\.com/,r=>{const u=r.request().url(); const body=u.includes('air-quality')?JSON.stringify(aq):u.startsWith('https://api.open-meteo.com')&&u.includes('forecast_days=16')?JSON.stringify(cuaca()):u.includes('past_days=92')?fs.readFileSync('tests/fixtures/sea108.json','utf8'):fs.readFileSync(u.includes('marine')?'tests/fixtures/mar.json':'tests/fixtures/wx.json','utf8'); r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body});});
  await ctx.route(/coastwatch|\/api\/|opentopodata|wms\.gebco|openstreetmap|fonts\./,r=>{net.push(new URL(r.request().url()).host+new URL(r.request().url()).pathname.slice(0,20)); r.abort();});
  const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|net::|Failed to load resource/.test(m.text()))errs.push(m.text());});
- await p.goto(url+'#uji'); await p.waitForSelector('#ps-chart'); await p.click('#tab-peta');
+ await p.goto(url+'#uji'); await p.waitForSelector('.wl .num'); await p.click('#tab-peta');
  await p.waitForFunction(()=>/Kontur offline Jawa Timur/.test(document.querySelector('#peta-kt').textContent),null,{timeout:20000});
  await p.waitForTimeout(400);
  const info=await p.evaluate(()=>({paths:document.querySelectorAll('.leaflet-overlay-pane path').length,labels:document.querySelectorAll('.kt-lab').length,status:document.querySelector('#peta-kt').textContent}));

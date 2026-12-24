@@ -46,22 +46,16 @@ function erd(u,v){ const q=decodeURIComponent(u.split('?')[1]); const nums=[...q
  await ctx.route(/coastwatch\.pfeg\.noaa\.gov\/erddap\/griddap\/ETOPO|\/api\/kontur|\/api\/kedalaman|opentopodata|wms\.gebco|openstreetmap|fonts\./,r=>r.abort());
  const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|net::|Failed to load resource/.test(m.text()))errs.push(m.text());});
  p.on('dialog',d=>d.accept());
- await p.goto(url+'#uji'); await p.waitForSelector('#ps-chart');
+ await p.goto(url+'#uji'); await p.waitForSelector('.wl .num');
  const site=url.startsWith('http');
- /* 1. Aktivitas */
- await p.click('#tab-ikan'); await p.waitForSelector('#data table');
- await p.waitForFunction(()=>/Saran kedalaman umpan/.test(document.querySelector('#data').innerText),null,{timeout:20000});
- const A=await p.evaluate(()=>{ const d=document.querySelector('#data'); return {bm:(d.querySelector('.bm')||{}).innerText, kol:[...d.querySelectorAll('thead th')].map(t=>t.textContent).includes('Klorofil'), chip:d.querySelectorAll('.fx[title^="Klorofil"]').length, umpan:(d.querySelector('.umpan')||{}).innerText, cm:(d.querySelector('.card h2')||{}).textContent, bmSafe:[...d.querySelectorAll('td .tag')].some(t=>t.textContent==='Bahaya')}; });
- console.log('AKTIVITAS kartu BMKG ada?',!!A.bm,'(harus false)'); console.log('  kolom klorofil',A.kol,'| chip',A.chip,'| bahaya dari BMKG',A.bmSafe); console.log('  umpan:',(A.umpan||'').replace(/\s+/g,' '));
- await p.screenshot({path:'/tmp/laut_akt.png',fullPage:false});
- await p.click('[data-open]'); await p.waitForSelector('#data .kd-row');
- const H=await p.evaluate(()=>({why:[...document.querySelectorAll('#data tbody tr.has-kd td:last-child')].map(t=>t.innerText).find(t=>/BMKG/.test(t))||'', kd:(document.querySelector('#data .kd')||{}).innerText}));
- console.log('  per jam keamanan:',H.why.replace(/\s+/g,' '),'| kondisi:',(H.kd||'').replace(/\s+/g,' '));
+ /* 1. Catatan dan rencana; kedalaman umpan di Peta */
+ await p.click('#tab-peta'); await p.waitForFunction(()=>/Saran kedalaman umpan/.test(document.querySelector('#peta-umpan').innerText),null,{timeout:20000}); console.log('PETA umpan:',(await p.innerText('#peta-umpan .umpan')).replace(/\s+/g,' ').slice(0,400));
+ await p.click('#tab-ikan'); await p.waitForSelector('#data #tk');
  /* 2. Catatan tangkapan */
  for(let i=0;i<5;i++){ await p.click('[data-act=tk-baru]'); await p.fill('#tk-form [name=ikan]',i%2?'Tongkol':'Tenggiri'); await p.fill('#tk-form [name=jml]',String(i+1)); await p.fill('#tk-form [name=dalam]','25');
    const v=await p.$eval('#tk-form [name=t]',e=>e.value); await p.$eval('#tk-form [name=t]',(e,k)=>{ const d=new Date(Date.parse(e.value+':00Z')+k*3600e3); e.value=d.toISOString().slice(0,16); },i); await p.click('#tk-form button[type=submit]'); }
- const TK=await p.evaluate(()=>({n:document.querySelectorAll('.tk-list li').length,pola:(document.querySelector('.tk-pola')||{}).innerText,store:JSON.parse(localStorage.getItem('samudra2:tangkapan')||'[]').filter(x=>x.snap).length,dia:document.body.innerText.includes('♦')}));
- console.log('TANGKAPAN daftar',TK.n,'| berdata',TK.store,'| tanda ♦',TK.dia,'| pola:',(TK.pola||'').replace(/\s+/g,' ').slice(0,300));
+ const TK=await p.evaluate(()=>({n:document.querySelectorAll('.tk-list li').length,pola:(document.querySelector('.tk-pola')||{}).innerText,store:JSON.parse(localStorage.getItem('samudra2:tangkapan')||'[]').filter(x=>x.snap).length}));
+ console.log('TANGKAPAN daftar',TK.n,'| berdata',TK.store,'| pola:',(TK.pola||'').replace(/\s+/g,' ').slice(0,300));
  await p.$eval('#tk',e=>e.scrollIntoView()); await p.screenshot({path:'/tmp/laut_tk.png'});
  await p.click('.tk-del'); console.log('  setelah hapus',await p.$$eval('.tk-list li',e=>e.length));
  /* 3. Cuaca */

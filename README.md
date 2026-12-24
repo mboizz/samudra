@@ -1,6 +1,6 @@
 # Samudra
 
-Aplikasi web satu berkas untuk memancing di laut Indonesia: pasang surut 30 hari, perkiraan aktivitas ikan per jam, cuaca, dan peta kontur bawah laut. Lokasi dipilih otomatis dari GPS ke titik mancing terdekat (dari Malang Raya: Pantai Sendang Biru), atau dipilih di menu Pengaturan.
+Aplikasi web satu berkas untuk memancing di laut Indonesia: kalender waktu yang layak dicoba, pasang surut 30 hari, dan peta kontur bawah laut. Lokasi dipilih otomatis dari GPS ke titik mancing terdekat (dari Malang Raya: Pantai Sendang Biru), atau dipilih lewat nama titik di kepala halaman.
 
 Situs: https://samudra-laut.pages.dev (Cloudflare Pages, terpasang otomatis dari branch `main`)
 
@@ -8,17 +8,21 @@ Situs: https://samudra-laut.pages.dev (Cloudflare Pages, terpasang otomatis dari
 
 | Menu | Isi |
 |---|---|
-| Kalender mancing | Paling atas: kalender bulanan (minggu mulai Senin) dengan bentuk bulan per hari, bingkai emas untuk fase utama, dan garis penilaian: skor harian Aktivitas untuk 7 hari yang ada datanya (Sangat aktif / Aktif / Tidak aktif), di luar itu perkiraan dari fase bulan (garis putus-putus). Tanggal terpilih awalnya hari ini; ketuk tanggal lain dan grafik pasang surut, Aktivitas (per jam), Cuaca (prakiraan tanggal itu), serta tanggal data laut di Peta ikut. Di bawahnya grafik pasang surut 30 hari yang bisa digeser (tombol ‹ › per hari), jam pasang dan surut, dan chip jam ikan aktif. Koreksi waktu per titik dari stasiun pasut IOC. |
-| Aktivitas | Skor 0–10 per jam dan per hari dari arus pasut, solunar, fase bulan, fajar/senja, tekanan udara, suhu air, angin/ombak, hujan, dan klorofil satelit (Copernicus). Grafik skor tampil di atas, sembilan grafik faktor dilipat di "Rincian faktor". Baris "Kondisi" menjelaskan alasannya (✓ pendukung, ✗ penghambat, ♦ mirip pola tangkapan Anda); grafik faktor diberi tanda ★ ☆ ✕. Status keamanan memakai penilaian yang lebih ketat antara model dan prakiraan BMKG. Saran kedalaman umpan dari profil suhu dan termoklin. Catatan tangkapan disimpan di perangkat, lengkap dengan kondisi saat itu dan ringkasan pola. |
-| Cuaca | Kartu peringatan resmi BMKG (perairan titik terpilih dan lepas pantai, cek silang gelombang), kondisi sekarang (angin, hembusan, hujan, UV), 24 jam, prakiraan tanggal yang dipilih di Kalender mancing (hingga 16 hari), dan kualitas udara satu baris. |
+| Kalender | Waktu yang layak dicoba pada tanggal terpilih (fajar dan senja, dipersempit ke jam arus pasang surut kuat), peringatan keamanan bila gelombang atau angin melewati batas, kalender fase bulan sebulan (minggu mulai Senin), garis merah untuk hari ketika arus kuat bertepatan dengan fajar dan senja, dan musim tuna sirip kuning untuk titik di selatan Jawa. |
+| Pasang surut | Satu kalimat keadaan air, grafik 30 hari yang bisa digeser dengan jam arus kuat serta fajar/senja, dan daftar jam pasang dan surut. Koreksi waktu per titik dari stasiun pasut IOC. |
 | Peta | Kontur kedalaman (isobath) dan relief dasar laut, ketuk titik laut untuk kedalaman dan kondisi air (Open-Meteo + Copernicus: klorofil, suhu per kedalaman, arus, gelombang, kedalaman umpan, cek silang gelombang antarsumber). Lapisan data laut Copernicus dengan penggeser tanggal (prakiraan 10 hari untuk arus, suhu, gelombang). Zona potensi ikan: gabungan front suhu, front dan kadar klorofil, tepi paparan/tubir, dan arus, dengan tanda Z1–Z3. Profil kedalaman A→B. Tombol layar penuh dengan panel bawah berisi pilihan data laut, gaya, legenda, dan kondisi air. Navigasi: tuju titik dari posisi GPS (arah, kompas magnetik WMM-2025, jarak km, perkiraan tiba, penyimpangan, alarm tiba, layar tetap menyala), cek daratan/perairan dangkal sepanjang rute dengan titik belok otomatis (A* di grid BATNAS), titik tersimpan, pulang ke dermaga, titik singgah, mode kompas, rekam jejak + GPX. |
-| Pengaturan | Pilih titik mancing atau pakai GPS. "Siapkan untuk melaut": simpan prakiraan, BMKG, Copernicus, dan ubin peta di sekitar titik agar terbuka tanpa sinyal. "Cadangan data": unduh dan pulihkan catatan tangkapan, titik, dan jejak lewat satu berkas JSON. |
+
+Di atas ketiga menu selalu ada nama titik, tombol SOS, dan satu baris status BMKG (hijau hanya bila status BMKG segar dan kondisi jam ini aman). Baris itu membuka halaman **BMKG dan cuaca**. Ikon pengaturan membuka titik mancing, **Catatan dan rencana** (catatan tangkapan, jam berangkat, bandingkan titik), "Siapkan untuk melaut", kontak darurat, dan cadangan data.
+
+### Cara waktu ditentukan
+
+Fajar: 45 menit sebelum sampai 60 menit sesudah matahari terbit. Senja: 60 menit sebelum sampai 30 menit sesudah terbenam. Bila arus pasang surut kuat (laju naik-turun air minimal 45% dari yang terkuat dalam 30 hari) berlangsung minimal 30 menit di dalamnya, jendela dipersempit ke bagian itu. Skor 0-10, jam solunar, dan tekanan udara dihapus karena bukti penelitiannya lemah. Aturan ini belum diuji untuk memancing di titik mana pun.
 
 ## Keselamatan dan rencana
 
 - **SOS** (tombol merah di atas dan di kartu Navigasi): posisi GPS terkini, telepon Basarnas 115, dan pesan siap kirim ke WhatsApp/SMS. Tidak terkirim otomatis dan perlu sinyal seluler. Posisi lebih dari 3 menit ditandai "posisi terakhir".
 - **Alarm jangkar** (menu Peta): sirene bila perahu bergeser melewati radius pada dua posisi berturut-turut, atau GPS hilang 90 detik. Hanya memantau selama layar menyala dan Samudra terbuka.
-- **Jam berangkat terbaik** dan **Bandingkan titik mancing** (menu Aktivitas): pilihan yang melewati jam Bahaya atau tanpa data dibuang; jam berpetir ditaruh di bawah.
+- **Jam berangkat terbaik** dan **Bandingkan titik mancing** (halaman Catatan dan rencana): pilihan yang melewati jam Bahaya atau tanpa data dibuang; jam berpetir ditaruh di bawah.
 - **Statistik umpan & jenis ikan** (Catatan tangkapan): hanya menghitung hasil yang dicatat, bukan tingkat keberhasilan.
 
 ## Peta offline Jawa Timur
@@ -34,7 +38,7 @@ Pemakaian:
 - **`samudra-offline-jatim.html`:** versi satu berkas dengan grid tertanam. Bisa disimpan di HP dan dibuka tanpa internet.
 - **MBTiles untuk Locus Map dan aplikasi peta lain:** `python3 tools/mbtiles_jatim.py data/batimetri-jatim.bin batimetri-jatim.mbtiles 6 12` (perlu numpy, scipy, scikit-image, cairocffi, Pillow).
 
-Menu Pasang surut, Aktivitas, dan Cuaca tetap memerlukan internet untuk data prakiraan. Semua data kedalaman bukan untuk navigasi.
+Pasang surut, BMKG, dan cuaca tetap memerlukan internet untuk data prakiraan. Semua data kedalaman bukan untuk navigasi.
 
 ## Struktur
 
@@ -102,7 +106,7 @@ node tests/e2e_nav.js file://$PWD/samudra-offline-jatim.html  # navigasi dengan 
 - IOC Sea Level Station Monitoring Facility (validasi koreksi waktu pasut)
 - OpenStreetMap contributors (peta jalan)
 
-Peta dan kontur menggambarkan bentuk umum dasar laut (sel sekitar 450 m) dan **tidak untuk navigasi**. Skor aktivitas ikan, zona potensi ikan, dan saran kedalaman umpan adalah perkiraan. Untuk keselamatan, peringatan resmi BMKG yang menjadi acuan. Navigasi adalah bantu arah, bukan alat navigasi resmi.
+Peta dan kontur menggambarkan bentuk umum dasar laut (sel sekitar 450 m) dan **tidak untuk navigasi**. Waktu yang layak dicoba, zona potensi ikan, dan saran kedalaman umpan adalah perkiraan. Untuk keselamatan, peringatan resmi BMKG yang menjadi acuan. Navigasi adalah bantu arah, bukan alat navigasi resmi.
 
 Samudra dibangun ulang dari nol (clean-room). Tidak memakai kode, nama, logo, atau aset aplikasi lain.
 

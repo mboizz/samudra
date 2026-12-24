@@ -22,7 +22,7 @@ const T={'-0.49402499198913574':30.6,'-9.572997093200684':30.1,'-29.444730758666
  await ctx.route(/coastwatch|\/api\/kontur|\/api\/kedalaman|opentopodata|wms\.gebco|openstreetmap|fonts\./,r=>r.abort());
  const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|net::|Failed to load resource/.test(m.text()))errs.push(m.text());});
  const csp=[]; p.on('console',m=>{ if(/Content Security Policy/.test(m.text())) csp.push(m.text().slice(0,120)); });
- await p.goto(url+'#uji'); await p.waitForSelector('#ps-chart'); await p.click('#tab-peta');
+ await p.goto(url+'#uji'); await p.waitForSelector('.wl .num'); await p.click('#tab-peta');
  await p.waitForFunction(()=>/Kontur/.test(document.querySelector('#peta-kt').textContent),null,{timeout:20000});
  // pilih lapisan
  for(const v of ['chl','cur','t50']){ await p.selectOption('#cm-sel',v); await p.waitForTimeout(700);
@@ -33,5 +33,5 @@ const T={'-0.49402499198913574':30.6,'-9.572997093200684':30.1,'-29.444730758666
  await p.waitForTimeout(600); await p.mouse.click(pt.x,pt.y); await p.waitForFunction(()=>/Copernicus Marine/.test((document.querySelector('#peta-cond')||{}).innerText||''),null,{timeout:15000});
  console.log('PANEL:',(await p.$eval('#peta-cond',e=>e.innerText)).replace(/\s+/g,' '));
  await p.waitForTimeout(800); await p.$eval('#peta-map',e=>e.scrollIntoView({block:'center'})); await p.screenshot({path:'/tmp/cm_map.png'}); await p.$eval('#cm-box',e=>e.scrollIntoView({block:'center'})); await p.screenshot({path:'/tmp/cm_panel.png'});
- await p.reload(); await p.waitForSelector('#ps-chart'); await p.click('#tab-peta'); await p.waitForTimeout(800);
+ await p.reload(); await p.waitForSelector('.wl .num'); await p.click('#tab-peta'); await p.waitForTimeout(800);
  console.log('pilihan tersimpan:',await p.$eval('#cm-sel',e=>e.value),'| permintaan nilai',seen.info,'| CSP',csp.length?csp:'aman','| ERRORS',errs.length?errs:'none'); await b.close();})();

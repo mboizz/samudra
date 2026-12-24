@@ -16,7 +16,7 @@ const pad=n=>String(n).padStart(2,'0'), lt=d=>d.getUTCFullYear()+'-'+pad(d.getUT
    r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body});});
  await ctx.route(/coastwatch|\/api\/|opentopodata|wms\.gebco|openstreetmap|fonts\./,r=>r.abort());
  const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|net::|Failed to load resource/.test(m.text()))errs.push(m.text());});
- await p.goto(url+'#uji'); await p.waitForSelector('#ps-chart'); await p.click('#tab-peta');
+ await p.goto(url+'#uji'); await p.waitForSelector('.wl .num'); await p.click('#tab-peta');
  await p.waitForFunction(()=>/Kontur/.test(document.querySelector('#peta-kt').textContent),null,{timeout:20000});
  const tap=async(la,lo)=>{ await p.$eval('#peta-map',e=>e.scrollIntoView({block:'center'})); const pt=await p.evaluate(([la,lo])=>{const m=window.__pm.map; m.setView([la+0.02,lo],12,{animate:false}); const c=m.latLngToContainerPoint([la,lo]); const r=m.getContainer().getBoundingClientRect(); return {x:r.x+c.x,y:r.y+c.y};},[la,lo]); await p.waitForTimeout(700); await p.mouse.click(pt.x,pt.y); await p.waitForTimeout(800); return (await p.textContent('.leaflet-popup-content')).replace(/\s+/g,' ').trim()+'  || PANEL: '+((await p.$eval('#peta-cond',e=>e.hidden?'(tersembunyi)':e.innerText)).replace(/\s+/g,' ')); };
  console.log(mode,'| laut:',await tap(-8.52,112.68));

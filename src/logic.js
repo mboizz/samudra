@@ -55,6 +55,34 @@ function moonEvents(fromMs,toMs,lat,lon){
   return ev;
 }
 
+/* Matahari terbit dan terbenam (UTC ms) pada tanggal setempat; galat sekitar 1-2 menit di Indonesia */
+function sunTimes(day,lat,lon,off){
+  const phi=lat*RAD; let t=Date.parse(day+'T12:00:00Z')-off, dec=0;
+  for(let k=0;k<3;k++){ const d=toDays(t), l=sunLon(d); dec=decOf(l,0); t-=wrapPi(RAD*(280.16+360.9856235*d)+lon*RAD-raOf(l,0))/(2*Math.PI)*DAY; }
+  const c=(Math.sin(-0.833*RAD)-Math.sin(phi)*Math.sin(dec))/(Math.cos(phi)*Math.cos(dec)); if(Math.abs(c)>1) return null;
+  const h=Math.acos(c)/(2*Math.PI)*DAY; return {rise:t-h,set:t+h};
+}
+/* ---------- Waktu yang layak dicoba ----------
+   Fajar: 45 menit sebelum sampai 60 menit sesudah matahari terbit. Senja: 60 menit sebelum sampai 30 menit sesudah terbenam.
+   Bila ada arus pasang surut kuat minimal 30 menit di dalamnya, jendelanya dipersempit ke bagian itu.
+   laju(ms) = laju naik-turun air (m/jam) atau null; ambang = batas "kuat". arus: 1 naik kuat, -1 turun kuat, 0 lemah, null belum diketahui. */
+const MNT=60000, bulat5=t=>Math.round(t/(5*MNT))*5*MNT;
+function rentangKuat(laju,ambang,a,b,step){
+  const out=[]; let c=null;
+  for(let t=a;t<=b;t+=step){ const v=laju(t), s=v==null||Math.abs(v)<ambang?0:v>0?1:-1; if(s&&c&&c.arah===s) c.b=t; else if(s){ c={a:t,b:t,arah:s}; out.push(c); } else c=null; }
+  return out.filter(x=>x.b-x.a>=30*MNT);
+}
+function waktuLayak(sun,laju,ambang){
+  if(!sun) return [];
+  return [['Fajar',sun.rise-45*MNT,sun.rise+60*MNT],['Senja',sun.set-60*MNT,sun.set+30*MNT]].map(([nama,a,b])=>{
+    if(!laju||!(ambang>0)) return {nama,a:bulat5(a),b:bulat5(b),arus:null};
+    const k=rentangKuat(laju,ambang,a,b,5*MNT).sort((x,y)=>(y.b-y.a)-(x.b-x.a))[0];
+    return k?{nama,a:bulat5(k.a),b:bulat5(k.b),arus:k.arah}:{nama,a:bulat5(a),b:bulat5(b),arus:0}; });
+}
+/* Musim tuna sirip kuning di selatan Jawa: hasil tangkapan per upaya diperkirakan tinggi Mei-Oktober, rendah November-April (Semedi dkk. 2025).
+   Hanya untuk titik di pesisir selatan Jawa. */
+function musimTuna(sp,day){ if(!sp||!(sp.lo>105.5&&sp.lo<114.2&&sp.la<-6.5-(sp.lo-105)*0.19&&sp.la>-9)) return null; const m=+day.slice(5,7); return m>=5&&m<=10?'tinggi':'rendah'; }
+
 /* --- Data per jam --- */
 const parseLocal=s=>Date.parse((s.length===16?s+':00':s)+'Z');
 function tideExtremes(t,h){
@@ -66,14 +94,11 @@ function tideExtremes(t,h){
   return out;
 }
 const ov=(a0,a1,b0,b1)=>Math.max(0,Math.min(a1,b1)-Math.max(a0,b0));
-const SCORE_MAX=10, AKTIF_MIN=6, SANGAT_MIN=8;
-/* Klorofil mg/m3: <0,1 air miskin plankton (-0,5); 0,2-5 subur (+0,5); di luar itu netral (sangat tinggi biasanya air keruh dekat muara) */
-function chlPt(c){ if(c==null||!isFinite(c)) return 0; return c<0.1?-0.5:c>=0.2&&c<=5?0.5:0; }
 
 const GEL_KOSONG='data gelombang belum ada';
 /* wx, mar: jawaban Open-Meteo (timezone=auto, past_days=1). Mengembalikan baris per jam mulai jam ini. */
 function buildRows(wx,mar,spot,nowMs,fromDayStart,xt){
-  const chl=xt&&xt.chl!=null&&isFinite(xt.chl)?+xt.chl:null;
+  const chl=xt&&xt.chl!=null&&isFinite(xt.chl)?+xt.chl:null;   /* hanya dicatat, tidak dinilai */
   const off=(wx.utc_offset_seconds||0)*1000, T=wx.hourly.time.map(parseLocal), n=T.length;
   const idxMar={}; if(mar&&mar.hourly) mar.hourly.time.forEach((s,i)=>idxMar[s]=i);
   const g=(k,i)=>{ if(!mar||!mar.hourly||!mar.hourly[k]) return null; const j=idxMar[wx.hourly.time[i]]; return j==null?null:mar.hourly[k][j]; };
@@ -102,7 +127,6 @@ function buildRows(wx,mar,spot,nowMs,fromDayStart,xt){
     const min=ev.filter(e=>(e.type==='terbit'||e.type==='terbenam')&&ov(t0,t1,e.t-1800000,e.t+1800000)>=15*60000);
     r.moonEv=ev.filter(e=>e.t>=t0&&e.t<t1);
     r.solunar=maj.length?'mayor':min.length?'minor':null;
-    r.ptSol=maj.length?2:min.length?1:0;
     const ph=moonPhase(t0-off+1800000); r.phase=ph;
     r.ptPhase=ph.toNewFull<=2?1:ph.toNewFull<=4?0.5:0;
     /* Matahari: fajar dan senja (+-1 jam dari terbit/terbenam) */
@@ -113,23 +137,17 @@ function buildRows(wx,mar,spot,nowMs,fromDayStart,xt){
     /* Tekanan udara: dibanding jam yang sama kemarin (24 jam), agar pasang-surut atmosfer harian di tropis tidak terhitung sebagai perubahan cuaca */
     const p=W('pressure_msl'); r.p=p[i]; r.dp=i>=24&&p[i]!=null&&p[i-24]!=null?p[i]-p[i-24]:null;
     r.pTrend=r.dp==null?'stabil':r.dp<=-4?'turun tajam':r.dp<=-1?'turun':r.dp<1?'stabil':r.dp<3?'naik':'naik tajam';
-    r.ptP=r.dp==null?1:r.dp<=-4?0.5:r.dp<=-1?1.5:r.dp<1?1:r.dp<3?0.5:0;
     /* Suhu air */
-    /* Suhu air: rentang nyaman ikan perairan tropis; berubah tajam dalam 24 jam dikurangi */
     r.sst=g('sea_surface_temperature',i); const sst24=i>=24?g('sea_surface_temperature',i-24):null;
     r.dsst=r.sst!=null&&sst24!=null?r.sst-sst24:null;
-    r.ptSst=r.sst==null?0:(r.sst>=24&&r.sst<=32)?((r.dsst!=null&&Math.abs(r.dsst)>=1.5)?0.5:1):0;
     /* Permukaan: angin, gelombang, hujan */
     r.wind=W('wind_speed_10m')[i]; r.wdir=W('wind_direction_10m')[i]; r.gust=W('wind_gusts_10m')[i];
     r.wave=g('wave_height',i); r.wper=g('wave_period',i); r.cur=g('ocean_current_velocity',i);
     r.rain=W('precipitation')[i]; r.rainP=W('precipitation_probability')[i]; r.cloud=W('cloud_cover')[i]; r.code=W('weather_code')[i];
-    r.ptSurf=r.wave!=null&&r.wave<1.25&&r.wind!=null&&r.wind>=2&&r.wind<=12?0.5:0;
-    r.ptRain=(r.rain!=null&&r.rain>=2)||(r.code!=null&&r.code>=80)?-1:0;
-    /* Klorofil (Copernicus, rata-rata harian): air subur = banyak plankton dan ikan kecil */
-    r.chl=chl; r.ptChl=chlPt(chl);
-    /* Total */
-    r.score=Math.min(SCORE_MAX,Math.max(0,r.ptTide+r.ptSol+r.ptLight+r.ptPhase+r.ptP+r.ptSst+r.ptSurf+r.ptRain+r.ptChl));
-    r.aktif=r.score>=AKTIF_MIN; r.sangat=r.score>=SANGAT_MIN;
+    r.chl=chl;
+    /* Nilai 0-4 hanya untuk mengurutkan jam berangkat dan tidak ditampilkan: fajar/senja (0/2) + laju pasang surut (0-2).
+       Solunar, tekanan udara, suhu, dan klorofil tidak dinilai: bukti penelitiannya lemah, atau berlaku untuk lokasi dan musim, bukan jam. */
+    r.score=r.ptLight+r.ptTide; r.aktif=r.ptLight>0; r.sangat=r.aktif&&r.ptTide===2;
     /* Keamanan melaut (imbauan BMKG perahu nelayan: angin > 15 knot, gelombang > 1,25 m) */
     const why=[]; let lv='aman';
     if(r.code!=null&&r.code>=95){lv='bahaya';why.push('badai petir');}
@@ -218,12 +236,11 @@ function dailyRows(all){
     const ext=R.map(r=>r.tideExt).filter(Boolean), mev=[].concat(...R.map(r=>r.moonEv));
     const worst=R.reduce((w,r)=>rank[r.safe]>rank[w.safe]?r:w,R[0]);
     const reasons=[...new Set([].concat(...R.filter(r=>r.safe===worst.safe).map(r=>r.safeWhy)))];
-    const majors=mev.filter(e=>e.type==='atas'||e.type==='bawah'), minors=mev.filter(e=>e.type==='terbit'||e.type==='terbenam');
     return {day,hour:'',isDay:true,hours:R.length,
       score:mx(R.map(r=>r.score)),aktif:R.some(r=>r.aktif),sangat:R.some(r=>r.sangat),activeHours:R.filter(r=>r.aktif).length,win:windows(R),
       sea:sea.length?Math.max(...sea)-Math.min(...sea):null,seaHi:mx(sea),seaLo:mn(sea),ext,
       rate:mx(R.map(r=>r.rate==null?null:Math.abs(r.rate))),
-      ptSol:majors.length,ptLight:minors.length,moonEv:mev,phase:noon.phase,
+      moonEv:mev,phase:noon.phase,
       sunrise:R[0].sunrise,sunset:R[0].sunset,
       p:avg(R.map(r=>r.p)),pMin:mn(R.map(r=>r.p)),pMax:mx(R.map(r=>r.p)),
       sst:avg(R.map(r=>r.sst)),chl:R[0].chl,wind:mx(R.map(r=>r.wind)),gust:mx(R.map(r=>r.gust)),wave:mx(R.map(r=>r.wave)),
@@ -241,7 +258,7 @@ function berangkat(rows,day,nowL,o){
     if(L.some(r=>r&&r.safe==='bahaya')){ bahaya++; continue; } if(L.some(r=>!r||r.wind==null)){ kurang++; continue; }
     const M=lap(a,b), w=L.reduce((x,r)=>rk[r.safe]>rk[x]?r.safe:x,'aman'), g=[]; if(gelap(t,a)) g.push('berangkat'); if(gelap(b,p)) g.push('pulang');
     const skor=M.reduce((x,r)=>x+r.score,0)/M.length, G=L.map(r=>r.wave).filter(v=>v!=null);
-    C.push({t,a,b,pulang:p,pulangHari:Math.floor(p/DAY)>Math.floor(t/DAY),safe:w,why:[...new Set([].concat(...L.filter(r=>r.safe===w&&w!=='aman').map(r=>r.safeWhy.map(x=>x.replace(/^BMKG: /,'').replace(/ [\d,]+ (m|knot)$/,'')))))].filter(x=>!/petir/i.test(x)).slice(0,4),petir:L.some(r=>r.safeWhy.some(x=>/petir/i.test(x))),skor,aktif:M.filter(r=>r.aktif).length,jamMancing:M.length,angin:Math.max(...L.map(r=>r.wind)),gel:G.length?Math.max(...G):null,hujan:Math.max(0,...L.map(r=>r.rain||0)),gelap:g,nilai:skor-0.5*g.length}); }
+    C.push({t,a,b,pulang:p,pulangHari:Math.floor(p/DAY)>Math.floor(t/DAY),safe:w,why:[...new Set([].concat(...L.filter(r=>r.safe===w&&w!=='aman').map(r=>r.safeWhy.map(x=>x.replace(/^BMKG: /,'').replace(/ [\d,]+ (m|knot)$/,'')))))].filter(x=>!/petir/i.test(x)).slice(0,4),petir:L.some(r=>r.safeWhy.some(x=>/petir/i.test(x))),skor,aktif:M.filter(r=>r.aktif).length,jamMancing:M.length,angin:Math.max(...L.map(r=>r.wind)),gel:G.length?Math.max(...G):null,hujan:Math.max(0,...L.map(r=>r.rain||0)),gelap:g,nilai:skor-0.2*g.length}); }
   /* jam berpetir selalu di bawah pilihan tanpa petir */
   C.sort((x,y)=>rk[x.safe]-rk[y.safe]||x.petir-y.petir||y.nilai-x.nilai||x.t-y.t);
   const pilih=[]; for(const c of C){ if(pilih.length<3&&pilih.every(q=>Math.abs(q.t-c.t)>=2*H)) pilih.push(c); }
@@ -258,4 +275,4 @@ function tkStat(list){
     return Object.values(G).map(g=>{ g.D.sort((a,b)=>a-b); return {n:g.n,k:g.k,ekor:g.ekor,kg:g.kg,dalam:g.D.length?g.D[g.D.length>>1]:null,cahaya:sering(g.c,g.k),pasut:sering(g.p,g.k),top:top(g.l)}; }).sort((a,b)=>b.ekor-a.ekor||b.k-a.k); };
   return {n:list.length,kosong:list.filter(x=>!umpanKunci(x.umpan)).length,ikan:grup(x=>String(x.ikan||'').toLowerCase().trim(),x=>x.ikan,x=>x.umpan&&String(x.umpan).trim()),umpan:grup(x=>umpanKunci(x.umpan),x=>x.umpan,x=>x.ikan)};
 }
-if(typeof module!=='undefined') module.exports={berangkat,tkStat,bmGabung,bmBasi,chlPt,bmParse,bmWarnFor,bmAt,bmLevel,applyBmkg,dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal,AKTIF_MIN};
+if(typeof module!=='undefined') module.exports={sunTimes,waktuLayak,rentangKuat,musimTuna,berangkat,tkStat,bmGabung,bmBasi,bmParse,bmWarnFor,bmAt,bmLevel,applyBmkg,dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal};

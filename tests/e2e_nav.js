@@ -10,7 +10,7 @@ const {chromium}=require('playwright'); const fs=require('fs'); const url=proces
  const at=(la,lo)=>ctx.setGeolocation({latitude:la,longitude:lo,accuracy:8});
  const hud=()=>p.evaluate(()=>{ const e=document.querySelector('#nv-hud'); return e&&!e.hidden?e.innerText.replace(/\s+/g,' '):'(tersembunyi)'; });
  const tapAt=async(la,lo,z)=>{ await p.$eval('#peta-map',e=>e.scrollIntoView({block:'center'})); const pt=await p.evaluate(([la,lo,z])=>{ const m=window.__pm.map; m.closePopup(); m.setView([la,lo],z||11,{animate:false}); const c=m.latLngToContainerPoint([la,lo]); const r=m.getContainer().getBoundingClientRect(); return {x:r.x+c.x,y:r.y+c.y}; },[la,lo,z]); await p.waitForTimeout(400); await p.mouse.click(pt.x,pt.y); await p.waitForSelector('.leaflet-popup [data-act=nv-go]',{timeout:15000}); };
- await p.goto(url+'#uji'); await p.waitForSelector('#ps-chart'); await p.click('#tab-peta');
+ await p.goto(url+'#uji'); await p.waitForSelector('.wl .num'); await p.click('#tab-peta');
  await p.waitForFunction(()=>/Kontur/.test(document.querySelector('#peta-kt').textContent),null,{timeout:20000});
  await p.$eval('#peta-map',e=>e.scrollIntoView({block:'center'}));
  /* 1. tuju titik */
@@ -74,6 +74,6 @@ const {chromium}=require('playwright'); const fs=require('fs'); const url=proces
  await p.click('#nav-card [data-act=nv-stop]'); await p.click('#tab-seting'); await p.fill('#nav-speed','30'); await p.press('#nav-speed','Tab');
  console.log('PENGATURAN tersimpan:',await p.evaluate(()=>localStorage.getItem('samudra2:navSet')));
  /* 12. tangkapan → tuju */
- await p.click('#tab-ikan'); await p.waitForSelector('#data table'); await p.click('[data-act=tk-baru]'); await p.fill('#tk-form [name=ikan]','Kakap'); await p.click('#tk-form button[type=submit]');
+ await p.click('#tab-ikan'); await p.waitForSelector('#data #tk'); await p.click('[data-act=tk-baru]'); await p.fill('#tk-form [name=ikan]','Kakap'); await p.click('#tk-form button[type=submit]');
  await p.click('.tk-go'); await p.waitForTimeout(800); console.log('TANGKAPAN→TUJU: tab peta',await p.evaluate(()=>!document.querySelector('#peta').hidden),'|',(await hud()).slice(0,60));
  console.log('ERRORS',errs.length?errs:'none'); await b.close(); })();

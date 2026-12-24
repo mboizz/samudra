@@ -1,4 +1,4 @@
-/* ===== Laut: BMKG resmi, Copernicus di skor, kedalaman umpan, cek silang gelombang, zona potensi ikan, siap melaut, catatan tangkapan ===== */
+/* ===== Laut: BMKG resmi, Copernicus di titik terpilih, kedalaman umpan, cek silang gelombang, zona potensi ikan, siap melaut, catatan tangkapan ===== */
 const IS_FILE=location.protocol==='file:';
 const BMKG_WEB='https://maritim.bmkg.go.id/cuaca/perairan';
 const RANK={aman:0,waspada:1,bahaya:2};
@@ -109,7 +109,26 @@ function bmCardHtml(){
   h+='<p class="xs muted">Sumber: BMKG Maritim'+(P&&P.issued?', terbit '+esc(fmtTz(P.issued,'WIB')):'')+((B.tp||B.t)&&now-(B.tp||B.t)>3*3600000?' · prakiraan diambil '+umur(B.tp||B.t)+' lalu':'')+(w&&now-(B.tw||B.t)>3*3600000?' · peringatan diambil '+umur(B.tw||B.t)+' lalu':'')+'. Status keamanan di Samudra memakai penilaian yang lebih ketat antara model dan BMKG. '+link+'</p></section>';
   return h;
 }
-function bmUpdate(){ const c=$('#cuaca-bm'); if(c) c.innerHTML=bmCardHtml(); }
+/* Satu baris di atas semua menu utama. Hijau hanya bila status BMKG masih segar dan kondisi jam ini aman di semua sumber. */
+function bmRingkas(){
+  const sp=st.spot, X=xtNow(), B=X&&X.bm, now=Date.now(), r=st.rows&&st.rowsSpot===(sp&&sp.id)?st.rows[0]:null, e=B&&B.p?bmAt(B.p.fc,now):null, L=bmLevel(e);
+  if(!sp) return {lv:'waspada',t:'BMKG: pilih titik mancing dulu'};
+  const w=B&&B.warn&&now<B.warn.to?B.warn:null, tgl=t=>{ const p=fmtTz(t,w.tz).split(' '); return p.slice(0,3).join(' '); };
+  let o;
+  if(w) o={lv:w.lv,t:'BMKG: peringatan gelombang '+w.label.toLowerCase()+' ('+w.range+')'+(now<w.from?' mulai '+tgl(w.from):'')};
+  else if(!B) o={lv:'waspada',t:IS_FILE?'BMKG: cek di maritim.bmkg.go.id':st.loading?'BMKG: mengambil data…':'BMKG: data belum ada, cek dulu'};
+  else if(bmBasi(B,now)) o={lv:'waspada',t:'BMKG: status sudah lama, perlu dicek ulang'};
+  else if(L.lv!=='aman') o={lv:L.lv,t:'BMKG: '+L.why.join(', ')};
+  else o={lv:'aman',t:'BMKG: tidak ada peringatan'};
+  if(r&&RANK[r.safe]>RANK[o.lv]) o={lv:r.safe,t:(o.lv==='aman'?'Tanpa peringatan BMKG, tetapi model: ':o.t+'; model: ')+(r.safeWhy.filter(x=>!/^BMKG/.test(x)).slice(0,2).join(', ')||SAFE[r.safe][0].toLowerCase())};
+  return o;
+}
+function bmUpdate(){
+  const c=$('#cuaca-bm'); if(c) c.innerHTML=bmCardHtml();
+  const u=$('#peta-umpan-isi'); if(u&&st.tab==='peta') u.innerHTML=cmSpotHtml();
+  const b=$('#bm-bar'); if(!b) return; const o=bmRingkas(), k='bm-bar bb-'+o.lv; if(b.className!==k) b.className=k;
+  const t=(o.lv==='aman'?'':o.lv==='bahaya'?'Bahaya. ':'Waspada. ')+o.t, h='<span class="bb-i" aria-hidden="true">'+(o.lv==='aman'?'✓':'!')+'</span><span>'+esc(t)+'</span><span class="bb-a" aria-hidden="true">›</span>'; if(b.dataset.h!==h){ b.dataset.h=h; b.innerHTML=h; }
+}
 
 /* ---------- Cek silang gelombang antarsumber ---------- */
 function waveCheckHtml(src,day,warn){
@@ -193,7 +212,7 @@ function umpanHtml(cm,ctx){
   h+='<p class="xs muted">Dari profil suhu model Copernicus (0, 10, 30, 50, 100 m)'+(u.tc?'; termoklin '+u.tc.a+'–'+u.tc.b+' m ('+fx1(u.tc.ta)+'→'+fx1(u.tc.tb)+' °C)':'')+(u.mld!=null?'; lapisan campuran ±'+u.mld+' m':'')+'. Suhu kesukaan ikan dari pustaka perikanan, rentang umum. Semua perkiraan, bukan pengukuran.</p></div>';
   return h;
 }
-/* Ringkasan Copernicus untuk kartu Aktivitas */
+/* Ringkasan Copernicus di titik terpilih, untuk menu Peta */
 function cmSpotHtml(){
   const X=xtNow(), cm=X&&X.cm; if(!cm) return '<p class="xs muted">Klorofil dan profil suhu Copernicus belum tersedia'+(navigator.onLine===false?' (tanpa sinyal)':'')+'.</p>';
   let h='<p class="sm">Klorofil '+(cm.chl!=null?'<b>'+fx1(cm.chl,2)+' mg/m³</b> <span class="muted">'+chlTxt(cm.chl)+(cm.tc&&Date.now()-cm.tc>6*3600000?', tersimpan '+umur(cm.tc)+' lalu':'')+'</span>':'<span class="muted">belum tersedia</span>')+(cm.sst!=null?' · suhu satelit <b>'+fx1(cm.sst)+' °C</b>':'')+'</p>';
@@ -334,7 +353,7 @@ async function siapMelaut(){
   document.querySelectorAll('[data-act=siap]').forEach(b=>b.disabled=true);
   const step=[]; const say=t=>{ step.push(t); siapSt(step.map(x=>'<span>'+x+'</span>').join('<br>')); };
   try{
-    say('1/4 Prakiraan aktivitas, pasang surut, angin dan gelombang…'); await load(true);
+    say('1/4 Prakiraan pasang surut, angin dan gelombang…'); await load(true);
     say('2/4 Peringatan BMKG dan data Copernicus…'); await loadExtras(sp,true);
     try{ if(typeof loadPasut==='function') await loadPasut(true); }catch(_){}
     try{ if(typeof loadCuaca==='function') await loadCuaca(true); }catch(_){}
@@ -372,16 +391,11 @@ function tkSnap(dtLocal){
 function tkPola(list){
   const S=list.filter(x=>x.snap); if(S.length<3) return null;
   const pct=f=>Math.round(S.filter(f).length/S.length*100);
-  const P={n:S.length,arus:pct(x=>x.snap.ptTide>=1),fs:pct(x=>x.snap.light==='fajar'||x.snap.light==='senja'),sol:pct(x=>!!x.snap.sol),bulan:pct(x=>x.snap.ptPhase>0),naik:pct(x=>x.snap.tide==='naik'),turun:pct(x=>x.snap.tide==='turun'),
-    skor:S.reduce((a,x)=>a+(x.snap.score||0),0)/S.length};
+  const P={n:S.length,arus:pct(x=>x.snap.ptTide>=1),fs:pct(x=>x.snap.light==='fajar'||x.snap.light==='senja'),bulan:pct(x=>x.snap.ptPhase>0),naik:pct(x=>x.snap.tide==='naik'),turun:pct(x=>x.snap.tide==='turun')};
   const hr={}; S.forEach(x=>{ const h=+String(x.snap.hour||'00').slice(0,2); hr[h]=(hr[h]||0)+1; }); P.jam=Object.entries(hr).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([h])=>pad(+h)+'.00');
   const sp={}; list.forEach(x=>{ if(x.ikan) sp[x.ikan]=(sp[x.ikan]||0)+(+x.jml||1); }); P.ikan=Object.entries(sp).sort((a,b)=>b[1]-a[1]).slice(0,3);
-  P.ciri=[]; if(P.arus>=60) P.ciri.push('arus'); if(P.fs>=60) P.ciri.push('fs'); if(P.sol>=60) P.ciri.push('sol'); if(P.naik>=60) P.ciri.push('naik'); if(P.turun>=60) P.ciri.push('turun');
   return P;
 }
-/* Untuk baris per jam: cocok dengan pola tangkapan Anda (minimal 5 catatan) */
-function tkCocok(r){ const P=st.tkPola; if(!P||P.n<5||!P.ciri.length) return false;
-  return P.ciri.every(c=>c==='arus'?r.ptTide>=1:c==='fs'?(r.light==='fajar'||r.light==='senja'):c==='sol'?!!r.solunar:c==='naik'?r.tideDir==='naik':c==='turun'?r.tideDir==='turun':true); }
 function tkHtml(){
   const L0=tkAll(); st.tkPola=tkPola(L0);
   let h='<section class="card tk" id="tk"><div class="bm-h"><h2>Catatan tangkapan</h2><span class="xs muted">'+L0.length+' catatan</span></div>';
@@ -396,19 +410,18 @@ function tkHtml(){
       +'<label>Kedalaman umpan (m)<input type="number" name="dalam" min="0" max="2000" step="1" inputmode="numeric"></label>'
       +'<label class="tk-w">Umpan / teknik<input name="umpan" list="tk-umpan" maxlength="60" placeholder="mis. jigging 40 g, umpan hidup"></label><datalist id="tk-umpan">'+[...new Set(L0.map(x=>x.umpan).filter(Boolean))].slice(-20).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'
       +'<label class="tk-w">Catatan<input name="cat" maxlength="140"></label></div>'
-      +'<p class="xs muted">Kondisi saat itu (skor, pasang surut, bulan, cahaya, klorofil) ikut disimpan otomatis bila waktunya ada di data prakiraan.</p>'
+      +'<p class="xs muted">Kondisi saat itu (pasang surut, bulan, cahaya, suhu, klorofil) ikut disimpan otomatis bila waktunya ada di data prakiraan.</p>'
       +'<div class="actions"><button type="submit">Simpan</button><button type="button" data-act="tk-batal">Batal</button></div></form>';
   } else h+='<div class="actions"><button data-act="tk-baru">+ Catat tangkapan</button>'+(L0.length?'<button data-act="tk-csv">Unduh CSV catatan</button>':'')+'</div>';
   const P=st.tkPola;
   if(P){ h+='<div class="tk-pola"><div class="umpan-h">Pola tangkapan Anda ('+P.n+' catatan berdata)</div><ul class="sm">'
-      +'<li>'+P.arus+'% saat arus pasang surut kuat atau sedang · '+P.fs+'% saat fajar/senja · '+P.sol+'% di jam solunar</li>'
+      +'<li>'+P.arus+'% saat arus pasang surut kuat atau sedang · '+P.fs+'% saat fajar/senja</li>'
       +'<li>Air naik '+P.naik+'% · air turun '+P.turun+'% · dekat bulan baru/purnama '+P.bulan+'%</li>'
-      +'<li>Skor rata-rata saat dapat ikan: <b>'+n1(P.skor)+'</b> · jam paling sering: <b>'+P.jam.join(', ')+'</b></li>'
-      +(P.ikan.length?'<li>Paling banyak: '+P.ikan.map(([k,v])=>esc(k)+' ('+v+')').join(', ')+'</li>':'')+'</ul>'
-      +(P.n>=5&&P.ciri.length?'<p class="xs muted">Jam yang cocok dengan pola ini diberi tanda ♦ di baris Kondisi per jam.</p>':'<p class="xs muted">Setelah 5 catatan, jam yang cocok dengan pola Anda diberi tanda ♦.</p>')+'</div>'; }
+      +'<li>Jam paling sering dapat ikan: <b>'+P.jam.join(', ')+'</b></li>'
+      +(P.ikan.length?'<li>Paling banyak: '+P.ikan.map(([k,v])=>esc(k)+' ('+v+')').join(', ')+'</li>':'')+'</ul>'+'</div>'; }
   else if(L0.length) h+='<p class="xs muted">Pola tangkapan muncul setelah 3 catatan yang waktunya ada di data prakiraan.</p>';
   h+=skHtml(L0);
-  if(L0.length) h+='<ul class="tk-list">'+L0.slice().sort((a,b)=>b.t-a.t).slice(0,8).map(x=>'<li><div><b>'+esc(x.ikan)+'</b> '+(x.jml?x.jml+' ekor':'')+(x.kg?' · '+n1(x.kg)+' kg':'')+(x.dalam!=null&&x.dalam!==''?' · '+x.dalam+' m':'')+'<br><span class="xs muted">'+esc(x.tl)+' · '+esc(x.lokasi||'')+(x.snap?' · skor '+n1(x.snap.score):'')+(x.umpan?' · '+esc(x.umpan):'')+'</span></div>'+(x.lat!=null?'<button class="tk-go" data-act="nv-go" data-lat="'+x.lat+'" data-lon="'+x.lon+'" data-n="'+esc('Tangkapan '+x.ikan)+'" aria-label="Tuju lokasi tangkapan '+esc(x.ikan)+'">➤</button>':'')+'<button class="tk-del" data-tkdel="'+x.id+'" aria-label="Hapus catatan '+esc(x.ikan)+'">✕</button></li>').join('')+'</ul>'+(L0.length>8?'<p class="xs muted">'+(L0.length-8)+' catatan lama ada di CSV.</p>':'');
+  if(L0.length) h+='<ul class="tk-list">'+L0.slice().sort((a,b)=>b.t-a.t).slice(0,8).map(x=>'<li><div><b>'+esc(x.ikan)+'</b> '+(x.jml?x.jml+' ekor':'')+(x.kg?' · '+n1(x.kg)+' kg':'')+(x.dalam!=null&&x.dalam!==''?' · '+x.dalam+' m':'')+'<br><span class="xs muted">'+esc(x.tl)+' · '+esc(x.lokasi||'')+(x.snap&&x.snap.light?' · '+esc(x.snap.light)+(x.snap.tide==='naik'||x.snap.tide==='turun'?', air '+x.snap.tide:''):'')+(x.umpan?' · '+esc(x.umpan):'')+'</span></div>'+(x.lat!=null?'<button class="tk-go" data-act="nv-go" data-lat="'+x.lat+'" data-lon="'+x.lon+'" data-n="'+esc('Tangkapan '+x.ikan)+'" aria-label="Tuju lokasi tangkapan '+esc(x.ikan)+'">➤</button>':'')+'<button class="tk-del" data-tkdel="'+x.id+'" aria-label="Hapus catatan '+esc(x.ikan)+'">✕</button></li>').join('')+'</ul>'+(L0.length>8?'<p class="xs muted">'+(L0.length-8)+' catatan lama ada di CSV.</p>':'');
   return h+'<p class="xs muted">Catatan hanya tersimpan di perangkat ini.</p></section>';
 }
 function tkSave(f){

@@ -1,7 +1,7 @@
 {
  "name": "Samudra",
  "short_name": "Samudra",
- "description": "Pasang surut, aktivitas ikan, dan cuaca laut.",
+ "description": "Kalender mancing, pasang surut, dan peta dasar laut.",
  "lang": "id",
  "start_url": "./",
  "scope": "./",

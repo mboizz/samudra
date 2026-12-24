@@ -46,9 +46,9 @@ function erd(u,v){ const q=decodeURIComponent(u.split('?')[1]); const nums=[...q
  await ctx.route(/coastwatch\.pfeg\.noaa\.gov\/erddap\/griddap\/ETOPO|\/api\/kontur|\/api\/kedalaman|opentopodata|openstreetmap|fonts\./,r=>r.abort());
 
  const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
- await p.goto(url+'#uji'); await p.waitForSelector('#ps-chart');
+ await p.goto(url+'#uji'); await p.waitForSelector('.wl .num');
  await p.evaluate(()=>navigator.serviceWorker.register('sw.js')); await p.evaluate(()=>navigator.serviceWorker.ready);
- await p.reload(); await p.waitForSelector('#ps-chart'); await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:15000});
+ await p.reload(); await p.waitForSelector('.wl .num'); await p.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:15000});
  await p.click('#tab-peta'); await p.waitForTimeout(1500);
  await p.click('#tab-seting'); await p.click('#seting [data-act=siap]');
  await p.waitForFunction(()=>/4\/4|Gagal/.test(document.querySelector('#seting .siap-st').innerText),null,{timeout:120000});
@@ -59,7 +59,7 @@ function erd(u,v){ const q=decodeURIComponent(u.split('?')[1]); const nums=[...q
  const off=await p.evaluate(async u=>{ try{ const r=await fetch(u,{mode:'no-cors'}); return (r.type==='basic'?'dari cache':'dari jaringan')+' ('+r.type+')'; }catch(e){ return 'gagal '+e.message; } },K.one);
  const miss=await p.evaluate(async u=>{ try{ const r=await fetch(u.replace(/tilecol=\d+/,'tilecol=1'),{mode:'no-cors'}); return (r.type==='basic'?'dari cache':'bukan dari cache')+' ('+r.type+')'; }catch(e){ return 'gagal'; } },K.one);
  console.log('OFFLINE ubin tersimpan:',off,'| ubin lain:',miss);
- await p.reload(); await p.waitForSelector('#ps-chart',{timeout:15000}); await p.click('#tab-ikan'); await p.waitForSelector('#data table',{timeout:15000});
- await p.waitForSelector('#data .umpan',{timeout:15000}); await p.click('#tab-cuaca'); await p.waitForSelector('#cuaca-bm .bm',{timeout:15000});
- console.log('OFFLINE Aktivitas umpan',await p.$$eval('#data .umpan',e=>e.length),'| kartu BMKG di Cuaca:',(await p.innerText('#cuaca-bm')).replace(/\s+/g,' ').slice(0,90));
+ await p.reload(); await p.waitForSelector('.wl .num',{timeout:15000}); await p.click('#tab-peta');
+ await p.waitForSelector('#peta .umpan',{timeout:15000}); await p.click('#tab-cuaca'); await p.waitForSelector('#cuaca-bm .bm',{timeout:15000});
+ console.log('OFFLINE Peta umpan',await p.$$eval('#peta .umpan',e=>e.length),'| kartu BMKG di Cuaca:',(await p.innerText('#cuaca-bm')).replace(/\s+/g,' ').slice(0,90));
  console.log('ERRORS',errs.length?errs:'none'); await b.close();})();

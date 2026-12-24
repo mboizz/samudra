@@ -14,7 +14,7 @@ for(const [w,h] of [[390,844],[1280,900]]){
    r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body});});
  await ctx.route(/fonts\.|weahunter/,r=>r.abort());
  const p=await ctx.newPage(); const errs=[]; p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED/.test(m.text()))errs.push(m.text());}); p.on('pageerror',e=>errs.push(e.message));
- await p.goto('file://'+path.resolve('samudra.html')); await p.waitForSelector('#ps-chart');
+ await p.goto('file://'+path.resolve('samudra.html')); await p.waitForSelector('.wl .num');
  await p.click('#tab-cuaca'); await p.waitForSelector('.now-t');
  console.log(w,'cuaca now:',(await p.textContent('.now')).replace(/\s+/g,' ').slice(0,200));
  console.log(' jam',await p.$$eval('.hcell',c=>c.length),'| tabel hari dihapus?',(await p.$$('table.wx-days')).length===0,'| aqi',(await p.textContent('.aqi'))+' '+(await p.textContent('.aqi + .tag')));
@@ -23,8 +23,8 @@ for(const [w,h] of [[390,844],[1280,900]]){
  console.log(' panel ikan hidden?',await p.$eval('#data',e=>e.hidden));
  if(w===390){ await p.screenshot({path:'c_390.png',fullPage:true}); }
  
- await p.reload(); await p.waitForSelector('#ps-chart'); console.log(' setelah muat ulang, tab cuaca terpilih? (harus false):',await p.getAttribute('#tab-cuaca','aria-selected')); await p.click('#tab-cuaca'); await p.waitForSelector('.now-t');
- await p.click('#tab-ikan'); await p.waitForSelector('#data tr.day-row'); console.log(' kembali ke ikan OK');
+ await p.reload(); await p.waitForSelector('.wl .num'); console.log(' setelah muat ulang, tab cuaca terpilih? (harus false):',await p.getAttribute('#tab-cuaca','aria-selected')); await p.click('#tab-cuaca'); await p.waitForSelector('.now-t');
+ await p.click('#tab-ikan'); await p.waitForSelector('#data #br'); console.log(' kembali ke ikan OK');
  console.log(' calls',[...new Set(calls)].join(' ; '));
  console.log(' ERRORS',errs.length?errs:'none'); await ctx.close();}
 await b.close();})();

@@ -10,10 +10,10 @@ for(const [w,h] of [[390,844],[1280,900]]){
  await ctx.route(/opentopodata|\/api\/kedalaman/,r=>{depReq.push(r.request().url().split('?')[0]); r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({results:[{elevation:-168}],status:'OK'})});});
  await ctx.route(/fonts\.|openstreetmap|coastwatch|\/api\/kontur/,r=>r.abort());
  const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED/.test(m.text()))errs.push(m.text());});
- await p.goto(process.argv[2]); await p.waitForSelector('#ps-chart');
+ await p.goto(process.argv[2]); await p.waitForSelector('.wl .num');
  console.log(w,'tab:',await p.$$eval('[role=tab]',t=>t.map(x=>x.textContent+'('+Math.round(x.getBoundingClientRect().width)+(x.scrollWidth>x.clientWidth?' TERPOTONG':'')+')').join(' ')));
  await p.click('#tab-peta'); await p.waitForSelector('.leaflet-tile-loaded',{timeout:15000}); await p.waitForTimeout(600);
- console.log('  ubin dimuat',await p.$$eval('.leaflet-tile-loaded',t=>t.length),'| layer WMS diminta',[...new Set(wmsReq)].join(','),'| label titik',await p.textContent('.spot-tip'),'| judul',await p.textContent('#peta-loc'));
+ console.log('  ubin dimuat',await p.$$eval('.leaflet-tile-loaded',t=>t.length),'| layer WMS diminta',[...new Set(wmsReq)].join(','),'| label titik',await p.textContent('.spot-tip'),'| judul',await p.textContent('#kepala-titik'));
  console.log('  ukuran peta',await p.$eval('#peta-map',e=>Math.round(e.getBoundingClientRect().width)+'x'+Math.round(e.getBoundingClientRect().height)),'| atribusi',(await p.textContent('.leaflet-control-attribution')).trim());
  if(w===390) await p.screenshot({path:'peta_390.png'});
  const box=await p.$eval('#peta-map',e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};});
@@ -28,7 +28,7 @@ for(const [w,h] of [[390,844],[1280,900]]){
  const prigi=await p.evaluate(()=>{ const m=[...document.querySelectorAll('path.leaflet-interactive')]; return m.length; });
  console.log('  jumlah penanda titik',prigi);
  await p.click('#tab-seting'); await p.selectOption('#spot-sel',{label:'Pantai Prigi (PPN Prigi)'}); await p.click('#tab-peta'); await p.waitForTimeout(500);
- console.log('  setelah pilih Prigi di Pengaturan: label',await p.textContent('.spot-tip'),'| judul',await p.textContent('#peta-loc'));
+ console.log('  setelah pilih Prigi di Pengaturan: label',await p.textContent('.spot-tip'),'| judul',await p.textContent('#kepala-titik'));
  // pilih dari popup peta: buka popup titik Sendang Biru dan tekan tombol
  const xy=await p.evaluate(()=>{ return null; });
  await p.click('.leaflet-control-zoom-out'); await p.waitForTimeout(400); await p.click('.leaflet-control-zoom-out'); await p.waitForTimeout(400);
@@ -39,6 +39,6 @@ for(const [w,h] of [[390,844],[1280,900]]){
  await p.waitForTimeout(600);
  console.log('  pilih dari peta (Sendang Biru):',picked,'| label',await p.textContent('.spot-tip'));
  await p.click('#tab-seting'); console.log('  Pengaturan sekarang:',await p.textContent('.spot-name'));
- await p.click('#tab-pasut'); await p.waitForSelector('#ps-chart'); console.log('  Pasang surut sekarang:',(await p.textContent('.tide-loc')).replace('📍','').trim());
+ await p.click('#tab-pasut'); await p.waitForSelector('#ps-chart'); console.log('  Pasang surut sekarang:',(await p.textContent('#kepala-titik')).trim());
  console.log('  lebar halaman',await p.evaluate(()=>document.documentElement.scrollWidth),'| ERRORS',errs.length?errs:'none'); await ctx.close();}
 await b.close();})();

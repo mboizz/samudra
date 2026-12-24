@@ -28,7 +28,7 @@ function fsCss(on){
   el.classList.toggle('peta-fs',on); document.documentElement.classList.toggle('peta-fs-on',on); fsSync();
 }
 /* Saat layar penuh, kontrol di bawah peta dipindah ke panel bawah yang bisa dibuka-tutup, lalu dikembalikan ke tempatnya */
-const SHEET_IDS=['nav-card','peta-cond','cm-sel-g','cm-time','cm-leg','peta-gaya-g','btn-prof','peta-prof','peta-kt'];
+const SHEET_IDS=['peta-tengah','nav-card','peta-cond','cm-sel-g','cm-time','cm-leg','peta-gaya-g','btn-prof','peta-prof','peta-kt'];
 function sheetMove(on){
   const body=$('#sheet-body'), sh=$('#peta-sheet'); if(!body||!sh) return;
   if(on&&!pm.sheetHome){ pm.sheetHome=[]; SHEET_IDS.forEach(id=>{ const n=document.getElementById(id); if(!n) return; const c=document.createComment(id); n.parentNode.insertBefore(c,n); pm.sheetHome.push([n,c]); body.appendChild(n); }); }
@@ -70,6 +70,7 @@ function initPeta(){
   map.on('click',e=>{ if(pm.prof.on) profTap(e.latlng); else tapDepth(e.latlng); });
   map.on('moveend',()=>{ clearTimeout(pm.ktTimer); pm.ktTimer=setTimeout(()=>{ loadKontur(); if(pm.cm==='zpi') zonaLoad(); },350); });
   map.on('zoomend',()=>drawLabels());
+  { let tk=0; map.on('move',()=>{ if(!tk) tk=requestAnimationFrame(()=>{ tk=0; petaTengah(); }); }); }
   map.on('popupopen',e=>{ const b=e.popup.getElement()&&e.popup.getElement().querySelector('[data-pick]'); if(b) b.addEventListener('click',()=>{ const s=SPOTS.find(x=>x.id===b.dataset.pick); if(s){ map.closePopup(); chooseSpot(s); } }); });
   map.attributionControl.setPrefix('');
   pm.map=map; if(location.hash==='#uji') window.__pm=pm;
@@ -84,7 +85,7 @@ async function loadLocal(){
     if(el&&el.textContent.trim()){ const b=atob(el.textContent.trim()); bytes=new Uint8Array(b.length); for(let i=0;i<b.length;i++) bytes[i]=b.charCodeAt(i); }
     else if(location.protocol!=='file:'){ const r=await fetch('data/batimetri-jatim.bin'); if(r.ok) bytes=new Uint8Array(await r.arrayBuffer()); }
     if(!bytes) return;
-    pm.local=await ktLocalDecode(bytes); pm.gridBox=null; loadKontur();
+    pm.local=await ktLocalDecode(bytes); pm.gridBox=null; loadKontur(); petaTengah();
   }catch(_){ pm.local=null; }
 }
 function spotPopup(s){
@@ -101,7 +102,14 @@ function refreshPeta(recenter){
   }
   if(st.gps) L.circleMarker([st.gps.lat,st.gps.lon],{bubblingMouseEvents:false,radius:7,color:'#fff',weight:2,fillColor:'#3B6EA8',fillOpacity:1}).bindTooltip('Posisi Anda',{direction:'top',offset:[0,-6]}).addTo(pm.meLayer);
   if(recenter&&st.spot) pm.map.setView([st.spot.la,st.spot.lo],Math.max(pm.map.getZoom(),11));
-  const t=$('#peta-loc'); if(t) t.textContent=st.spot?st.spot.n:'Belum ada titik';
+  petaTengah();
+}
+/* Kedalaman, jarak, dan arah titik di tengah peta dari dermaga; dihitung dari grid yang sudah ada, tanpa permintaan jaringan */
+function petaTengah(){
+  const el=$('#tp-isi'); if(!el||!pm.map) return; const c=pm.map.getCenter(), lon=((c.lng+540)%360)-180, z=nvDepthAt(c.lat,lon), d=nvDermaga(), km=d?haversineKm(d.lat,d.lon,c.lat,lon):null, br=d?nvBear(d.lat,d.lon,c.lat,lon):null, darat=z!=null&&z>=0;
+  const k=(a,b)=>'<div><b class="num">'+a+'</b><span>'+b+'</span></div>';
+  el.innerHTML=k(z==null?'–':darat?'Darat':Math.round(-z).toLocaleString('id-ID')+' m',z==null?'kedalaman belum ada':darat?'geser peta ke laut':'kedalaman')+k(km==null?'–':kmTxt(km),'dari dermaga')+k(km==null||km<0.05?'–':Math.round(br)+'°',km==null||km<0.05?'arah':'ke '+arahTxt(br));
+  ['tp-go','tp-save'].forEach(id=>{ const b=document.getElementById(id); b.dataset.lat=c.lat.toFixed(6); b.dataset.lon=lon.toFixed(6); b.disabled=darat; });
 }
 /* Kedalaman/elevasi di titik yang diketuk: GEBCO 2020 lewat Open Topo Data (sel ±450 m) */
 async function tapDepth(ll){
@@ -158,6 +166,7 @@ const cmEnc=encodeURIComponent;
 function cmPick(v){ if(!v) return null; if(v[0]==='t') return {...CM.tem,el:CM_EL[+v.slice(1)],dep:+v.slice(1)}; return CM[v]||null; }
 function cmUI(){
   const sel=$('#cm-sel'); if(!sel) return; sel.value=pm.cm||'';
+  document.querySelectorAll('[data-act=lapis]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cm===(pm.cm||''))));
   const c=cmPick(pm.cm), leg=$('#cm-leg');
   const tm=$('#cm-time'); if(tm){ tm.hidden=!(c&&c.model); const r=$('#cm-day'); if(r) r.value=String(pm.cmDay); cmDayLbl(); }
   if(pm.cm==='zpi'){ if(leg){ leg.hidden=false; leg.innerHTML=zonaLegend(); } if(pm.cmLayer){ pm.cmLayer.remove(); pm.cmLayer=null; } zonaLoad(); return; }
@@ -273,23 +282,27 @@ function depthHtml(v){
 function renderPeta(){
   const box=$('#peta'); if(!box) return;
   if(!box.dataset.ready){
-    box.innerHTML='<section class="card map-card"><p class="tide-loc"><span aria-hidden="true">📍</span> <span id="peta-loc"></span></p>'
-      +'<div id="peta-box" class="peta-box"><div id="peta-map" class="map" role="region" aria-label="Peta kontur bawah laut"></div>'
+    const lp=(v,n)=>'<button type="button" data-act="lapis" data-cm="'+v+'">'+n+'</button>';
+    box.innerHTML='<div class="lapis" role="group" aria-label="Lapisan peta">'+lp('','Kontur')+lp('sst','Suhu')+lp('chl','Klorofil')+'</div>'
+      +'<div id="peta-box" class="peta-box"><div class="peta-wadah"><div id="peta-map" class="map" role="region" aria-label="Peta kontur bawah laut"></div><svg class="bidik" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><path d="M22 2v12M22 30v12M2 22h12M30 22h12"/><path d="M22 2v12M22 30v12M2 22h12M30 22h12"/></svg></div>'
       +'<div id="peta-sheet" class="peta-sheet" hidden><button type="button" class="sheet-h" data-act="sheet" aria-expanded="false" aria-controls="sheet-body"><span>Navigasi, data laut, dan kondisi air</span><span class="sheet-ar" aria-hidden="true">▴</span></button><div id="sheet-body" class="sheet-body" hidden></div></div></div>'
+      +'<div id="cm-leg" class="cm-leg" hidden></div>'
+      +'<section id="peta-tengah" class="tengah-p" aria-labelledby="tp-h"><h1 id="tp-h">Titik di tengah peta</h1><div id="tp-isi" class="tp-g"></div><div class="tp-b"><button type="button" class="primary" id="tp-go" data-act="nv-go">Arahkan ke sini</button><button type="button" id="tp-save" data-act="nv-save">Simpan titik</button></div><p id="tp-st" class="xs muted" role="status">Bentuk umum dasar laut, bukan peta navigasi resmi. Ketuk peta untuk melihat arus, suhu, dan gelombang di titik itu.</p></section>'
       +'<div id="peta-cond" class="cw-panel" hidden aria-live="polite"></div>'
-      +'<p id="peta-kt" class="kt-status muted" role="status"></p>'
-      +'<div id="peta-gaya-g" class="seg-gaya" role="group" aria-label="Gaya peta kontur"><span>Gaya</span><button data-act="peta-gaya" data-gaya="pita">Pita warna</button><button data-act="peta-gaya" data-gaya="relief">Relief</button></div>'
+      +'<div id="nav-card" class="card nav-card"></div>'
+      +'<details class="card br" id="peta-umpan"><summary>Suhu air dan kedalaman umpan</summary><div id="peta-umpan-isi"></div></details>'
+      +'<details class="card br" id="peta-alat"><summary>Lapisan lain, profil, dan legenda</summary>'
       +'<div id="cm-sel-g" class="seg-gaya cm-sel"><label for="cm-sel">Data laut</label><select id="cm-sel"><option value="">Tidak ada</option><option value="chl">Klorofil (makanan ikan)</option><option value="sst">Suhu permukaan (satelit)</option><option value="cur">Arus permukaan</option><option value="t10">Suhu air 10 m</option><option value="t30">Suhu air 30 m</option><option value="t50">Suhu air 50 m</option><option value="t100">Suhu air 100 m</option><option value="wav">Tinggi gelombang</option><option value="zpi">Zona potensi ikan (gabungan)</option></select></div>'
       +'<div id="cm-time" class="seg-gaya cm-time" hidden><label for="cm-day">Tanggal</label><input type="range" id="cm-day" min="0" max="9" step="1" value="0" aria-describedby="cm-day-o"><output id="cm-day-o">Hari ini</output></div>'
-      +'<div id="cm-leg" class="cm-leg" hidden></div>'
-      +'<div class="actions"><button data-act="peta-profil" id="btn-prof">Profil kedalaman</button><button data-act="peta-pusat">Ke titik terpilih</button>'+(st.gps?'<button data-act="peta-saya">Ke posisi saya</button>':'')+'<button data-act="siap">Siapkan untuk melaut</button></div><div class="siap-st" aria-live="polite"></div>'
+      +'<div id="peta-gaya-g" class="seg-gaya" role="group" aria-label="Gaya peta kontur"><span>Gaya</span><button data-act="peta-gaya" data-gaya="pita">Pita warna</button><button data-act="peta-gaya" data-gaya="relief">Relief</button></div>'
+      +'<div class="actions"><button data-act="peta-profil" id="btn-prof">Profil kedalaman</button><button data-act="peta-pusat">Ke titik terpilih</button><button data-act="peta-saya">Ke posisi saya</button></div>'
       +'<div id="peta-prof" hidden></div>'
-      +'<div id="nav-card" class="nav-card"></div>'
-      +'<details class="legend-d"><summary>Legenda kontur</summary><div id="kt-legbox"></div></details></section>';
+      +'<p id="peta-kt" class="kt-status muted" role="status"></p><div id="kt-legbox"></div></details>';
     box.dataset.ready='1';
   }
   initPeta(); gayaUI(); cmUI(); if(pm.map){ nvSavedDraw(); nvCard(); nvHud(); }
   if(pm.map){ setTimeout(()=>{ pm.map.invalidateSize(); loadKontur(); },0); refreshPeta(false); }
+  { const u=$('#peta-umpan-isi'); if(u) u.innerHTML=cmSpotHtml(); }
 }
 function gayaUI(){
   document.querySelectorAll('[data-act=peta-gaya]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gaya===pm.style)));
@@ -364,7 +377,7 @@ function jsonp(u){
     sc.src=u+'&.jsonp='+cb; document.head.appendChild(sc);
   });
 }
-function useGrid(g,box,key){
+function useGrid(g,box,key){ setTimeout(petaTengah,0);
   pm.grid=g; pm.gridBox=box; pm.gridKey=key; drawKontur();
   if(nv.route.length&&nv.check&&nvUnk(nv.check)) nvCheck();   /* data kedalaman baru termuat: cek ulang rute */
 }
