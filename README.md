@@ -8,7 +8,7 @@ Situs: https://samudra-laut.pages.dev (Cloudflare Pages, terpasang otomatis dari
 
 | Menu | Isi |
 |---|---|
-| Kalender | Waktu yang layak dicoba pada tanggal terpilih (fajar dan senja, dipersempit ke jam arus pasang surut kuat), peringatan keamanan bila gelombang atau angin melewati batas, kalender fase bulan sebulan (minggu mulai Senin), garis merah untuk hari ketika arus kuat bertepatan dengan fajar dan senja, dan musim tuna sirip kuning untuk titik di selatan Jawa. |
+| Kalender | Waktu yang layak dicoba pada tanggal terpilih (fajar dan senja, dipersempit ke jam arus pasang surut kuat), peringatan keamanan bila gelombang atau angin melewati batas, kalender fase bulan sebulan (minggu mulai Senin), bintang 1–3 dari skor aktivitas ikan harian, dan musim tuna sirip kuning untuk titik di selatan Jawa. |
 | Pasang surut | Satu kalimat keadaan air, grafik 30 hari yang bisa digeser dengan jam arus kuat serta fajar/senja, dan daftar jam pasang dan surut. Koreksi waktu per titik dari stasiun pasut IOC. |
 | Peta | Kontur kedalaman (isobath) dan relief dasar laut, ketuk titik laut untuk kedalaman dan kondisi air (Open-Meteo + Copernicus: klorofil, suhu per kedalaman, arus, gelombang, kedalaman umpan, cek silang gelombang antarsumber). Lapisan data laut Copernicus dengan penggeser tanggal (prakiraan 10 hari untuk arus, suhu, gelombang). Zona potensi ikan: gabungan front suhu, front dan kadar klorofil, tepi paparan/tubir, dan arus, dengan tanda Z1–Z3. Profil kedalaman A→B. Tombol layar penuh dengan panel bawah berisi pilihan data laut, gaya, legenda, dan kondisi air. Navigasi: tuju titik dari posisi GPS (arah, kompas magnetik WMM-2025, jarak km, perkiraan tiba, penyimpangan, alarm tiba, layar tetap menyala), cek daratan/perairan dangkal sepanjang rute dengan titik belok otomatis (A* di grid BATNAS), titik tersimpan, pulang ke dermaga, titik singgah, mode kompas, rekam jejak + GPX. |
 
@@ -16,7 +16,7 @@ Di atas ketiga menu selalu ada nama titik, tombol SOS, dan satu baris status BMK
 
 ### Cara waktu ditentukan
 
-Fajar: 45 menit sebelum sampai 60 menit sesudah matahari terbit. Senja: 60 menit sebelum sampai 30 menit sesudah terbenam. Bila arus pasang surut kuat (laju naik-turun air minimal 45% dari yang terkuat dalam 30 hari) berlangsung minimal 30 menit di dalamnya, jendela dipersempit ke bagian itu. Skor 0-10, jam solunar, dan tekanan udara dihapus karena bukti penelitiannya lemah. Aturan ini belum diuji untuk memancing di titik mana pun.
+Fajar: 45 menit sebelum sampai 60 menit sesudah matahari terbit. Senja: 60 menit sebelum sampai 30 menit sesudah terbenam. Bila arus pasang surut kuat (laju naik-turun air minimal 45% dari yang terkuat dalam 30 hari) berlangsung minimal 30 menit di dalamnya, jendela dipersempit ke bagian itu. Skor harian 0–100 (bintang di kalender): laju air saat fajar 35, saat senja 35, sepanjang hari 20, dekat bulan baru/purnama 10; dua bintang mulai 45, tiga bintang mulai 70. Skor membandingkan hari di satu titik, bobotnya ditetapkan sendiri. Skor lama 0–10, jam solunar, dan tekanan udara dihapus karena bukti penelitiannya lemah. Aturan ini belum diuji untuk memancing di titik mana pun.
 
 ## Keselamatan dan rencana
 

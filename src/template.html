@@ -196,8 +196,10 @@ html.peta-fs-on .nav{display:none}
 .kal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.kal-wd span{font-size:13px;text-align:center;color:#4E5A51;padding-bottom:4px}
 .kal .kal-c{min-height:58px;padding:4px 0 5px;border:0;border-radius:12px;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:500}.kal-d{font-size:14px;line-height:17px}
 .kal-now .kal-d{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}.kal .kal-c.kal-on{background:#FFFDF5}.kal-on .kal-d{font-weight:700}.kal-past .kal-d{color:var(--muted)}
-.kal-q{display:block;width:18px;height:4px;border-radius:2px;flex:none}.kal-kuat{background:var(--tomato)}
-.kal-leg{display:flex;align-items:center;gap:8px;font-size:13px;line-height:18px;color:#3C4940;padding-top:8px}.kal-musim{border-top:1px solid var(--border);margin-top:10px;padding-top:10px;font-size:14px;line-height:20px}.kal-musim b{font-weight:600}
+.btg{display:flex;justify-content:center;gap:1px;height:12px;font-style:normal;color:var(--tomato)}.btg svg{width:12px;height:12px;fill:currentColor;flex:none}.btg-x{color:var(--bad);font-weight:700;font-size:15px;line-height:12px}
+.wl-sk{display:flex;align-items:center;gap:8px;margin:8px 0 10px!important;font-size:15px;line-height:20px}.wl-sk b{font-size:22px;line-height:26px}.wl-sk .btg{height:18px;color:#F2C14E}.wl-sk .btg svg{width:18px;height:18px}
+.sk-r summary::after{content:'+';margin-left:auto;font-size:20px}.sk-r[open] summary::after{content:'−'}.sk-r{margin-top:10px;border-top:1px solid var(--border)}.sk-r summary{min-height:44px;display:flex;align-items:center;font-size:15px}.sk-b{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px;line-height:20px;margin-bottom:10px}.sk-b i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--panel-2);overflow:hidden}.sk-b u{display:block;height:100%;background:var(--spruce)}
+.kal-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;line-height:18px;color:#3C4940;padding-top:8px}.kal-leg span{display:flex;align-items:center;gap:5px}.kal-ket{flex-basis:100%}.kal-musim{border-top:1px solid var(--border);margin-top:10px;padding-top:10px;font-size:14px;line-height:20px}.kal-musim b{font-weight:600}
 /* Pasang surut */
 .ps-hari{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;position:relative}.ps-hari::-webkit-scrollbar{display:none}
 .ps-hari button{flex:0 0 48px;min-height:54px;padding:0;border:0;border-radius:12px;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center}.ps-hari span{font-size:13px;line-height:17px;font-weight:400}.ps-hari b{font-size:18px;line-height:23px;font-weight:600}.ps-hari button[aria-pressed=true]{background:var(--spruce);color:var(--on-spruce)}
@@ -282,7 +284,8 @@ html.peta-fs-on .nav{display:none}
 <details class="card br"><summary>Cara Samudra menentukan waktu</summary>
   <p class="sm"><b>Fajar dan senja</b> selalu ditampilkan. Pada banyak ikan pemangsa, mencari makan memuncak saat cahaya remang.</p>
   <p class="sm"><b>Arus pasang surut</b> disebut kuat bila laju naik atau turunnya air minimal 45% dari yang terkuat dalam 30 hari di titik itu. Ini perkiraan dari tinggi air, bukan arus yang diukur. Pengaruhnya berbeda menurut jenis ikan dan tempat.</p>
-  <p class="sm"><b>Fase bulan</b> hanya informasi. Pengaruhnya ada, tetapi kecil atau beragam. Jam solunar dan tekanan udara tidak dipakai karena buktinya lemah.</p>
+  <p class="sm"><b>Skor dan bintang</b> menilai tiap hari 0–100: arus saat fajar 35, arus saat senja 35, arus sepanjang hari 20, dekat bulan baru atau purnama 10. Tiga bintang mulai 70, dua bintang mulai 45. Skor membandingkan hari di satu titik, bukan peluang dapat ikan.</p>
+  <p class="sm"><b>Fase bulan</b> bobotnya kecil karena pengaruhnya kecil atau beragam. Jam solunar dan tekanan udara tidak dipakai karena buktinya lemah.</p>
   <p class="sm"><b>Suhu dan klorofil</b> ada di Peta karena lebih berguna untuk memilih lokasi dan musim daripada jam.</p>
   <p class="sm">Belum ada penelitian yang menguji aturan ini untuk memancing di titik Anda. Catatan tangkapan Anda sendiri tetap patokan terbaik.</p>
   <p class="xs muted">Sumber: Campanella dkk. 2019 dan Green dkk. 2011 (fajar dan senja), Milardi dkk. 2018 dan Laurioux dkk. 2024 (pasang surut), Vinson dkk. 2014 dan Shimose 2024 (bulan), Quigley dkk. 2023 (solunar), Zamorov dkk. 2018 (tekanan udara), Semedi dkk. 2025 (musim tuna sirip kuning di selatan Jawa).</p>

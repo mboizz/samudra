@@ -79,6 +79,18 @@ function waktuLayak(sun,laju,ambang){
     const k=rentangKuat(laju,ambang,a,b,5*MNT).sort((x,y)=>(y.b-y.a)-(x.b-x.a))[0];
     return k?{nama,a:bulat5(k.a),b:bulat5(k.b),arus:k.arah}:{nama,a:bulat5(a),b:bulat5(b),arus:0}; });
 }
+/* ---------- Skor aktivitas ikan harian (0-100) ----------
+   Membandingkan hari di satu titik, bukan peluang dapat ikan. Bobot ditetapkan sendiri mengikuti kuatnya bukti penelitian, belum diuji dengan data tangkapan:
+   laju air saat fajar 35, saat senja 35, laju air sepanjang hari 20, dekat bulan baru atau purnama 10.
+   laju(ms) = m/jam; maks = laju terkuat 30 hari di titik itu. Laju rata-rata dianggap penuh pada 75% dari maks. */
+const SKOR_BOBOT={fajar:35,senja:35,hari:20,bulan:10}, BINTANG=[45,70];
+function skorIkan(sun,laju,maks,t0,toNewFull){
+  if(!sun||!laju||!(maks>0)) return null;
+  const rata=(a,b,st)=>{ let s=0,n=0; for(let t=a;t<=b;t+=st){ s+=Math.abs(laju(t)); n++; } return Math.min(1,s/n/(0.75*maks)); };
+  const f={fajar:rata(sun.rise-45*MNT,sun.rise+60*MNT,15*MNT),senja:rata(sun.set-60*MNT,sun.set+30*MNT,15*MNT),hari:rata(t0,t0+DAY,60*MNT),bulan:toNewFull<=2?1:toNewFull<=4?0.5:0};
+  const nilai=Math.round(Object.keys(SKOR_BOBOT).reduce((s,k)=>s+SKOR_BOBOT[k]*f[k],0));
+  return {nilai,bintang:nilai>=BINTANG[1]?3:nilai>=BINTANG[0]?2:1,f};
+}
 /* Musim tuna sirip kuning di selatan Jawa: hasil tangkapan per upaya diperkirakan tinggi Mei-Oktober, rendah November-April (Semedi dkk. 2025).
    Hanya untuk titik di pesisir selatan Jawa. */
 function musimTuna(sp,day){ if(!sp||!(sp.lo>105.5&&sp.lo<114.2&&sp.la<-6.5-(sp.lo-105)*0.19&&sp.la>-9)) return null; const m=+day.slice(5,7); return m>=5&&m<=10?'tinggi':'rendah'; }
@@ -275,4 +287,4 @@ function tkStat(list){
     return Object.values(G).map(g=>{ g.D.sort((a,b)=>a-b); return {n:g.n,k:g.k,ekor:g.ekor,kg:g.kg,dalam:g.D.length?g.D[g.D.length>>1]:null,cahaya:sering(g.c,g.k),pasut:sering(g.p,g.k),top:top(g.l)}; }).sort((a,b)=>b.ekor-a.ekor||b.k-a.k); };
   return {n:list.length,kosong:list.filter(x=>!umpanKunci(x.umpan)).length,ikan:grup(x=>String(x.ikan||'').toLowerCase().trim(),x=>x.ikan,x=>x.umpan&&String(x.umpan).trim()),umpan:grup(x=>umpanKunci(x.umpan),x=>x.umpan,x=>x.ikan)};
 }
-if(typeof module!=='undefined') module.exports={sunTimes,waktuLayak,rentangKuat,musimTuna,berangkat,tkStat,bmGabung,bmBasi,bmParse,bmWarnFor,bmAt,bmLevel,applyBmkg,dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal};
+if(typeof module!=='undefined') module.exports={skorIkan,sunTimes,waktuLayak,rentangKuat,musimTuna,berangkat,tkStat,bmGabung,bmBasi,bmParse,bmWarnFor,bmAt,bmLevel,applyBmkg,dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal};

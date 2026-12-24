@@ -861,8 +861,10 @@ html.peta-fs-on .nav{display:none}
 .kal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.kal-wd span{font-size:13px;text-align:center;color:#4E5A51;padding-bottom:4px}
 .kal .kal-c{min-height:58px;padding:4px 0 5px;border:0;border-radius:12px;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:500}.kal-d{font-size:14px;line-height:17px}
 .kal-now .kal-d{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}.kal .kal-c.kal-on{background:#FFFDF5}.kal-on .kal-d{font-weight:700}.kal-past .kal-d{color:var(--muted)}
-.kal-q{display:block;width:18px;height:4px;border-radius:2px;flex:none}.kal-kuat{background:var(--tomato)}
-.kal-leg{display:flex;align-items:center;gap:8px;font-size:13px;line-height:18px;color:#3C4940;padding-top:8px}.kal-musim{border-top:1px solid var(--border);margin-top:10px;padding-top:10px;font-size:14px;line-height:20px}.kal-musim b{font-weight:600}
+.btg{display:flex;justify-content:center;gap:1px;height:12px;font-style:normal;color:var(--tomato)}.btg svg{width:12px;height:12px;fill:currentColor;flex:none}.btg-x{color:var(--bad);font-weight:700;font-size:15px;line-height:12px}
+.wl-sk{display:flex;align-items:center;gap:8px;margin:8px 0 10px!important;font-size:15px;line-height:20px}.wl-sk b{font-size:22px;line-height:26px}.wl-sk .btg{height:18px;color:#F2C14E}.wl-sk .btg svg{width:18px;height:18px}
+.sk-r summary::after{content:'+';margin-left:auto;font-size:20px}.sk-r[open] summary::after{content:'−'}.sk-r{margin-top:10px;border-top:1px solid var(--border)}.sk-r summary{min-height:44px;display:flex;align-items:center;font-size:15px}.sk-b{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px;line-height:20px;margin-bottom:10px}.sk-b i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--panel-2);overflow:hidden}.sk-b u{display:block;height:100%;background:var(--spruce)}
+.kal-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;line-height:18px;color:#3C4940;padding-top:8px}.kal-leg span{display:flex;align-items:center;gap:5px}.kal-ket{flex-basis:100%}.kal-musim{border-top:1px solid var(--border);margin-top:10px;padding-top:10px;font-size:14px;line-height:20px}.kal-musim b{font-weight:600}
 /* Pasang surut */
 .ps-hari{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;position:relative}.ps-hari::-webkit-scrollbar{display:none}
 .ps-hari button{flex:0 0 48px;min-height:54px;padding:0;border:0;border-radius:12px;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center}.ps-hari span{font-size:13px;line-height:17px;font-weight:400}.ps-hari b{font-size:18px;line-height:23px;font-weight:600}.ps-hari button[aria-pressed=true]{background:var(--spruce);color:var(--on-spruce)}
@@ -947,7 +949,8 @@ html.peta-fs-on .nav{display:none}
 <details class="card br"><summary>Cara Samudra menentukan waktu</summary>
   <p class="sm"><b>Fajar dan senja</b> selalu ditampilkan. Pada banyak ikan pemangsa, mencari makan memuncak saat cahaya remang.</p>
   <p class="sm"><b>Arus pasang surut</b> disebut kuat bila laju naik atau turunnya air minimal 45% dari yang terkuat dalam 30 hari di titik itu. Ini perkiraan dari tinggi air, bukan arus yang diukur. Pengaruhnya berbeda menurut jenis ikan dan tempat.</p>
-  <p class="sm"><b>Fase bulan</b> hanya informasi. Pengaruhnya ada, tetapi kecil atau beragam. Jam solunar dan tekanan udara tidak dipakai karena buktinya lemah.</p>
+  <p class="sm"><b>Skor dan bintang</b> menilai tiap hari 0–100: arus saat fajar 35, arus saat senja 35, arus sepanjang hari 20, dekat bulan baru atau purnama 10. Tiga bintang mulai 70, dua bintang mulai 45. Skor membandingkan hari di satu titik, bukan peluang dapat ikan.</p>
+  <p class="sm"><b>Fase bulan</b> bobotnya kecil karena pengaruhnya kecil atau beragam. Jam solunar dan tekanan udara tidak dipakai karena buktinya lemah.</p>
   <p class="sm"><b>Suhu dan klorofil</b> ada di Peta karena lebih berguna untuk memilih lokasi dan musim daripada jam.</p>
   <p class="sm">Belum ada penelitian yang menguji aturan ini untuk memancing di titik Anda. Catatan tangkapan Anda sendiri tetap patokan terbaik.</p>
   <p class="xs muted">Sumber: Campanella dkk. 2019 dan Green dkk. 2011 (fajar dan senja), Milardi dkk. 2018 dan Laurioux dkk. 2024 (pasang surut), Vinson dkk. 2014 dan Shimose 2024 (bulan), Quigley dkk. 2023 (solunar), Zamorov dkk. 2018 (tekanan udara), Semedi dkk. 2025 (musim tuna sirip kuning di selatan Jawa).</p>
@@ -1061,6 +1064,18 @@ function waktuLayak(sun,laju,ambang){
     if(!laju||!(ambang>0)) return {nama,a:bulat5(a),b:bulat5(b),arus:null};
     const k=rentangKuat(laju,ambang,a,b,5*MNT).sort((x,y)=>(y.b-y.a)-(x.b-x.a))[0];
     return k?{nama,a:bulat5(k.a),b:bulat5(k.b),arus:k.arah}:{nama,a:bulat5(a),b:bulat5(b),arus:0}; });
+}
+/* ---------- Skor aktivitas ikan harian (0-100) ----------
+   Membandingkan hari di satu titik, bukan peluang dapat ikan. Bobot ditetapkan sendiri mengikuti kuatnya bukti penelitian, belum diuji dengan data tangkapan:
+   laju air saat fajar 35, saat senja 35, laju air sepanjang hari 20, dekat bulan baru atau purnama 10.
+   laju(ms) = m/jam; maks = laju terkuat 30 hari di titik itu. Laju rata-rata dianggap penuh pada 75% dari maks. */
+const SKOR_BOBOT={fajar:35,senja:35,hari:20,bulan:10}, BINTANG=[45,70];
+function skorIkan(sun,laju,maks,t0,toNewFull){
+  if(!sun||!laju||!(maks>0)) return null;
+  const rata=(a,b,st)=>{ let s=0,n=0; for(let t=a;t<=b;t+=st){ s+=Math.abs(laju(t)); n++; } return Math.min(1,s/n/(0.75*maks)); };
+  const f={fajar:rata(sun.rise-45*MNT,sun.rise+60*MNT,15*MNT),senja:rata(sun.set-60*MNT,sun.set+30*MNT,15*MNT),hari:rata(t0,t0+DAY,60*MNT),bulan:toNewFull<=2?1:toNewFull<=4?0.5:0};
+  const nilai=Math.round(Object.keys(SKOR_BOBOT).reduce((s,k)=>s+SKOR_BOBOT[k]*f[k],0));
+  return {nilai,bintang:nilai>=BINTANG[1]?3:nilai>=BINTANG[0]?2:1,f};
 }
 /* Musim tuna sirip kuning di selatan Jawa: hasil tangkapan per upaya diperkirakan tinggi Mei-Oktober, rendah November-April (Semedi dkk. 2025).
    Hanya untuk titik di pesisir selatan Jawa. */
@@ -1258,7 +1273,7 @@ function tkStat(list){
     return Object.values(G).map(g=>{ g.D.sort((a,b)=>a-b); return {n:g.n,k:g.k,ekor:g.ekor,kg:g.kg,dalam:g.D.length?g.D[g.D.length>>1]:null,cahaya:sering(g.c,g.k),pasut:sering(g.p,g.k),top:top(g.l)}; }).sort((a,b)=>b.ekor-a.ekor||b.k-a.k); };
   return {n:list.length,kosong:list.filter(x=>!umpanKunci(x.umpan)).length,ikan:grup(x=>String(x.ikan||'').toLowerCase().trim(),x=>x.ikan,x=>x.umpan&&String(x.umpan).trim()),umpan:grup(x=>umpanKunci(x.umpan),x=>x.umpan,x=>x.ikan)};
 }
-if(typeof module!=='undefined') module.exports={sunTimes,waktuLayak,rentangKuat,musimTuna,berangkat,tkStat,bmGabung,bmBasi,bmParse,bmWarnFor,bmAt,bmLevel,applyBmkg,dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal};
+if(typeof module!=='undefined') module.exports={skorIkan,sunTimes,waktuLayak,rentangKuat,musimTuna,berangkat,tkStat,bmGabung,bmBasi,bmParse,bmWarnFor,bmAt,bmLevel,applyBmkg,dailyRows,haversineKm,pickSpot,ZONES,moonState,moonPhase,moonEvents,tideExtremes,buildRows,windows,parseLocal};
 
 /* ===== Pasang surut 30 hari: analisis harmonik dari deret tinggi muka air (Open-Meteo, 92 hari lalu + 16 hari ke depan). ===== */
 /* Argumen astronomi (Doodson) dalam derajat untuk waktu UTC ms. */
@@ -3496,7 +3511,7 @@ function skHtml(L0){
 
 /* ---------- Kalender: waktu yang layak dicoba, fase bulan sebulan (minggu mulai Senin), musim ----------
    Satu tanggal terpilih (st.sel, awalnya hari ini di zona titik mancing) dipakai bersama oleh Kalender, Pasang surut, Cuaca,
-   dan tanggal data laut di Peta. Garis merah di kalender = arus kuat bertepatan dengan fajar dan senja (lihat waktuLayak di logic.js). */
+   dan tanggal data laut di Peta. Bintang 1-3 = skor aktivitas ikan harian (lihat skorIkan di logic.js); tanda ! = semua waktu fajar dan senja hari itu berstatus Bahaya. */
 const KAL_BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const KAL_UTAMA=[[0,'Bulan baru'],[SYN/4,'Kuartal pertama'],[SYN/2,'Purnama'],[SYN*3/4,'Kuartal akhir']];
 const kal={y:null,m:null,wl:{}};
@@ -3523,6 +3538,14 @@ function kalWaktu(key){
   if(Object.keys(kal.wl).length>400) kal.wl={};
   return kal.wl[k]=waktuLayak(sunTimes(key,sp.la,sp.lo,kalOff()),ada?psLaju:null,ada?psAmbang():0);
 }
+function kalSkor(key){
+  const sp=st.spot; if(!sp||!kalAdaPasut(key)) return null; const k='s|'+sp.id+'|'+key+'|'+ps.versi; if(kal.wl[k]) return kal.wl[k];
+  const off=kalOff(), t0=Date.parse(key+'T00:00:00Z')-off; return kal.wl[k]=skorIkan(sunTimes(key,sp.la,sp.lo,off),psLaju,psAmbang()/PS_KUAT,t0,moonPhase(t0+DAY/2).toNewFull);
+}
+/* Semua waktu fajar/senja yang belum lewat berstatus Bahaya (hanya 7 hari yang ada prakiraannya) */
+const kalBahaya=key=>{ const W=kalWaktu(key).filter(w=>w.b>=Date.now()).map(kalAman); return W.length>0&&W.every(r=>r&&r.safe==='bahaya'); };
+const BTG='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.2l2.7 5.7 6.200.8-4.600 4.300 1.200 6.200L10 15.200 4.500 18.200l1.200-6.200L1.100 7.700l6.200-.8z"/></svg>';
+const SKN=['','rendah','sedang','tinggi'];
 const ARUS=a=>a==null?'':a>0?', arus naik kuat':a<0?', arus turun kuat':', arus lemah';
 /* Status keamanan terburuk pada jam-jam yang disentuh jendela (tersedia 7 hari); null bila di luar rentang data */
 function kalAman(w){
@@ -3535,25 +3558,32 @@ function kalAman(w){
 }
 const jamOff=ms=>jam(ms+kalOff());
 function kalKartu(sel){
-  const today=kalToday(), W=kalWaktu(sel), S=kalInfo(sel), now=Date.now();
+  const today=kalToday(), W=kalWaktu(sel), S=kalInfo(sel), K=kalSkor(sel), now=Date.now();
   if(!st.spot) return '<section class="wl"><h1>Pilih titik mancing</h1><p class="wl-k">Jam fajar, senja, dan pasang surut dihitung untuk titik itu.</p><button type="button" class="wl-b" data-go="seting">Pilih titik</button></section>';
   const isi=W.map(w=>{ const lewat=w.b<now, r=lewat?null:kalAman(w), b=r&&r.safe!=='aman';
     return '<div class="wl-w'+(lewat?' wl-lewat':'')+'"><b class="num">'+jamOff(w.a)+'</b><span class="wl-s">sampai '+jamOff(w.b)+(lewat?' · sudah lewat':'')+'</span><span class="wl-k">'+w.nama+ARUS(w.arus)+'</span>'
       +(b?'<span class="wl-a wl-'+r.safe+'">'+(r.safe==='bahaya'?'Bahaya, jangan melaut':'Waspada')+': '+esc(r.why.slice(0,2).join(', '))+'</span>':'')+'</div>'; }).join('');
   return '<section class="wl" aria-live="polite"><div class="wl-h"><h1>'+(sel===today?'Hari ini, ':'')+esc(HARI[new Date(sel+'T00:00:00Z').getUTCDay()]+' '+tglPendek(sel).slice(4))+'</h1><span class="wl-k">'+esc(S.utama||S.ph.name)+'</span></div>'
+    +(K?'<p class="wl-sk"><span class="btg">'+BTG.repeat(K.bintang)+'</span><b class="num">'+K.nilai+'</b><span>dari 100, aktivitas ikan '+SKN[K.bintang]+'</span></p>':'')
     +'<p class="wl-k">'+(W.length&&W.every(w=>w.arus===0)?'Arus lemah hari ini. Fajar dan senja tetap paling layak dicoba':'Waktu yang layak dicoba')+'</p><div class="wl-g">'+isi+'</div></section>';
 }
+function kalRinci(sel){
+  const K=kalSkor(sel); if(!K) return ''; const B=[['fajar','Arus saat fajar'],['senja','Arus saat senja'],['hari','Arus sepanjang hari'],['bulan','Dekat bulan baru atau purnama']];
+  return '<details class="sk-r" id="sk-r"'+(kal.rinci?' open':'')+'><summary>Dari mana skor '+K.nilai+'?</summary>'+B.map(([k,n])=>'<div class="sk-b"><span>'+n+'</span><span class="num">'+Math.round(SKOR_BOBOT[k]*K.f[k])+' / '+SKOR_BOBOT[k]+'</span><i><u style="width:'+Math.round(100*K.f[k])+'%"></u></i></div>').join('')
+    +'<p class="xs muted">Skor membandingkan hari di titik ini, bukan peluang dapat ikan. Bobotnya ditetapkan sendiri dan belum diuji dengan data tangkapan. Gelombang dan cuaca tidak ikut dihitung, jadi tetap cek BMKG.</p></details>';
+}
+document.addEventListener('toggle',e=>{ if(e.target&&e.target.id==='sk-r') kal.rinci=e.target.open; },true);
 function kalHtml(){
   const today=kalToday(), sel=st.sel||today;
   if(kal.y==null){ const d=new Date(sel+'T00:00:00Z'); kal.y=d.getUTCFullYear(); kal.m=d.getUTCMonth(); }
   const y=kal.y, m=kal.m, n=new Date(Date.UTC(y,m+1,0)).getUTCDate(), lead=(new Date(Date.UTC(y,m,1)).getUTCDay()+6)%7;
   const curMonth=y===+today.slice(0,4)&&m===+today.slice(5,7)-1;
-  let cells='', tanpa=0;
+  let cells='', tanpa=0, adaBhy=false;
   for(let i=0;i<lead;i++) cells+='<span aria-hidden="true"></span>';
   for(let d=1;d<=n;d++){
-    const key=y+'-'+pad(m+1)+'-'+pad(d), I=kalInfo(key), now=key===today, on=key===sel, ada=kalAdaPasut(key), W=ada?kalWaktu(key):[], kuat=W.length===2&&W.every(w=>w.arus); if(!ada) tanpa++;
-    const lbl=HARI[new Date(key+'T00:00:00Z').getUTCDay()]+' '+d+' '+KAL_BLN[m]+': '+(I.utama||I.ph.name)+', cahaya '+Math.round(I.ph.illum*100)+'%'+(kuat?', arus kuat saat fajar dan senja':'')+(now?', hari ini':'');
-    cells+='<button class="kal-c'+(now?' kal-now':'')+(on?' kal-on':'')+(key<today?' kal-past':'')+'" data-kal="'+key+'" aria-pressed="'+on+'"'+(now?' aria-current="date"':'')+' aria-label="'+esc(lbl)+'"><span class="kal-d">'+d+'</span>'+kalMoon(I,22)+'<i class="kal-q'+(kuat?' kal-kuat':'')+'"></i></button>';
+    const key=y+'-'+pad(m+1)+'-'+pad(d), I=kalInfo(key), now=key===today, on=key===sel, ada=kalAdaPasut(key), K=ada?kalSkor(key):null, bhy=key>=today&&kalBahaya(key); if(!ada) tanpa++; if(bhy) adaBhy=true;
+    const lbl=HARI[new Date(key+'T00:00:00Z').getUTCDay()]+' '+d+' '+KAL_BLN[m]+': '+(I.utama||I.ph.name)+', cahaya '+Math.round(I.ph.illum*100)+'%'+(K?', skor aktivitas ikan '+K.nilai+' dari 100, '+K.bintang+' bintang':'')+(bhy?', berbahaya untuk melaut':'')+(now?', hari ini':'');
+    cells+='<button class="kal-c'+(now?' kal-now':'')+(on?' kal-on':'')+(key<today?' kal-past':'')+'" data-kal="'+key+'" aria-pressed="'+on+'"'+(now?' aria-current="date"':'')+' aria-label="'+esc(lbl)+'"><span class="kal-d">'+d+'</span>'+kalMoon(I,22)+'<span class="btg'+(bhy?' btg-x':'')+'">'+(bhy?'!':K?BTG.repeat(K.bintang):'')+'</span></button>';
   }
   const mt=musimTuna(st.spot,sel);
   return kalKartu(sel)+'<section class="kal" aria-labelledby="kal-h">'
@@ -3562,7 +3592,9 @@ function kalHtml(){
     +'<button class="kal-nav" data-act="kal-prev" aria-label="Bulan sebelumnya">‹</button><button class="kal-nav" data-act="kal-next" aria-label="Bulan berikutnya">›</button></div>'
     +'<div class="kal-g kal-wd" aria-hidden="true"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>'
     +'<div class="kal-g" role="group" aria-label="Pilih tanggal, '+KAL_BLN[m]+' '+y+'">'+cells+'</div>'
-    +'<p class="kal-leg"><i class="kal-q kal-kuat"></i><span>Arus kuat saat fajar dan senja'+(st.spot&&tanpa?(psSiap()?' (dihitung sampai '+esc(tglPendek(kalAdd(today,PS_DAYS-1)).slice(4))+')':ps.loading?' (sedang dihitung…)':' (belum bisa dihitung)'):'')+'</span></p>'
+    +'<div class="kal-leg"><span><i class="btg">'+BTG+'</i>rendah</span><span><i class="btg">'+BTG+BTG+'</i>sedang</span><span><i class="btg">'+BTG.repeat(3)+'</i>tinggi</span>'+(adaBhy?'<span><i class="btg btg-x">!</i>bahaya melaut</span>':'')
+    +(st.spot&&tanpa?'<span class="kal-ket">'+(psSiap()?'Skor dihitung sampai '+esc(tglPendek(kalAdd(today,PS_DAYS-1)).slice(4)):ps.loading?'Skor sedang dihitung…':'Skor belum bisa dihitung')+'</span>':'')+'</div>'
+    +kalRinci(sel)
     +(ps.error&&!psSiap()?'<p class="sm warn-t" role="alert">'+esc(ps.error)+' <button data-act="ps-retry">Coba lagi</button></p>':'')
     +(mt?'<p class="kal-musim"><b>Musim tuna sirip kuning: '+mt+'.</b> '+(mt==='rendah'?'Biasanya naik lagi mulai Mei.':'Biasanya sampai Oktober.')+'</p>':'')+'</section>';
 }
