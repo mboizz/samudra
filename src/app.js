@@ -104,7 +104,7 @@ async function load(force){
   const sp=st.spot; if(!sp) return;
   const key='data:'+sp.id, cached=store.get(key);
   if(cached&&!force&&Date.now()-cached.t<3600000){ apply(cached); loadExtras(sp); return; }
-  st.loading=true; st.error=null; if(st.tab==='ikan') renderData();
+  st.loading=true; st.error=null; if(st.tab==='ikan'&&!st.tkForm) renderData();
   try{
     const pack=await ambilPack(sp);
     store.set(key,pack); if(!st.spot||st.spot.id!==sp.id) return; apply(pack); loadExtras(sp,force);
@@ -114,7 +114,7 @@ async function load(force){
     st.error=navigator.onLine===false?'Tidak ada sambungan internet.':'Gagal mengambil data prakiraan ('+(e.name==='AbortError'?'waktu habis':e.message)+').';
     if(cached){ apply(cached); st.error+=' Menampilkan data tersimpan.'; }
     loadExtras(sp);   /* peringatan BMKG tetap diambil walau prakiraan model gagal */
-    if(st.tab==='ikan') renderData(); bmUpdate();
+    if(st.tab==='ikan'&&!st.tkForm) renderData(); bmUpdate();
   }
 }
 function apply(pack){
@@ -216,11 +216,28 @@ function chooseSpot(s){
 }
 $('#btn-gps').addEventListener('click',()=>{ st.manual=false; store.set('pilihan',null); locate(); });
 
+/* ---------- Tetap segar ----------
+   Aplikasi sering dibiarkan terbuka semalaman: tanggal "hari ini", status BMKG, dan prakiraan diperiksa tiap menit dan setiap kali layar dibuka lagi. */
+const segarSt={hari:null,cek:Date.now()};
+function segarkan(kembali){
+  if(document.visibilityState==='hidden') return; const h=kalToday(), ganti=segarSt.hari&&segarSt.hari!==h, now=Date.now();
+  if(ganti){ if(st.sel===segarSt.hari){ st.sel=cw.sel=h; kal.y=null; if(ps.day===segarSt.hari) ps.day=h; } ps.ambang=0; kal.wl={}; }
+  segarSt.hari=h;
+  if(ganti||kembali||now-segarSt.cek>=600000){ segarSt.cek=now;
+    const isi=document.activeElement&&document.activeElement.closest('#data input,#data select');
+    if(st.spot&&!st.loading&&!isi) load();   /* memakai simpanan bila umurnya di bawah 1 jam */
+    if(st.spot&&!ps.loading&&(ganti||now-(ps.t||0)>6*3600000)) loadPasut();
+    if(ganti) renderPasut();
+  }
+  if(st.tab==='kal'&&!(document.activeElement&&document.activeElement.closest('#kalender'))) renderKalender(); bmUpdate();
+}
+setInterval(()=>segarkan(false),60000);
+document.addEventListener('visibilitychange',()=>segarkan(true)); window.addEventListener('online',()=>segarkan(true));
 /* ---------- Mulai ---------- */
 const saved=store.get('pilihan'), lastGps=store.get('gps');
 if(saved){ const s=SPOTS.find(x=>x.id===saved); if(s){ st.spot=s; st.manual=true; } }
 if(lastGps&&isFinite(lastGps.lat)){ st.gps=lastGps; st.auto=pickSpot(SPOTS,lastGps.lat,lastGps.lon); if(!st.spot) st.spot=st.auto.spot; }
-st.sel=kalToday();
+st.sel=segarSt.hari=kalToday();
 renderLoc(); bmUpdate(); showTab('kal'); if(st.spot){ load(); loadPasut(); }
 locate();
 })();

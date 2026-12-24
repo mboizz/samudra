@@ -21,7 +21,7 @@ async function loadPasut(force){
   ps.loading=false; renderPasut();
 }
 function setPasut(d,key){
-  ps.key=key; ps.off=(d.utc_offset_seconds||0)*1000;
+  ps.t=Date.now(); ps.key=key; ps.off=(d.utc_offset_seconds||0)*1000;
   const t=d.hourly.time.map(s=>parseLocal(s)-ps.off), v=d.hourly.sea_level_height_msl;
   const fit=tideFit(t,v);
   /* Koreksi muka air rata-rata (non-pasut): rata-rata bergerak 25 jam dari selisih data model dengan harmonik */
