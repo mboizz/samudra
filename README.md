@@ -81,7 +81,7 @@ Uji, dijalankan dari akar repo:
 node tests/tide_test.js
 node tests/kt_test.js
 node tests/functions_test.mjs    # fungsi /api versi Cloudflare Pages
-node -r ./tests/geser.js tests/e2e_all.js   # perlu Playwright; geser.js menggeser tanggal data uji ke hari ini
+node -r ./tests/geser.js tests/e2e_tiga.js http://localhost:8777/   # perlu Playwright; geser.js menggeser tanggal data uji ke hari ini
 node -r ./tests/geser.js tests/e2e_audit.js http://localhost:8777/   # temuan audit: BMKG, rute tanpa data, penyimpanan penuh, cadangan (situs lokal)
 node tests/e2e_kontur.js file://$PWD/samudra.html
 node tests/e2e_laut.js http://localhost:8777/   # BMKG, klorofil, umpan, zona, catatan tangkapan (situs lokal)
